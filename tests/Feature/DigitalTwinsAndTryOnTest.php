@@ -226,16 +226,15 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         $twin = DigitalTwin::firstOrFail();
 
-        // Missing reference files is rejected for custom mode
+        // Missing face photo / reference files is rejected for custom mode
         $this->actingAs($this->client)
             ->post('/digital-twins/order', [
                 'mode' => 'custom',
-                'digital_twin_id' => $twin->id,
                 'name' => 'Clara Vance',
                 'email' => 'clara@atelier.com',
                 'selected_poses' => ['Front', '3/4 Angle'],
             ])
-            ->assertSessionHasErrors(['pose_references']);
+            ->assertSessionHasErrors(['custom_model_file']);
 
         // Submitting labeled pose_references stores per-pose image URLs in specifications
         $this->actingAs($this->client)

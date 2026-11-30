@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
+    ArrowRight,
     Check,
     ChevronDown,
     FileUp,
     ImagePlus,
+    Loader2,
     SlidersHorizontal,
     Trash2,
     UserCheck,
@@ -610,8 +612,9 @@ export function DigitalTwinOrderConfigurator({
         }));
     };
 
-    const handleCustomModelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const picked = e.target.files?.[0] ?? null;
+    const [isFaceDragging, setIsFaceDragging] = useState(false);
+
+    const handleCustomModelSelected = (picked: File | null) => {
         setReferenceError(null);
         setFacePhotoError(null);
         setCustomModelFile(picked);
@@ -623,6 +626,11 @@ export function DigitalTwinOrderConfigurator({
             }));
             setSelectedPoses((prev) => (prev.includes('Front') ? prev : ['Front', ...prev]));
         }
+    };
+
+    const handleCustomModelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = e.target.files?.[0] ?? null;
+        handleCustomModelSelected(picked);
     };
 
     const handleRemoveCustomModel = () => {
@@ -668,10 +676,9 @@ export function DigitalTwinOrderConfigurator({
             return;
         }
 
-        // 3. General reference check
-        const hasReference = uploadedPoseEntries.length > 0 || customModelFile !== null || (showStudioModels && activeTwin !== null);
-        if (mode === 'custom' && !hasReference) {
-            setReferenceError('Please upload at least one reference photo of your model in Step 01 or Step 03.');
+        // 3. Ensure at least one deliverable pose is selected
+        if (selectedPoses.length === 0) {
+            setReferenceError('Please select at least one deliverable pose angle.');
             poseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
@@ -741,6 +748,7 @@ export function DigitalTwinOrderConfigurator({
                 phone,
                 attributes: formattedAttributes,
                 selected_poses: selectedPoses,
+                custom_model_file: customModelFile,
                 pose_references: poseReferencesPayload,
                 cloud_link: cloudLink,
                 instructions,
@@ -845,21 +853,44 @@ export function DigitalTwinOrderConfigurator({
 
                     {mode === 'custom' && !showStudioModels && (
                         <div
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setIsFaceDragging(true);
+                            }}
+                            onDragLeave={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setIsFaceDragging(false);
+                            }}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setIsFaceDragging(false);
+                                const file = e.dataTransfer.files?.[0];
+                                if (file) {
+                                    handleCustomModelSelected(file);
+                                }
+                            }}
                             className={`mt-3 flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between transition-all ${
-                                resolvedFacePhotoError
-                                    ? 'border-danger/60 bg-danger/[0.04] ring-2 ring-danger/25'
-                                    : 'border-ink/10 bg-surface-2/40'
+                                isFaceDragging
+                                    ? 'border-primary ring-2 ring-primary/25 bg-primary/[0.06] scale-[1.01]'
+                                    : resolvedFacePhotoError
+                                      ? 'border-danger/60 bg-danger/[0.04] ring-2 ring-danger/25'
+                                      : 'border-ink/10 bg-surface-2/40'
                             }`}
                         >
                             <div className="flex items-center gap-3">
                                 {/* Compact 3:4 Thumbnail Upload Card */}
                                 <div
                                     className={`group relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border transition-all ${
-                                        resolvedFacePhotoError
-                                            ? 'border-2 border-danger bg-danger/10'
-                                            : customModelFile
-                                              ? 'border-primary/50 bg-primary/[0.04] shadow-xs'
-                                              : 'border-2 border-dashed border-ink/20 bg-surface hover:border-primary/50'
+                                        isFaceDragging
+                                            ? 'border-2 border-primary bg-primary/20 scale-105 shadow-md'
+                                            : resolvedFacePhotoError
+                                              ? 'border-2 border-danger bg-danger/10'
+                                              : customModelFile
+                                                ? 'border-primary/50 bg-primary/[0.04] shadow-xs'
+                                                : 'border-2 border-dashed border-ink/20 bg-surface hover:border-primary/50'
                                     }`}
                                 >
                                     <input
@@ -919,7 +950,7 @@ export function DigitalTwinOrderConfigurator({
                                                     resolvedFacePhotoError ? 'text-danger' : 'text-ink'
                                                 }`}
                                             >
-                                                Face Photo
+                                                {isFaceDragging ? 'Drop' : 'Face Photo'}
                                             </span>
                                         </button>
                                     )}
@@ -928,9 +959,14 @@ export function DigitalTwinOrderConfigurator({
                                 {/* Information Text */}
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="text-xs font-bold text-ink">
+                                        <span className="truncate text-xs font-bold text-ink">
                                             {customModelFile ? customModelFile.name : 'Model Face & Likeness Photo'}
                                         </span>
+                                        {customModelFile && (
+                                            <span className="text-2xs font-medium text-subtle">
+                                                ({(customModelFile.size / (1024 * 1024)).toFixed(1)} MB)
+                                            </span>
+                                        )}
                                         <span className="text-xs font-bold text-danger">*</span>
                                         <span className="rounded-full bg-danger/10 px-2 py-0.5 text-2xs font-bold text-danger">
                                             Required
@@ -940,7 +976,9 @@ export function DigitalTwinOrderConfigurator({
                                         </span>
                                     </div>
                                     <p className="mt-0.5 text-2xs text-subtle leading-normal">
-                                        Upload a clear portrait or headshot to replicate facial features, eye color, and hair (Max 25MB • JPG, PNG, WEBP).
+                                        {customModelFile
+                                            ? 'Facial likeness, skin tone, and front silhouette will be replicated from this photo.'
+                                            : 'Upload a clear portrait or headshot to replicate facial features, eye color, and hair (Max 25MB • JPG, PNG, WEBP).'}
                                     </p>
                                     {resolvedFacePhotoError && (
                                         <p className="mt-1 flex items-center gap-1 text-2xs font-bold text-danger">
@@ -1298,13 +1336,14 @@ export function DigitalTwinOrderConfigurator({
                     onSetPoseFile={handleSetPoseFile}
                     onReassignPoseFile={handleReassignPoseFile}
                     onBulkAddFiles={handleBulkAddFiles}
-                    isReferenceRequired={mode === 'custom'}
+                    isReferenceRequired={false}
                     referenceError={resolvedReferenceError}
                     cloudLink={cloudLink}
                     onCloudLinkChange={setCloudLink}
                     instructions={instructions}
                     onInstructionsChange={setInstructions}
                     sectionRef={poseSectionRef}
+                    demoTwin={activeTwin || twins[0]}
                 />
             </div>
 
@@ -1383,17 +1422,23 @@ export function DigitalTwinOrderConfigurator({
                         </div>
                     )}
 
-                    {/* Pose Reference Upload Status Pill */}
+                    {/* Deliverable Shots Summary Pill */}
                     {mode === 'custom' && (
-                        <div className="flex items-center justify-between rounded-xl border border-ink/10 bg-surface px-3 py-2 text-xs">
-                            <span className="font-semibold text-subtle">Pose References</span>
-                            <span
-                                className={`font-bold ${
-                                    uploadedPoseEntries.length > 0 ? 'text-primary' : 'text-danger'
-                                }`}
-                            >
-                                {uploadedPoseEntries.length} / {selectedPoses.length} uploaded
-                            </span>
+                        <div className="rounded-xl border border-ink/10 bg-surface p-3 text-xs">
+                            <div className="flex items-center justify-between">
+                                <span className="font-semibold text-subtle">Deliverable Shots</span>
+                                <span className="font-bold tabular-nums text-ink">
+                                    {selectedPoses.length} Poses Selected
+                                </span>
+                            </div>
+                            <div className="mt-1 flex items-center justify-between text-2xs">
+                                <span className="text-subtle">
+                                    {uploadedPoseEntries.length > 0
+                                        ? `${uploadedPoseEntries.length} custom references attached`
+                                        : 'Standard studio catalog poses'}
+                                </span>
+                                <span className="font-semibold text-emerald-600">Included</span>
+                            </div>
                         </div>
                     )}
 
@@ -1410,8 +1455,8 @@ export function DigitalTwinOrderConfigurator({
                         <AiPreviewPanel
                             feature="digital_twin"
                             disabledReason={
-                                uploadedPoseEntries.length === 0
-                                    ? 'Upload at least 1 reference pose image to preview.'
+                                !customModelFile && !activeTwin && uploadedPoseEntries.length === 0
+                                    ? 'Upload your model photo in Step 01 to preview.'
                                     : null
                             }
                             buildFormData={() => {
@@ -1601,17 +1646,27 @@ export function DigitalTwinOrderConfigurator({
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full cursor-pointer rounded-full bg-primary py-3 text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground shadow-[0_12px_28px_-10px_var(--color-primary)] transition-all hover:brightness-110 disabled:opacity-50"
+                        className="group relative flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary py-3 px-5 text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground shadow-[0_12px_28px_-10px_var(--color-primary)] transition-all hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
                     >
-                        {isSubmitting
-                            ? 'Submitting Order...'
-                            : !clientUser
-                              ? 'Sign in & Submit Order'
-                              : mode === 'custom'
-                                ? 'Submit Order'
-                                : mode === 'preset'
-                                  ? `Order Pose Preset (${activeTwin?.presetPrice ?? '$149'})`
-                                  : `Order Lifetime Copyright (${activeTwin?.lifetimePrice ?? '$490'})`}
+                        {isSubmitting ? (
+                            <>
+                                <Loader2 size={15} className="animate-spin" />
+                                <span>Submitting Order...</span>
+                            </>
+                        ) : (
+                            <>
+                                <span>
+                                    {!clientUser
+                                        ? 'Sign in & Submit Order'
+                                        : mode === 'custom'
+                                          ? 'Submit Order'
+                                          : mode === 'preset'
+                                            ? `Order Pose Preset (${activeTwin?.presetPrice ?? '$149'})`
+                                            : `Order Lifetime Copyright (${activeTwin?.lifetimePrice ?? '$490'})`}
+                                </span>
+                                <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                            </>
+                        )}
                     </button>
                 </div>
             </div>

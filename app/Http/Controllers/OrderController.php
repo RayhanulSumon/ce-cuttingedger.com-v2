@@ -94,6 +94,7 @@ class OrderController extends Controller
             'selected_poses' => ['nullable', 'array'],
             'instructions' => ['nullable', 'string', 'max:5000'],
             'cloud_link' => ['nullable', 'string', 'max:1000'],
+            'custom_model_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'pose_references' => ['nullable', 'array'],
             'pose_references.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'attachments.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd,zip,pdf'],
@@ -118,6 +119,16 @@ class OrderController extends Controller
         $uploadedUrls = [];
         $poseReferenceImages = [];
 
+        if ($request->hasFile('custom_model_file')) {
+            $customFile = $request->file('custom_model_file');
+            if ($customFile && $customFile->isValid()) {
+                $path = $customFile->store('orders/digital-twins', 'public');
+                $url = '/storage/'.$path;
+                $uploadedUrls[] = $url;
+                $poseReferenceImages['Face / Likeness'] = $url;
+            }
+        }
+
         if ($request->hasFile('pose_references')) {
             foreach ($request->file('pose_references') as $poseName => $file) {
                 if ($file && $file->isValid()) {
@@ -138,10 +149,9 @@ class OrderController extends Controller
             }
         }
 
-        if ($mode === 'custom' && $uploadedUrls === []) {
+        if ($mode === 'custom' && $uploadedUrls === [] && empty($twin)) {
             return back()->withErrors([
                 'custom_model_file' => 'Face & likeness photo is required. Please upload your model\'s photo in Step 01.',
-                'pose_references' => 'Please upload at least one reference pose image so we can generate your Digital Twin model.',
             ])->withInput();
         }
 
