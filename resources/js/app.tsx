@@ -4,6 +4,7 @@ import React from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { ErrorBoundary } from '@/Components/Common/ErrorBoundary';
 import { LandingLayout } from '@/Layouts/LandingLayout';
 import { configureEcho } from '@laravel/echo-react';
 
@@ -43,9 +44,18 @@ createInertiaApp({
     },
     setup({ el, App, props }) {
         if (el.dataset.serverRendered) {
-            hydrateRoot(el, <App {...props} />);
+            hydrateRoot(
+                el,
+                <ErrorBoundary>
+                    <App {...props} />
+                </ErrorBoundary>
+            );
         } else {
-            createRoot(el).render(<App {...props} />);
+            createRoot(el).render(
+                <ErrorBoundary>
+                    <App {...props} />
+                </ErrorBoundary>
+            );
         }
     },
     progress: {

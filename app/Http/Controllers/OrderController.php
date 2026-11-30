@@ -140,6 +140,7 @@ class OrderController extends Controller
 
         if ($mode === 'custom' && $uploadedUrls === []) {
             return back()->withErrors([
+                'custom_model_file' => 'Face & likeness photo is required. Please upload your model\'s photo in Step 01.',
                 'pose_references' => 'Please upload at least one reference pose image so we can generate your Digital Twin model.',
             ])->withInput();
         }

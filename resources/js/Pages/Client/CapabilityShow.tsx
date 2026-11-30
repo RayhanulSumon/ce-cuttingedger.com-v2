@@ -97,7 +97,7 @@ export default function ClientCapabilityShow({
                 </div>
             </AdminPageHeader>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
                 {capability.slug === 'background-removal' && (
                     <AiBgRemoveWorkspace
                         initialJobs={initialJobs}
@@ -107,29 +107,29 @@ export default function ClientCapabilityShow({
 
                 {capability.slug === 'digital-twins' && (
                     <>
-                        <div className="inline-flex rounded-2xl border border-line bg-surface p-1.5 shadow-xs">
+                        <div className="inline-flex rounded-xl border border-line bg-surface p-1 shadow-xs">
                             <button
                                 type="button"
                                 onClick={() => setTwinTab('customize')}
-                                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
                                     twinTab === 'customize'
                                         ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'text-muted hover:text-ink'
                                 }`}
                             >
-                                <SlidersHorizontal className="h-4 w-4" />
+                                <SlidersHorizontal className="h-3.5 w-3.5" />
                                 <span>Customize Digital Twin</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setTwinTab('catalog')}
-                                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
                                     twinTab === 'catalog'
                                         ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'text-muted hover:text-ink'
                                 }`}
                             >
-                                <Users className="h-4 w-4" />
+                                <Users className="h-3.5 w-3.5" />
                                 <span>Browse Studio Twins</span>
                             </button>
                         </div>

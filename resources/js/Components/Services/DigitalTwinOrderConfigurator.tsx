@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import { Check, FileUp, Trash2, UserCheck, UserPlus } from 'lucide-react';
+import {
+    AlertCircle,
+    Check,
+    ChevronDown,
+    FileUp,
+    ImagePlus,
+    SlidersHorizontal,
+    Trash2,
+    UserCheck,
+    UserPlus,
+} from 'lucide-react';
 import { AiPreviewPanel } from '@/Components/Common/AiPreviewPanel';
 import { isClientUser, isVerifiedClient, OrderAuthNotice } from '@/Components/Common/OrderAuthNotice';
 import { OrderSuccessCard } from '@/Components/Common/OrderSuccessCard';
@@ -78,7 +88,7 @@ const DEFAULT_ATTRIBUTES: DigitalTwinAttributeItem[] = [
         allowCustom: false,
         customLabel: 'Custom',
         placeholder: 'in / cm',
-        isRequired: true,
+        isRequired: false,
         isActive: true,
         sortOrder: 4,
     },
@@ -295,6 +305,7 @@ export function DigitalTwinOrderConfigurator({
     );
     const [poseFiles, setPoseFiles] = useState<Record<string, File>>({});
     const [referenceError, setReferenceError] = useState<string | null>(null);
+    const [facePhotoError, setFacePhotoError] = useState<string | null>(null);
 
     const [name, setName] = useState(initialDraft?.name || clientUser?.name || '');
     const [email, setEmail] = useState(initialDraft?.email || clientUser?.email || '');
@@ -306,6 +317,76 @@ export function DigitalTwinOrderConfigurator({
     const [customModelPreview, setCustomModelPreview] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [successMessage, setSuccessMessage] = useState<string | null>(flash?.success ?? null);
+
+    const CORE_ATTR_SLUGS = useMemo(() => ['height', 'body_structure', 'skin_tone'], []);
+    const coreAttributes = useMemo(
+        () => twinAttributes.filter((attr) => CORE_ATTR_SLUGS.includes(attr.slug)),
+        [twinAttributes, CORE_ATTR_SLUGS]
+    );
+    const advancedAttributes = useMemo(
+        () => twinAttributes.filter((attr) => !CORE_ATTR_SLUGS.includes(attr.slug)),
+        [twinAttributes, CORE_ATTR_SLUGS]
+    );
+
+    const hasAdvancedValues = useMemo(() => {
+        return Boolean(
+            attrValues.forehead?.selected ||
+            attrValues.eye_shapes?.selected ||
+            attrValues.lip?.selected ||
+            attrValues.body_measurement?.Shoulder ||
+            attrValues.body_measurement?.Chest ||
+            attrValues.body_measurement?.Hip
+        );
+    }, [attrValues]);
+
+    const [showAdvancedSpecs, setShowAdvancedSpecs] = useState(hasAdvancedValues);
+    const [showEditContact, setShowEditContact] = useState(false);
+
+    const resolvedFacePhotoError = useMemo(() => {
+        if (facePhotoError) return facePhotoError;
+        if (errors?.custom_model_file) return errors.custom_model_file;
+        return null;
+    }, [facePhotoError, errors]);
+
+    const resolvedReferenceError = useMemo(() => {
+        if (referenceError) return referenceError;
+        if (!errors) return null;
+        if (errors.pose_references) return errors.pose_references;
+
+        // Check for any dot-notation error starting with pose_references.
+        const poseKey = Object.keys(errors).find(
+            (k) => k.startsWith('pose_references.') || k.startsWith('pose_references')
+        );
+        if (poseKey && errors[poseKey]) {
+            const raw = errors[poseKey];
+            const poseName = poseKey.replace('pose_references.', '');
+            if (raw.includes('failed to upload')) {
+                return `The "${poseName}" photo failed to upload. Please ensure your file is a valid image (JPG, PNG, WEBP, TIFF, PSD) under 25MB and try again.`;
+            }
+            return `${poseName}: ${raw}`;
+        }
+
+        const attachKey = Object.keys(errors).find((k) => k.startsWith('attachments'));
+        if (attachKey && errors[attachKey]) {
+            return errors[attachKey];
+        }
+
+        return null;
+    }, [referenceError, errors]);
+
+    const poseErrors = useMemo(() => {
+        if (!errors) return {};
+        const map: Record<string, string> = {};
+        Object.entries(errors).forEach(([k, v]) => {
+            if (k.startsWith('pose_references.')) {
+                const poseName = k.replace('pose_references.', '');
+                map[poseName] = v.includes('failed to upload')
+                    ? 'Upload failed (max 25MB)'
+                    : v;
+            }
+        });
+        return map;
+    }, [errors]);
 
     useEffect(() => {
         if (flash?.success) {
@@ -383,6 +464,7 @@ export function DigitalTwinOrderConfigurator({
     const customModelInputRef = useRef<HTMLInputElement | null>(null);
     const submitCardRef = useRef<HTMLDivElement | null>(null);
     const poseSectionRef = useRef<HTMLDivElement | null>(null);
+    const step1Ref = useRef<HTMLElement | null>(null);
 
     useEffect(() => {
         if (!embedded && isVerifiedClient(clientUser) && consumeAuthReturn()) {
@@ -420,15 +502,13 @@ export function DigitalTwinOrderConfigurator({
         });
     };
 
-    const handleSelectAllDefaultPoses = () => {
-        setSelectedPoses((prev) => {
-            const extras = prev.filter((p) => !(DEFAULT_POSES as readonly string[]).includes(p));
-            return [...DEFAULT_POSES, ...extras];
-        });
-    };
-
     const handleSetPoseFile = (pose: string, file: File | null) => {
         setReferenceError(null);
+        if (pose === 'Front' && file && !customModelFile) {
+            setCustomModelFile(file);
+            setCustomModelPreview(URL.createObjectURL(file));
+            setFacePhotoError(null);
+        }
         setPoseFiles((prev) => {
             const next = { ...prev };
             if (!file) {
@@ -532,8 +612,30 @@ export function DigitalTwinOrderConfigurator({
 
     const handleCustomModelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const picked = e.target.files?.[0] ?? null;
+        setReferenceError(null);
+        setFacePhotoError(null);
         setCustomModelFile(picked);
         setCustomModelPreview(picked ? URL.createObjectURL(picked) : null);
+        if (picked) {
+            setPoseFiles((prev) => ({
+                ...prev,
+                Front: picked,
+            }));
+            setSelectedPoses((prev) => (prev.includes('Front') ? prev : ['Front', ...prev]));
+        }
+    };
+
+    const handleRemoveCustomModel = () => {
+        setCustomModelFile(null);
+        setCustomModelPreview(null);
+        if (customModelInputRef.current) {
+            customModelInputRef.current.value = '';
+        }
+        setPoseFiles((prev) => {
+            const next = { ...prev };
+            delete next.Front;
+            return next;
+        });
     };
 
     const uploadedPoseEntries = useMemo(
@@ -550,8 +652,26 @@ export function DigitalTwinOrderConfigurator({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (mode === 'custom' && uploadedPoseEntries.length === 0) {
-            setReferenceError('Please upload at least one reference pose image so we can generate your Digital Twin model.');
+        // 1. When "Use My Model" is active, model face photo in Step 01 is strictly REQUIRED
+        if (mode === 'custom' && !showStudioModels) {
+            if (!customModelFile) {
+                setFacePhotoError('Face & likeness photo is required. Please upload your model\'s photo in Step 01.');
+                step1Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+        }
+
+        // 2. When "Use Our Model" is active in custom mode, a studio model must be selected
+        if (mode === 'custom' && showStudioModels && !activeTwin) {
+            setReferenceError('Please select a studio model to proceed.');
+            step1Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        // 3. General reference check
+        const hasReference = uploadedPoseEntries.length > 0 || customModelFile !== null || (showStudioModels && activeTwin !== null);
+        if (mode === 'custom' && !hasReference) {
+            setReferenceError('Please upload at least one reference photo of your model in Step 01 or Step 03.');
             poseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
@@ -572,6 +692,7 @@ export function DigitalTwinOrderConfigurator({
 
         setIsSubmitting(true);
         setReferenceError(null);
+        setFacePhotoError(null);
 
         const formattedAttributes: Record<string, any> = {};
         if (showTraitsStep) {
@@ -661,12 +782,12 @@ export function DigitalTwinOrderConfigurator({
     }
 
     return (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-7 lg:grid-cols-12">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Left Column: Configurator Steps */}
-            <div className="space-y-6 lg:col-span-8">
+            <div className="space-y-4 lg:col-span-8">
                 {/* STEP 1: Select Reference Model or Preset Model */}
-                <section className="rounded-3xl border border-ink/10 bg-surface p-5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.12)] sm:p-6">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <section ref={step1Ref} className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5">
+                    <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
                         <div>
                             <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                                 Step 01
@@ -686,7 +807,7 @@ export function DigitalTwinOrderConfigurator({
                                         setShowStudioModels(false);
                                         handleSelectTwin(null);
                                     }}
-                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
                                         !showStudioModels
                                             ? 'bg-ink text-white shadow-xs'
                                             : 'text-subtle hover:text-ink'
@@ -703,7 +824,7 @@ export function DigitalTwinOrderConfigurator({
                                             handleSelectTwin(twins[0]);
                                         }
                                     }}
-                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
                                         showStudioModels
                                             ? 'bg-ink text-white shadow-xs'
                                             : 'text-subtle hover:text-ink'
@@ -723,77 +844,126 @@ export function DigitalTwinOrderConfigurator({
                     </div>
 
                     {mode === 'custom' && !showStudioModels && (
-                        <div className="mt-4">
-                            <input
-                                ref={customModelInputRef}
-                                type="file"
-                                accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
-                                onChange={handleCustomModelChange}
-                                className="hidden"
-                            />
-                            {customModelPreview && customModelFile ? (
-                                <div className="flex items-center justify-between gap-4 rounded-2xl border border-primary/30 bg-primary/[0.04] p-3">
-                                    <div className="flex min-w-0 items-center gap-3.5">
-                                        <img
-                                            src={customModelPreview}
-                                            alt="Uploaded model preview"
-                                            className="h-16 w-14 shrink-0 rounded-xl border border-ink/10 object-cover"
-                                        />
-                                        <div className="min-w-0">
-                                            <p className="truncate text-xs font-bold text-ink">
-                                                {customModelFile.name}
-                                            </p>
-                                            <p className="mt-0.5 text-2xs text-subtle">
-                                                {(customModelFile.size / (1024 * 1024)).toFixed(2)} MB • High-res model photo attached
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-2">
+                        <div
+                            className={`mt-3 flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between transition-all ${
+                                resolvedFacePhotoError
+                                    ? 'border-danger/60 bg-danger/[0.04] ring-2 ring-danger/25'
+                                    : 'border-ink/10 bg-surface-2/40'
+                            }`}
+                        >
+                            <div className="flex items-center gap-3">
+                                {/* Compact 3:4 Thumbnail Upload Card */}
+                                <div
+                                    className={`group relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border transition-all ${
+                                        resolvedFacePhotoError
+                                            ? 'border-2 border-danger bg-danger/10'
+                                            : customModelFile
+                                              ? 'border-primary/50 bg-primary/[0.04] shadow-xs'
+                                              : 'border-2 border-dashed border-ink/20 bg-surface hover:border-primary/50'
+                                    }`}
+                                >
+                                    <input
+                                        ref={customModelInputRef}
+                                        type="file"
+                                        accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
+                                        onChange={handleCustomModelChange}
+                                        className="hidden"
+                                    />
+
+                                    {customModelFile && customModelPreview ? (
+                                        <>
+                                            <img
+                                                src={customModelPreview}
+                                                alt="Model face reference"
+                                                className="h-full w-full object-cover"
+                                            />
+                                            <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => customModelInputRef.current?.click()}
+                                                    title="Replace photo"
+                                                    className="grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-white/95 text-ink shadow hover:bg-white"
+                                                >
+                                                    <ImagePlus size={12} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleRemoveCustomModel}
+                                                    title="Remove photo"
+                                                    className="grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-danger text-white shadow hover:bg-danger/90"
+                                                >
+                                                    <Trash2 size={12} />
+                                                </button>
+                                            </div>
+                                            <span className="absolute bottom-1 right-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs">
+                                                <Check size={9} strokeWidth={3} />
+                                            </span>
+                                        </>
+                                    ) : (
                                         <button
                                             type="button"
                                             onClick={() => customModelInputRef.current?.click()}
-                                            className="cursor-pointer rounded-full border border-ink/15 bg-surface px-3 py-1.5 text-2xs font-bold text-ink hover:border-primary hover:text-primary"
+                                            className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 p-1 text-center transition-colors hover:bg-primary/5"
                                         >
-                                            Replace
+                                            <div
+                                                className={`grid h-7 w-7 place-items-center rounded-lg transition-transform group-hover:scale-105 ${
+                                                    resolvedFacePhotoError
+                                                        ? 'bg-danger/20 text-danger'
+                                                        : 'bg-primary/10 text-primary'
+                                                }`}
+                                            >
+                                                <ImagePlus size={14} />
+                                            </div>
+                                            <span
+                                                className={`text-[10px] font-bold leading-tight ${
+                                                    resolvedFacePhotoError ? 'text-danger' : 'text-ink'
+                                                }`}
+                                            >
+                                                Face Photo
+                                            </span>
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setCustomModelFile(null);
-                                                setCustomModelPreview(null);
-                                                if (customModelInputRef.current) {
-                                                    customModelInputRef.current.value = '';
-                                                }
-                                            }}
-                                            className="cursor-pointer rounded-full p-1.5 text-danger hover:bg-danger-soft"
-                                            aria-label="Remove model photo"
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    </div>
+                                    )}
                                 </div>
-                            ) : (
+
+                                {/* Information Text */}
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="text-xs font-bold text-ink">
+                                            {customModelFile ? customModelFile.name : 'Model Face & Likeness Photo'}
+                                        </span>
+                                        <span className="text-xs font-bold text-danger">*</span>
+                                        <span className="rounded-full bg-danger/10 px-2 py-0.5 text-2xs font-bold text-danger">
+                                            Required
+                                        </span>
+                                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-bold text-primary">
+                                            Auto-synced as Front Pose
+                                        </span>
+                                    </div>
+                                    <p className="mt-0.5 text-2xs text-subtle leading-normal">
+                                        Upload a clear portrait or headshot to replicate facial features, eye color, and hair (Max 25MB • JPG, PNG, WEBP).
+                                    </p>
+                                    {resolvedFacePhotoError && (
+                                        <p className="mt-1 flex items-center gap-1 text-2xs font-bold text-danger">
+                                            <AlertCircle size={12} className="shrink-0" />
+                                            <span>{resolvedFacePhotoError}</span>
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Quick Action button */}
+                            {!customModelFile && (
                                 <button
                                     type="button"
                                     onClick={() => customModelInputRef.current?.click()}
-                                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 border-dashed border-ink/20 bg-surface-2 px-4 py-3.5 text-left transition-colors hover:border-primary hover:bg-primary/5"
+                                    className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                                        resolvedFacePhotoError
+                                            ? 'border-danger bg-danger text-white shadow-xs hover:bg-danger/90'
+                                            : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground'
+                                    }`}
                                 >
-                                    <div className="flex items-center gap-3">
-                                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                                            <FileUp size={18} />
-                                        </div>
-                                        <div>
-                                            <span className="block text-xs font-bold text-ink">
-                                                Upload Your Model Photo (Optional)
-                                            </span>
-                                            <span className="block text-2xs text-subtle">
-                                                Provide a high-quality full-body image (JPG, PNG, WEBP, TIFF, PSD • Max 25MB)
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <span className="hidden shrink-0 rounded-full border border-ink/15 bg-surface px-3 py-1.5 text-2xs font-bold text-ink sm:inline-flex">
-                                        Choose File
-                                    </span>
+                                    <ImagePlus size={13} />
+                                    <span>Upload Face Photo *</span>
                                 </button>
                             )}
                         </div>
@@ -858,163 +1028,263 @@ export function DigitalTwinOrderConfigurator({
 
                 {/* STEP 2 (ONLY WHEN "Use My Model" IS SELECTED): Model Traits & Measurements */}
                 {showTraitsStep && (
-                    <section className="rounded-3xl border border-ink/10 bg-surface p-5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.12)] sm:p-6">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-3.5">
+                    <section className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-2.5">
                             <div>
                                 <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                                     Step 02
                                 </span>
                                 <h2 className="mt-0.5 text-base font-bold text-ink sm:text-lg">
-                                    Model Traits &amp; Measurements
+                                    Model Traits &amp; Build
                                 </h2>
                             </div>
                             <span className="text-2xs text-subtle">
-                                Required fields marked with <span className="text-primary">*</span>
+                                Core characteristics for your custom twin
                             </span>
                         </div>
 
-                        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {twinAttributes
-                                .filter((attr) => attr.inputType !== 'multi_input')
-                                .map((attr) => {
-                                    const currentVal = attrValues[attr.slug] ?? {};
-                                    const activeUnit = currentVal.unit || attr.options[0] || 'ft';
-                                    const customOption = attr.customLabel || 'Custom';
-
-                                    return (
-                                        <div key={attr.slug}>
-                                            <label className="block text-xs font-bold text-ink">
-                                                {attr.name}
-                                                {attr.isRequired && (
-                                                    <span className="ml-1 text-primary">*</span>
-                                                )}
-                                            </label>
-
-                                            {attr.inputType === 'unit_input' && (
-                                                <div className="mt-1.5 flex items-center gap-1.5">
-                                                    <input
-                                                        type="text"
-                                                        value={currentVal.value ?? ''}
-                                                        onChange={(e) => {
-                                                            if (!currentVal.unit) {
-                                                                setUnitChoice(attr.slug, activeUnit);
-                                                            }
-                                                            setUnitValue(attr.slug, e.target.value);
-                                                        }}
-                                                        placeholder={
-                                                            activeUnit === 'ft'
-                                                                ? "e.g. 5' 9\""
-                                                                : 'e.g. 69 in'
-                                                        }
-                                                        className="h-10 min-w-0 flex-1 rounded-xl border border-ink/15 bg-surface-2 px-3 text-xs text-ink placeholder:text-subtle/60 focus:border-primary focus:bg-surface focus:outline-none"
-                                                    />
-                                                    <div className="inline-flex h-10 shrink-0 items-center rounded-xl border border-ink/15 bg-surface-2 p-0.5">
-                                                        {attr.options.map((unitOption) => (
-                                                            <button
-                                                                key={unitOption}
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setUnitChoice(attr.slug, unitOption)
-                                                                }
-                                                                className={`h-full cursor-pointer rounded-lg px-2.5 text-2xs font-bold uppercase transition-all ${
-                                                                    activeUnit === unitOption
-                                                                        ? 'bg-ink text-white'
-                                                                        : 'text-subtle hover:text-ink'
-                                                                }`}
-                                                            >
-                                                                {unitOption}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {attr.inputType === 'select' && (
-                                                <div className="mt-1.5 space-y-2">
-                                                    <select
-                                                        value={currentVal.selected ?? ''}
-                                                        onChange={(e) =>
-                                                            setSelectOption(attr.slug, e.target.value)
-                                                        }
-                                                        className="h-10 w-full cursor-pointer rounded-xl border border-ink/15 bg-surface-2 px-3 text-xs font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
-                                                    >
-                                                        <option value="">
-                                                            Select {attr.name.toLowerCase()}...
-                                                        </option>
-                                                        {attr.options.map((optionLabel) => (
-                                                            <option key={optionLabel} value={optionLabel}>
-                                                                {optionLabel}
-                                                            </option>
-                                                        ))}
-                                                        {attr.allowCustom && (
-                                                            <option value={customOption}>
-                                                                {customOption}
-                                                            </option>
-                                                        )}
-                                                    </select>
-
-                                                    {attr.allowCustom &&
-                                                        currentVal.selected === customOption && (
-                                                            <input
-                                                                type="text"
-                                                                value={currentVal.customValue ?? ''}
-                                                                onChange={(e) =>
-                                                                    setSelectCustomValue(
-                                                                        attr.slug,
-                                                                        e.target.value
-                                                                    )
-                                                                }
-                                                                placeholder={
-                                                                    attr.placeholder ||
-                                                                    `Enter custom ${attr.name.toLowerCase()}...`
-                                                                }
-                                                                className="h-9 w-full rounded-xl border border-primary/40 bg-surface-2 px-3 text-xs text-ink placeholder:text-subtle/60 focus:border-primary focus:bg-surface focus:outline-none"
-                                                            />
-                                                        )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                        </div>
-
-                        {twinAttributes
-                            .filter((attr) => attr.inputType === 'multi_input')
-                            .map((attr) => {
+                        {/* Core 3 Traits (Height, Body Structure, Skin Tone) */}
+                        <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            {coreAttributes.map((attr) => {
                                 const currentVal = attrValues[attr.slug] ?? {};
+                                const activeUnit = currentVal.unit || attr.options[0] || 'ft';
+                                const customOption = attr.customLabel || 'Custom';
+
                                 return (
-                                    <div key={attr.slug} className="mt-5 border-t border-ink/10 pt-4">
+                                    <div key={attr.slug}>
                                         <label className="block text-xs font-bold text-ink">
                                             {attr.name}
                                             {attr.isRequired && (
                                                 <span className="ml-1 text-primary">*</span>
                                             )}
                                         </label>
-                                        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                            {attr.options.map((fieldLabel) => (
-                                                <div key={fieldLabel}>
-                                                    <label className="block text-2xs font-bold uppercase tracking-wider text-subtle">
-                                                        {fieldLabel}
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        value={currentVal[fieldLabel] ?? ''}
-                                                        onChange={(e) =>
-                                                            setMultiFieldValue(
-                                                                attr.slug,
-                                                                fieldLabel,
-                                                                e.target.value
-                                                            )
+
+                                        {attr.inputType === 'unit_input' && (
+                                            <div className="mt-1 flex items-center gap-1.5">
+                                                <input
+                                                    type="text"
+                                                    value={currentVal.value ?? ''}
+                                                    onChange={(e) => {
+                                                        if (!currentVal.unit) {
+                                                            setUnitChoice(attr.slug, activeUnit);
                                                         }
-                                                        placeholder={attr.placeholder || 'in / cm'}
-                                                        className="mt-1 h-10 w-full rounded-xl border border-ink/15 bg-surface-2 px-3 text-xs text-ink placeholder:text-subtle/50 focus:border-primary focus:bg-surface focus:outline-none"
-                                                    />
+                                                        setUnitValue(attr.slug, e.target.value);
+                                                    }}
+                                                    placeholder={
+                                                        activeUnit === 'ft'
+                                                            ? "e.g. 5' 9\""
+                                                            : 'e.g. 69 in'
+                                                    }
+                                                    className="h-9 min-w-0 flex-1 rounded-xl border border-ink/15 bg-surface-2 px-3 text-xs text-ink placeholder:text-subtle/60 focus:border-primary focus:bg-surface focus:outline-none"
+                                                />
+                                                <div className="inline-flex h-9 shrink-0 items-center rounded-xl border border-ink/15 bg-surface-2 p-0.5">
+                                                    {attr.options.map((unitOption) => (
+                                                        <button
+                                                            key={unitOption}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setUnitChoice(attr.slug, unitOption)
+                                                            }
+                                                            className={`h-full cursor-pointer rounded-lg px-2 text-2xs font-bold uppercase transition-all ${
+                                                                activeUnit === unitOption
+                                                                    ? 'bg-ink text-white'
+                                                                    : 'text-subtle hover:text-ink'
+                                                            }`}
+                                                        >
+                                                            {unitOption}
+                                                        </button>
+                                                    ))}
                                                 </div>
-                                            ))}
-                                        </div>
+                                            </div>
+                                        )}
+
+                                        {attr.inputType === 'select' && (
+                                            <div className="mt-1 space-y-1.5">
+                                                <select
+                                                    value={currentVal.selected ?? ''}
+                                                    onChange={(e) =>
+                                                        setSelectOption(attr.slug, e.target.value)
+                                                    }
+                                                    className="h-9 w-full cursor-pointer rounded-xl border border-ink/15 bg-surface-2 px-3 text-xs font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                                                >
+                                                    <option value="">
+                                                        Select {attr.name.toLowerCase()}...
+                                                    </option>
+                                                    {attr.options.map((optionLabel) => (
+                                                        <option key={optionLabel} value={optionLabel}>
+                                                            {optionLabel}
+                                                        </option>
+                                                    ))}
+                                                    {attr.allowCustom && (
+                                                        <option value={customOption}>
+                                                            {customOption}
+                                                        </option>
+                                                    )}
+                                                </select>
+
+                                                {attr.allowCustom &&
+                                                    currentVal.selected === customOption && (
+                                                        <input
+                                                            type="text"
+                                                            value={currentVal.customValue ?? ''}
+                                                            onChange={(e) =>
+                                                                setSelectCustomValue(
+                                                                    attr.slug,
+                                                                    e.target.value
+                                                                )
+                                                            }
+                                                            placeholder={
+                                                                attr.placeholder ||
+                                                                `Enter custom ${attr.name.toLowerCase()}...`
+                                                            }
+                                                            className="h-8.5 w-full rounded-xl border border-primary/40 bg-surface-2 px-3 text-xs text-ink placeholder:text-subtle/60 focus:border-primary focus:bg-surface focus:outline-none"
+                                                        />
+                                                    )}
+                                            </div>
+                                        )}
                                     </div>
                                 );
                             })}
+                        </div>
+
+                        {/* Advanced Fine-Tuning Accordion */}
+                        {advancedAttributes.length > 0 && (
+                            <div className="mt-3.5 border-t border-ink/10 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAdvancedSpecs((prev) => !prev)}
+                                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-1.5 text-left text-xs font-bold text-subtle transition-colors hover:bg-surface-2 hover:text-ink"
+                                >
+                                    <span className="flex items-center gap-2">
+                                        <SlidersHorizontal size={13} className="text-primary" />
+                                        <span>Fine-Tuning: Facial Features &amp; Measurements</span>
+                                        <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-2xs font-normal text-subtle">
+                                            Optional
+                                        </span>
+                                    </span>
+                                    <ChevronDown
+                                        size={13}
+                                        className={`text-subtle transition-transform duration-200 ${
+                                            showAdvancedSpecs ? 'rotate-180' : ''
+                                        }`}
+                                    />
+                                </button>
+
+                                {showAdvancedSpecs && (
+                                    <div className="mt-2.5 space-y-3 rounded-xl border border-ink/10 bg-surface-2/40 p-3">
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                            {advancedAttributes
+                                                .filter((attr) => attr.inputType !== 'multi_input')
+                                                .map((attr) => {
+                                                    const currentVal = attrValues[attr.slug] ?? {};
+                                                    const customOption = attr.customLabel || 'Custom';
+
+                                                    return (
+                                                        <div key={attr.slug}>
+                                                            <label className="block text-2xs font-bold text-ink">
+                                                                {attr.name}
+                                                            </label>
+                                                            <div className="mt-1 space-y-1.5">
+                                                                <select
+                                                                    value={currentVal.selected ?? ''}
+                                                                    onChange={(e) =>
+                                                                        setSelectOption(
+                                                                            attr.slug,
+                                                                            e.target.value
+                                                                        )
+                                                                    }
+                                                                    className="h-8.5 w-full cursor-pointer rounded-xl border border-ink/15 bg-surface px-2.5 text-xs font-medium text-ink focus:border-primary focus:outline-none"
+                                                                >
+                                                                    <option value="">
+                                                                        Select {attr.name.toLowerCase()}...
+                                                                    </option>
+                                                                    {attr.options.map((optionLabel) => (
+                                                                        <option
+                                                                            key={optionLabel}
+                                                                            value={optionLabel}
+                                                                        >
+                                                                            {optionLabel}
+                                                                        </option>
+                                                                    ))}
+                                                                    {attr.allowCustom && (
+                                                                        <option value={customOption}>
+                                                                            {customOption}
+                                                                        </option>
+                                                                    )}
+                                                                </select>
+
+                                                                {attr.allowCustom &&
+                                                                    currentVal.selected ===
+                                                                        customOption && (
+                                                                        <input
+                                                                            type="text"
+                                                                            value={
+                                                                                currentVal.customValue ?? ''
+                                                                            }
+                                                                            onChange={(e) =>
+                                                                                setSelectCustomValue(
+                                                                                    attr.slug,
+                                                                                    e.target.value
+                                                                                )
+                                                                            }
+                                                                            placeholder={
+                                                                                attr.placeholder ||
+                                                                                `Enter custom ${attr.name.toLowerCase()}...`
+                                                                            }
+                                                                            className="h-8 w-full rounded-xl border border-primary/40 bg-surface px-2.5 text-xs text-ink placeholder:text-subtle/60 focus:border-primary focus:outline-none"
+                                                                        />
+                                                                    )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+
+                                        {advancedAttributes
+                                            .filter((attr) => attr.inputType === 'multi_input')
+                                            .map((attr) => {
+                                                const currentVal = attrValues[attr.slug] ?? {};
+                                                return (
+                                                    <div
+                                                        key={attr.slug}
+                                                        className="border-t border-ink/10 pt-2.5"
+                                                    >
+                                                        <label className="block text-2xs font-bold text-ink">
+                                                            {attr.name}
+                                                        </label>
+                                                        <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                                            {attr.options.map((fieldLabel) => (
+                                                                <div key={fieldLabel}>
+                                                                    <label className="block text-2xs font-semibold uppercase tracking-wider text-subtle">
+                                                                        {fieldLabel}
+                                                                    </label>
+                                                                    <input
+                                                                        type="text"
+                                                                        value={
+                                                                            currentVal[fieldLabel] ?? ''
+                                                                        }
+                                                                        onChange={(e) =>
+                                                                            setMultiFieldValue(
+                                                                                attr.slug,
+                                                                                fieldLabel,
+                                                                                e.target.value
+                                                                            )
+                                                                        }
+                                                                        placeholder={
+                                                                            attr.placeholder || 'in / cm'
+                                                                        }
+                                                                        className="mt-0.5 h-8 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink placeholder:text-subtle/50 focus:border-primary focus:outline-none"
+                                                                    />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </section>
                 )}
 
@@ -1023,13 +1293,13 @@ export function DigitalTwinOrderConfigurator({
                     stepLabel={showTraitsStep ? 'Step 03' : 'Step 02'}
                     selectedPoses={selectedPoses}
                     onTogglePose={togglePose}
-                    onSelectAllDefaultPoses={handleSelectAllDefaultPoses}
                     poseFiles={poseFiles}
+                    poseErrors={poseErrors}
                     onSetPoseFile={handleSetPoseFile}
                     onReassignPoseFile={handleReassignPoseFile}
                     onBulkAddFiles={handleBulkAddFiles}
                     isReferenceRequired={mode === 'custom'}
-                    referenceError={referenceError || errors?.pose_references || errors?.attachments || null}
+                    referenceError={resolvedReferenceError}
                     cloudLink={cloudLink}
                     onCloudLinkChange={setCloudLink}
                     instructions={instructions}
@@ -1042,20 +1312,20 @@ export function DigitalTwinOrderConfigurator({
             <div className="lg:col-span-4">
                 <div
                     ref={submitCardRef}
-                    className={`sticky space-y-6 rounded-3xl border border-ink/10 bg-surface-2 p-6 shadow-[0_14px_38px_-18px_rgba(15,23,42,0.16)] sm:p-7 ${
-                        embedded ? 'top-20' : 'top-28'
+                    className={`sticky space-y-3.5 rounded-2xl border border-ink/10 bg-surface-2 p-4 shadow-xs sm:p-5 ${
+                        embedded ? 'top-16' : 'top-24'
                     }`}
                 >
                     <div>
                         <p className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                             Order Summary
                         </p>
-                        <h3 className="mt-1 text-lg font-bold text-ink">
+                        <h3 className="mt-0.5 text-base font-bold text-ink">
                             {mode === 'custom' && 'Custom Brand Digital Twin'}
                             {mode === 'preset' && '6-Pose Preset License'}
                             {mode === 'lifetime' && 'Lifetime Exclusive Copyright'}
                         </h3>
-                        <p className="mt-1 text-xs text-subtle">
+                        <p className="mt-0.5 text-2xs text-subtle">
                             {mode === 'custom' &&
                                 'Submit your pose references and specifications to generate your custom Digital Twin.'}
                             {mode === 'preset' &&
@@ -1066,9 +1336,9 @@ export function DigitalTwinOrderConfigurator({
                     </div>
 
                     {activeTwin ? (
-                        <div className="flex items-center gap-3.5 rounded-2xl border border-ink/10 bg-surface p-3">
+                        <div className="flex items-center gap-3 rounded-xl border border-ink/10 bg-surface p-2.5">
                             <div
-                                className="h-16 w-12 shrink-0 overflow-hidden rounded-xl"
+                                className="h-14 w-11 shrink-0 overflow-hidden rounded-lg"
                                 style={{ background: TWIN_STAGE_BACKGROUND }}
                             >
                                 <TwinSpriteCrop
@@ -1080,18 +1350,18 @@ export function DigitalTwinOrderConfigurator({
                                 <p className="text-2xs font-bold uppercase tracking-wider text-subtle">
                                     {mode === 'custom' ? 'Reference Model' : 'Licensed Twin'}
                                 </p>
-                                <p className="truncate text-sm font-bold text-ink">{activeTwin.name}</p>
-                                <p className="text-xs text-subtle">
+                                <p className="truncate text-xs font-bold text-ink">{activeTwin.name}</p>
+                                <p className="text-2xs text-subtle">
                                     Look {activeTwin.lookNumber} • {activeTwin.archetype}
                                 </p>
                             </div>
                         </div>
                     ) : customModelPreview && customModelFile ? (
-                        <div className="flex items-center gap-3.5 rounded-2xl border border-ink/10 bg-surface p-3">
+                        <div className="flex items-center gap-3 rounded-xl border border-ink/10 bg-surface p-2.5">
                             <img
                                 src={customModelPreview}
                                 alt="Your uploaded model"
-                                className="h-14 w-12 shrink-0 rounded-xl object-cover"
+                                className="h-12 w-10 shrink-0 rounded-lg object-cover"
                             />
                             <div className="min-w-0 flex-1">
                                 <p className="text-2xs font-bold uppercase tracking-wider text-subtle">
@@ -1102,9 +1372,9 @@ export function DigitalTwinOrderConfigurator({
                             </div>
                         </div>
                     ) : (
-                        <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-surface p-3.5">
-                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                                <UserPlus size={18} />
+                        <div className="flex items-center gap-2.5 rounded-xl border border-ink/10 bg-surface p-2.5">
+                            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                                <UserPlus size={16} />
                             </div>
                             <div>
                                 <p className="text-xs font-bold text-ink">Use My Model</p>
@@ -1115,7 +1385,7 @@ export function DigitalTwinOrderConfigurator({
 
                     {/* Pose Reference Upload Status Pill */}
                     {mode === 'custom' && (
-                        <div className="flex items-center justify-between rounded-2xl border border-ink/10 bg-surface px-3.5 py-2.5 text-xs">
+                        <div className="flex items-center justify-between rounded-xl border border-ink/10 bg-surface px-3 py-2 text-xs">
                             <span className="font-semibold text-subtle">Pose References</span>
                             <span
                                 className={`font-bold ${
@@ -1128,9 +1398,9 @@ export function DigitalTwinOrderConfigurator({
                     )}
 
                     {mode !== 'custom' ? (
-                        <div className="flex items-baseline justify-between rounded-2xl border border-ink/10 bg-surface px-4 py-3">
+                        <div className="flex items-baseline justify-between rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5">
                             <span className="text-xs font-semibold text-subtle">License Total</span>
-                            <span className="font-display text-xl font-bold tracking-[-0.02em] text-ink tabular-nums">
+                            <span className="font-display text-lg font-bold tracking-[-0.02em] text-ink tabular-nums">
                                 {mode === 'preset'
                                     ? (activeTwin?.presetPrice ?? '$149')
                                     : (activeTwin?.lifetimePrice ?? '$490')}
@@ -1182,64 +1452,143 @@ export function DigitalTwinOrderConfigurator({
                     )}
 
                     {/* Contact Details */}
-                    <div className="space-y-3.5 border-t border-ink/10 pt-5">
-                        <div>
-                            <label className="block text-xs font-bold text-ink">
-                                Your Name <span className="text-primary">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder="Alex Rivera"
-                                className="mt-1 w-full rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
-                            />
-                            {errors?.name && (
-                                <p className="mt-1 text-xs text-danger">{errors.name}</p>
+                    {clientUser ? (
+                        <div className="border-t border-ink/10 pt-3">
+                            <div className="flex items-center justify-between">
+                                <span className="text-2xs font-bold uppercase tracking-wider text-subtle">
+                                    Client Account
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEditContact((v) => !v)}
+                                    className="cursor-pointer text-2xs font-semibold text-primary hover:underline"
+                                >
+                                    {showEditContact ? 'Hide' : 'Edit details'}
+                                </button>
+                            </div>
+                            {!showEditContact ? (
+                                <div className="mt-1.5 rounded-xl border border-ink/10 bg-surface p-2.5 text-xs">
+                                    <p className="font-bold text-ink">{name || clientUser.name}</p>
+                                    <p className="text-2xs text-subtle">{email || clientUser.email}</p>
+                                    {(company || phone) && (
+                                        <p className="mt-0.5 text-2xs text-subtle">
+                                            {[company, phone].filter(Boolean).join(' • ')}
+                                        </p>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="mt-2 space-y-2.5">
+                                    <div>
+                                        <label className="block text-xs font-bold text-ink">
+                                            Your Name <span className="text-primary">*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            value={name}
+                                            onChange={(e) => setName(e.target.value)}
+                                            placeholder="Alex Rivera"
+                                            className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-ink">
+                                            Work Email <span className="text-primary">*</span>
+                                        </label>
+                                        <input
+                                            type="email"
+                                            required
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="alex@brand.com"
+                                            className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-2xs font-bold text-ink">Brand</label>
+                                            <input
+                                                type="text"
+                                                value={company}
+                                                onChange={(e) => setCompany(e.target.value)}
+                                                placeholder="Atelier"
+                                                className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink focus:border-primary focus:outline-none"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-2xs font-bold text-ink">Phone</label>
+                                            <input
+                                                type="tel"
+                                                value={phone}
+                                                onChange={(e) => setPhone(e.target.value)}
+                                                placeholder="+1 555..."
+                                                className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink focus:border-primary focus:outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
                             )}
                         </div>
-
-                        <div>
-                            <label className="block text-xs font-bold text-ink">
-                                Work Email <span className="text-primary">*</span>
-                            </label>
-                            <input
-                                type="email"
-                                required
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="alex@brand.com"
-                                className="mt-1 w-full rounded-xl border border-ink/15 bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
-                            />
-                            {errors?.email && (
-                                <p className="mt-1 text-xs text-danger">{errors.email}</p>
-                            )}
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    ) : (
+                        <div className="space-y-2.5 border-t border-ink/10 pt-3">
                             <div>
-                                <label className="block text-xs font-bold text-ink">Brand / Company</label>
+                                <label className="block text-xs font-bold text-ink">
+                                    Your Name <span className="text-primary">*</span>
+                                </label>
                                 <input
                                     type="text"
-                                    value={company}
-                                    onChange={(e) => setCompany(e.target.value)}
-                                    placeholder="Atelier Studio"
-                                    className="mt-1 w-full rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
+                                    required
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder="Alex Rivera"
+                                    className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink focus:border-primary focus:outline-none"
                                 />
+                                {errors?.name && (
+                                    <p className="mt-1 text-xs text-danger">{errors.name}</p>
+                                )}
                             </div>
+
                             <div>
-                                <label className="block text-xs font-bold text-ink">Phone / WhatsApp</label>
+                                <label className="block text-xs font-bold text-ink">
+                                    Work Email <span className="text-primary">*</span>
+                                </label>
                                 <input
-                                    type="tel"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    placeholder="+1 (555) 000-0000"
-                                    className="mt-1 w-full rounded-xl border border-ink/15 bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
+                                    type="email"
+                                    required
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="alex@brand.com"
+                                    className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink focus:border-primary focus:outline-none"
                                 />
+                                {errors?.email && (
+                                    <p className="mt-1 text-xs text-danger">{errors.email}</p>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label className="block text-2xs font-bold text-ink">Brand / Company</label>
+                                    <input
+                                        type="text"
+                                        value={company}
+                                        onChange={(e) => setCompany(e.target.value)}
+                                        placeholder="Atelier Studio"
+                                        className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-2xs font-bold text-ink">Phone / WhatsApp</label>
+                                    <input
+                                        type="tel"
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        placeholder="+1 (555) 000-0000"
+                                        className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink focus:border-primary focus:outline-none"
+                                    />
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     {!embedded && (
                         <OrderAuthNotice
@@ -1252,7 +1601,7 @@ export function DigitalTwinOrderConfigurator({
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full cursor-pointer rounded-full bg-primary py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-primary-foreground shadow-[0_12px_28px_-10px_var(--color-primary)] transition-all hover:brightness-110 disabled:opacity-50"
+                        className="w-full cursor-pointer rounded-full bg-primary py-3 text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground shadow-[0_12px_28px_-10px_var(--color-primary)] transition-all hover:brightness-110 disabled:opacity-50"
                     >
                         {isSubmitting
                             ? 'Submitting Order...'
