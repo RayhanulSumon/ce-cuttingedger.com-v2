@@ -300,11 +300,15 @@ export function DigitalTwinOrderConfigurator({
     }, [mode, activeTwin, twins]);
 
     const [attrValues, setAttrValues] = useState<Record<string, any>>(initialDraft?.attrValues ?? {});
-    const [selectedPoses, setSelectedPoses] = useState<string[]>(
-        initialDraft?.selectedPoses && initialDraft.selectedPoses.length > 0
-            ? initialDraft.selectedPoses
-            : [...DEFAULT_POSES]
-    );
+    const [selectedPoses, setSelectedPoses] = useState<string[]>(() => {
+        if (initialDraft?.selectedPoses && initialDraft.selectedPoses.length > 0) {
+            const filtered = initialDraft.selectedPoses.filter((p: string) =>
+                (DEFAULT_POSES as readonly string[]).includes(p)
+            );
+            return filtered.length > 0 ? filtered : [...DEFAULT_POSES];
+        }
+        return [...DEFAULT_POSES];
+    });
     const [poseFiles, setPoseFiles] = useState<Record<string, File>>({});
     const [referenceError, setReferenceError] = useState<string | null>(null);
     const [facePhotoError, setFacePhotoError] = useState<string | null>(null);
@@ -502,6 +506,10 @@ export function DigitalTwinOrderConfigurator({
             }
             return [...prev, pose];
         });
+    };
+
+    const handleSetSelectedPoses = (nextPoses: string[]) => {
+        setSelectedPoses(nextPoses.length > 0 ? nextPoses : ['Front']);
     };
 
     const handleSetPoseFile = (pose: string, file: File | null) => {
@@ -1331,6 +1339,7 @@ export function DigitalTwinOrderConfigurator({
                     stepLabel={showTraitsStep ? 'Step 03' : 'Step 02'}
                     selectedPoses={selectedPoses}
                     onTogglePose={togglePose}
+                    onSetSelectedPoses={handleSetSelectedPoses}
                     poseFiles={poseFiles}
                     poseErrors={poseErrors}
                     onSetPoseFile={handleSetPoseFile}

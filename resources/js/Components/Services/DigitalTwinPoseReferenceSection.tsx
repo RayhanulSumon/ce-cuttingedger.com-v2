@@ -4,16 +4,10 @@ import {
     Camera,
     Check,
     ChevronDown,
-    Compass,
-    Focus,
+    Eye,
     Folder,
     Info,
-    MoveRight,
     Plus,
-    RotateCw,
-    Scan,
-    Sparkles,
-    User,
     X,
 } from 'lucide-react';
 
@@ -42,44 +36,44 @@ export interface PoseMeta {
     description: string;
     lens: string;
     bestFor: string;
-    imagePath?: string;
+    imagePath: string;
 }
 
 export const POSE_METADATA: Record<string, PoseMeta> = {
     Front: {
         shortName: 'Front',
-        title: 'Full-Length Front View',
-        subtitle: 'Head-to-toe 0°',
-        angleBadge: '0° Front View',
-        description: 'Full-body front-facing camera. Symmetrical posture capturing complete garment fit, drape, and silhouette. The essential e-commerce hero image.',
+        title: 'Front View (0°)',
+        subtitle: 'Hero Full-Body',
+        angleBadge: '0° Frontal',
+        description: 'Direct eye-level frontal perspective. Symmetrical posture capturing full silhouette, length, and garment fit. Essential primary hero shot for e-commerce listings.',
         lens: '85mm f/2.0 Studio Prime',
         bestFor: 'E-commerce hero & catalog lead image',
         imagePath: '/images/poses/front.jpg',
     },
     Side: {
         shortName: 'Side',
-        title: 'Three-Quarter Profile',
-        subtitle: '45° Semi-Profile',
-        angleBadge: '45° Semi-Turn',
-        description: 'Three-quarter angled posture. Displays side seam drape, sleeve shape, shoulder contour, and outerwear depth.',
+        title: 'Side Profile (45°)',
+        subtitle: '3/4 Semi-Turn',
+        angleBadge: '45° Profile',
+        description: 'Three-quarter angled posture. Displays side seam drape, sleeve shape, shoulder contour, and garment depth without obscuring front design.',
         lens: '70mm f/2.8 Soft Key',
         bestFor: 'Catalog secondary shot & jacket profiles',
         imagePath: '/images/poses/side.jpg',
     },
     'Close-Up': {
         shortName: 'Close-Up',
-        title: 'Portrait & Collar Drape',
+        title: 'Close-Up Portrait',
         subtitle: 'Bust & Neckline',
-        angleBadge: 'Portrait / Bust',
-        description: 'Head-to-chest bust crop. Highlights facial identity, makeup styling, collar lapels, and jewelry accents.',
+        angleBadge: 'Portrait Crop',
+        description: 'Head-to-chest portrait crop. Highlights facial likeness, makeup styling, collar lapels, necklace accents, and neckline tailoring.',
         lens: '105mm f/2.8 Macro Portrait',
         bestFor: 'Beauty campaigns, eyewear & accessories',
         imagePath: '/images/poses/close-up.jpg',
     },
     Back: {
         shortName: 'Back',
-        title: 'Full Rear View',
-        subtitle: '180° Back View',
+        title: 'Back View (180°)',
+        subtitle: 'Rear Silhouette',
         angleBadge: '180° Rear View',
         description: 'Direct rear camera perspective. Showcases back design elements, hood drape, yoke seams, rear pockets, and hemlines.',
         lens: '85mm f/2.0 Studio Strobe',
@@ -88,9 +82,9 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
     },
     Detail: {
         shortName: 'Detail',
-        title: 'Waist & Fabric Macro',
-        subtitle: 'Mid-Torso Crop',
-        angleBadge: 'Mid-Torso Crop',
+        title: 'Garment Detail',
+        subtitle: 'Mid-Torso Macro',
+        angleBadge: 'Macro Detail',
         description: 'Close-up mid-body crop. Showcases luxury fabric weave texture, zipper hardware, button stitching, and tailoring craftsmanship.',
         lens: '90mm f/4.0 Studio Strobe',
         bestFor: 'Fabric luxury zoom & craftsmanship',
@@ -98,9 +92,9 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
     },
     Stride: {
         shortName: 'Stride',
-        title: 'Dynamic Runway Stride',
-        subtitle: 'Walking Motion',
-        angleBadge: 'Editorial Motion',
+        title: 'Walking Stride',
+        subtitle: 'Editorial Motion',
+        angleBadge: 'Runway Motion',
         description: 'Dynamic walking stride. Captures realistic kinetic fabric flow, natural trouser break, and contemporary lookbook energy.',
         lens: '50mm f/1.8 Editorial Wide',
         bestFor: 'Editorial lookbooks & dynamic ads',
@@ -111,7 +105,7 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         title: 'Three-Quarter Angle',
         subtitle: '45° Off-Axis',
         angleBadge: '45° Semi-Turn',
-        description: 'Turned posture popular for streetwear and outerwear to display sleeve graphics and outer pockets.',
+        description: 'Turned posture popular for streetwear and outerwear to display sleeve graphics, side panels, and outer pockets.',
         lens: '70mm f/2.8 Prime',
         bestFor: 'Outerwear & streetwear lookbooks',
         imagePath: '/images/poses/side.jpg',
@@ -130,7 +124,7 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         shortName: 'Seated',
         title: 'Relaxed Studio Seated',
         subtitle: 'Studio Chair',
-        angleBadge: '45° Semi-Turn',
+        angleBadge: 'Studio Seated',
         description: 'Editorial seated posture showing how garments crease, stretch, and sit in relaxed everyday wear.',
         lens: '85mm f/2.4 Key Light',
         bestFor: 'Casual tailoring & loungewear',
@@ -140,19 +134,19 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         shortName: 'Over-the-Shoulder',
         title: 'Rear Turned Glance',
         subtitle: 'Glance Back',
-        angleBadge: '180° Rear View',
-        description: 'Dramatic backward glance over the shoulder highlighting rear neckline, hair styling, and jawline.',
-        lens: '105mm f/2.0 Prime',
-        bestFor: 'Fashion campaign editorials',
+        angleBadge: 'Over-Shoulder',
+        description: 'Model facing away from camera while looking back over the shoulder. Ideal for back interest with facial identity.',
+        lens: '85mm f/1.8 Soft Portrait',
+        bestFor: 'Backless apparel, hoods & necklines',
         imagePath: '/images/poses/back.jpg',
     },
     'Full Profile': {
         shortName: 'Full Profile',
         title: '90° Pure Profile',
-        subtitle: 'True Side',
-        angleBadge: '45° Semi-Turn',
-        description: 'Strict 90-degree lateral profile showing exact front-to-back proportion and side silhouette line.',
-        lens: '85mm f/2.8 Studio',
+        subtitle: '90° True Side',
+        angleBadge: '90° Profile',
+        description: 'Exact 90-degree side profile shot. Cleanly showcases trouser fit, shoe profiles, side seams, and silhouette projection.',
+        lens: '105mm f/2.8 Studio',
         bestFor: 'Tailored trousers & footwear silhouette',
         imagePath: '/images/poses/side.jpg',
     },
@@ -160,29 +154,29 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         shortName: 'Hands on Hips',
         title: 'Confident Power Stance',
         subtitle: 'Power Stance',
-        angleBadge: '0° Front View',
-        description: 'Authoritative front stance with hands placed at waistline, drawing focus to waistbands and cuffs.',
+        angleBadge: 'Power Stance',
+        description: 'Authoritative front stance with hands placed at waistline, drawing focus to waistbands, cuffs, and belt details.',
         lens: '85mm f/2.0 Studio',
         bestFor: 'Activewear & contemporary suits',
         imagePath: '/images/poses/front.jpg',
     },
     'Studio Portrait': {
         shortName: 'Studio Portrait',
-        title: 'High-Fashion Headshot',
-        subtitle: 'Face Crop',
-        angleBadge: 'Portrait / Bust',
-        description: 'Flattering high-definition portrait framing the model face with clean studio fill light.',
-        lens: '105mm f/2.8 Macro',
-        bestFor: 'Cosmetics, jewelry & close identity',
+        title: 'Beauty Headshot',
+        subtitle: 'Head & Shoulders',
+        angleBadge: 'Beauty Headshot',
+        description: 'Tight studio beauty lighting focusing strictly on facial likeness, ear jewelry, collars, and makeup tone.',
+        lens: '135mm f/2.0 Bokeh',
+        bestFor: 'Beauty, sunglasses & high jewelry',
         imagePath: '/images/poses/close-up.jpg',
     },
     'Back 3/4': {
         shortName: 'Back 3/4',
-        title: 'Rear Three-Quarter Turn',
-        subtitle: '135° Rear Turn',
-        angleBadge: '180° Rear View',
-        description: 'Three-quarter turn from the rear showing both the back construction and side profile contour.',
-        lens: '85mm f/2.2 Key',
+        title: 'Back Three-Quarter',
+        subtitle: 'Rear 45° Angle',
+        angleBadge: 'Rear 3/4',
+        description: 'Turned three-quarter rear perspective showing shoulder blades, side seam curvature, and rear pockets together.',
+        lens: '85mm f/2.8 Strobe',
         bestFor: 'Hoodies, jackets & backpacks',
         imagePath: '/images/poses/back.jpg',
     },
@@ -190,8 +184,8 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         shortName: 'Editorial Lean',
         title: 'Relaxed Studio Lean',
         subtitle: 'Relaxed Stance',
-        angleBadge: '45° Semi-Turn',
-        description: 'Casual pose with weight shifted to back foot, evoking contemporary high-end catalog style.',
+        angleBadge: 'Editorial Lean',
+        description: 'Casual pose with weight shifted to back foot, evoking contemporary high-end luxury catalog styling.',
         lens: '70mm f/2.0 Soft',
         bestFor: 'Minimalist luxury collections',
         imagePath: '/images/poses/side.jpg',
@@ -200,7 +194,7 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         shortName: 'Dynamic Motion',
         title: 'Expressive Motion Turn',
         subtitle: 'Action Spin',
-        angleBadge: 'Editorial Motion',
+        angleBadge: 'Dynamic Motion',
         description: 'Spirited turn or twist designed to show fabric volume, pleated skirts, and loose outerwear flairs.',
         lens: '50mm f/1.4 High Speed',
         bestFor: 'Dresses, scarves & athletic wear',
@@ -208,34 +202,11 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
     },
 };
 
-function PoseIcon({ pose }: { pose: string }) {
-    switch (pose) {
-        case 'Front':
-            return <User size={15} />;
-        case 'Side':
-        case '3/4 Angle':
-            return <Compass size={15} />;
-        case 'Close-Up':
-        case 'Studio Portrait':
-            return <Focus size={15} />;
-        case 'Back':
-        case 'Back 3/4':
-            return <RotateCw size={15} />;
-        case 'Detail':
-            return <Scan size={15} />;
-        case 'Stride':
-        case 'Walking':
-        case 'Dynamic Motion':
-            return <MoveRight size={15} />;
-        default:
-            return <Camera size={15} />;
-    }
-}
-
 interface DigitalTwinPoseReferenceSectionProps {
     stepLabel: string;
     selectedPoses: string[];
     onTogglePose: (pose: string) => void;
+    onSetSelectedPoses?: (poses: string[]) => void;
     poseFiles?: Record<string, File>;
     poseErrors?: Record<string, string>;
     onSetPoseFile?: (pose: string, file: File | null) => void;
@@ -254,20 +225,13 @@ interface DigitalTwinPoseReferenceSectionProps {
 interface PoseCardProps {
     pose: string;
     isSelected: boolean;
+    canRemove: boolean;
     onToggle: () => void;
+    onRemove: () => void;
 }
 
-function PoseCard({ pose, isSelected, onToggle }: PoseCardProps) {
-    const meta = POSE_METADATA[pose] ?? {
-        shortName: pose,
-        title: `${pose} Angle`,
-        subtitle: 'Studio Angle',
-        angleBadge: '0° Front View',
-        description: `Studio render of your model in ${pose.toLowerCase()} camera perspective.`,
-        lens: '85mm Studio',
-        bestFor: 'E-commerce & lookbook catalog',
-        imagePath: '/images/poses/front.jpg',
-    };
+function PoseCard({ pose, isSelected, canRemove, onToggle, onRemove }: PoseCardProps) {
+    const meta = POSE_METADATA[pose] ?? POSE_METADATA['Front'];
 
     return (
         <div
@@ -282,76 +246,75 @@ function PoseCard({ pose, isSelected, onToggle }: PoseCardProps) {
             }}
             className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border p-2.5 sm:p-3 text-left transition-all duration-150 select-none ${
                 isSelected
-                    ? 'border-primary bg-primary/[0.04] ring-2 ring-primary/20 shadow-xs'
-                    : 'border-ink/10 bg-surface opacity-75 hover:opacity-100 hover:border-ink/30'
+                    ? 'border-primary/60 bg-primary/[0.04] ring-1 ring-primary/25 shadow-xs'
+                    : 'border-ink/10 bg-surface hover:border-ink/30 hover:bg-surface-2/40'
             }`}
         >
-            {/* Top row: Angle badge + selection checkbox */}
+            {/* Top row: Checkbox + Short Full Name (NEVER truncated) + Remove Button */}
             <div className="flex items-center justify-between gap-1">
-                <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[8.5px] font-bold text-subtle">
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <div
+                        className={`grid h-4 w-4 shrink-0 place-items-center rounded-md transition-all ${
+                            isSelected
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'border border-ink/25 bg-surface'
+                        }`}
+                    >
+                        {isSelected && <Check size={10} strokeWidth={3} />}
+                    </div>
+                    {/* The Full Name: Always bold, crisp, never truncated */}
+                    <span className="text-xs font-bold text-ink whitespace-nowrap">
+                        {pose}
+                    </span>
+                </div>
+
+                {/* Explicit Remove Button (✕) */}
+                {canRemove ? (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onRemove();
+                        }}
+                        title={`Remove ${pose}`}
+                        className="grid h-4.5 w-4.5 shrink-0 place-items-center rounded-full text-subtle hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
+                    >
+                        <X size={11} strokeWidth={2.5} />
+                    </button>
+                ) : (
+                    <span className="h-4.5 w-4.5 shrink-0" />
+                )}
+            </div>
+
+            {/* Second row: Angle Badge + Hover Preview Cue */}
+            <div className="mt-2 flex items-center justify-between text-2xs">
+                <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[8.5px] font-semibold text-subtle">
                     {meta.angleBadge}
                 </span>
-                <div
-                    className={`grid h-5 w-5 place-items-center rounded-full transition-all ${
-                        isSelected
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'border-2 border-ink/20 bg-surface'
-                    }`}
-                >
-                    {isSelected && <Check size={11} strokeWidth={3} />}
-                </div>
-            </div>
-
-            {/* Middle: Icon + Pose Name & Subtitle */}
-            <div className="my-2 flex items-center gap-2">
-                <div
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
-                        isSelected ? 'bg-primary/10 text-primary' : 'bg-surface-2 text-muted'
-                    }`}
-                >
-                    <PoseIcon pose={pose} />
-                </div>
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-ink">{pose}</p>
-                    <p className="truncate text-[10px] text-subtle">{meta.subtitle}</p>
-                </div>
-            </div>
-
-            {/* Bottom status row */}
-            <div className="flex items-center justify-between border-t border-ink/5 pt-1.5 text-[9.5px]">
-                <span
-                    className={`font-bold ${
-                        isSelected ? 'text-emerald-600' : 'text-subtle'
-                    }`}
-                >
-                    {isSelected ? '✓ Included' : '+ Select'}
-                </span>
-                <span className="inline-flex items-center gap-0.5 text-subtle group-hover:text-primary transition-colors font-medium">
-                    <Info size={10} />
-                    <span>Hover preview</span>
+                <span className="inline-flex items-center gap-0.5 font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity text-[10px]">
+                    <Eye size={10} />
+                    <span>Demo</span>
                 </span>
             </div>
 
-            {/* FLOATING HOVER PREVIEW CARD (HOVER ONLY - NOT SHOWN BY DEFAULT) */}
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 pointer-events-none opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 z-50">
+            {/* FLOATING HOVER PREVIEW (DROPS DOWN BELOW - NEVER CUT OFF AT TOP) */}
+            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 pointer-events-none opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-150 z-50">
                 <div className="rounded-2xl border border-line bg-surface p-2.5 shadow-2xl backdrop-blur-md text-ink text-left ring-1 ring-black/10">
-                    {/* Real Demo Reference Photo */}
-                    {meta.imagePath && (
-                        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-2 border border-line/60">
-                            <img
-                                src={meta.imagePath}
-                                alt={meta.title}
-                                className="h-full w-full object-cover"
-                            />
-                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2 text-white">
-                                <span className="rounded bg-primary/95 px-1.5 py-0.5 text-[8.5px] font-bold text-white shadow-xs">
-                                    {meta.angleBadge}
-                                </span>
-                            </div>
+                    {/* Authentic Demo Photo with object-top */}
+                    <div className="relative h-44 w-full overflow-hidden rounded-xl bg-surface-2 border border-line/60">
+                        <img
+                            src={meta.imagePath}
+                            alt={meta.title}
+                            className="h-full w-full object-cover object-top"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2 text-white">
+                            <span className="rounded bg-primary/95 px-1.5 py-0.5 text-[8.5px] font-bold text-white shadow-xs">
+                                {meta.angleBadge}
+                            </span>
                         </div>
-                    )}
+                    </div>
 
-                    {/* Camera Angle & Details */}
+                    {/* Camera Angle & Output Details */}
                     <div className="mt-2 px-1">
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] text-primary font-bold uppercase tracking-wider">
@@ -364,12 +327,14 @@ function PoseCard({ pose, isSelected, onToggle }: PoseCardProps) {
                         </p>
                         <div className="mt-2 border-t border-line/60 pt-1.5 flex items-center justify-between text-[10px]">
                             <span className="text-subtle">Best for:</span>
-                            <span className="font-semibold text-ink truncate max-w-[150px]">{meta.bestFor}</span>
+                            <span className="font-semibold text-ink truncate max-w-[150px]">
+                                {meta.bestFor}
+                            </span>
                         </div>
                     </div>
 
-                    {/* Tooltip Arrow */}
-                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-b border-r border-line bg-surface" />
+                    {/* Tooltip Arrow pointing UP to the card */}
+                    <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-t border-l border-line bg-surface" />
                 </div>
             </div>
         </div>
@@ -377,14 +342,15 @@ function PoseCard({ pose, isSelected, onToggle }: PoseCardProps) {
 }
 
 /**
- * Deliverable Poses & Angles Selector for Digital Twin orders.
- * Minimalist, compact pose cards by default with zero inaccurate demo images on page load.
- * Authentic high-resolution studio fashion demo photos show on HOVER ONLY.
+ * Clean Pose Selector for Digital Twin orders.
+ * Shows selected poses with full names, remove buttons, hover demo previews,
+ * and an "+ Add Angle" selector to easily add other poses.
  */
 export function DigitalTwinPoseReferenceSection({
     stepLabel,
     selectedPoses,
     onTogglePose,
+    onSetSelectedPoses,
     referenceError,
     cloudLink,
     onCloudLinkChange,
@@ -392,29 +358,37 @@ export function DigitalTwinPoseReferenceSection({
     onInstructionsChange,
     sectionRef,
 }: DigitalTwinPoseReferenceSectionProps) {
-    const [addPoseOpen, setAddPoseOpen] = useState(false);
     const [notesOpen, setNotesOpen] = useState(Boolean(cloudLink || instructions));
-    const dropdownRef = useRef<HTMLDivElement | null>(null);
+    const [addMenuOpen, setAddMenuOpen] = useState(false);
 
-    const availablePoses = useMemo(
-        () => ALL_POSES.filter((pose) => !selectedPoses.includes(pose)),
-        [selectedPoses]
-    );
+    // Compute which poses are currently not selected and available to be added
+    const availablePoses = useMemo(() => {
+        return ALL_POSES.filter((p) => !selectedPoses.includes(p));
+    }, [selectedPoses]);
 
     const handleSelectCoreFour = () => {
         const coreFour = ['Front', 'Side', 'Back', 'Stride'];
-        coreFour.forEach((p) => {
-            if (!selectedPoses.includes(p)) onTogglePose(p);
-        });
-        selectedPoses.forEach((p) => {
-            if (!coreFour.includes(p)) onTogglePose(p);
-        });
+        if (onSetSelectedPoses) {
+            onSetSelectedPoses(coreFour);
+        } else {
+            DEFAULT_POSES.forEach((p) => {
+                const shouldBeSelected = coreFour.includes(p);
+                const isCurrentlySelected = selectedPoses.includes(p);
+                if (shouldBeSelected && !isCurrentlySelected) onTogglePose(p);
+                if (!shouldBeSelected && isCurrentlySelected) onTogglePose(p);
+            });
+        }
     };
 
-    const handleSelectAll = () => {
-        DEFAULT_POSES.forEach((p) => {
-            if (!selectedPoses.includes(p)) onTogglePose(p);
-        });
+    const handleSelectAllSix = () => {
+        const allSix = ['Front', 'Side', 'Close-Up', 'Back', 'Detail', 'Stride'];
+        if (onSetSelectedPoses) {
+            onSetSelectedPoses(allSix);
+        } else {
+            DEFAULT_POSES.forEach((p) => {
+                if (!selectedPoses.includes(p)) onTogglePose(p);
+            });
+        }
     };
 
     return (
@@ -432,7 +406,7 @@ export function DigitalTwinPoseReferenceSection({
                         Select Deliverable Shots &amp; Camera Angles
                     </h2>
                     <p className="mt-0.5 text-2xs text-subtle leading-relaxed">
-                        Click each card to select or deselect poses. Hover over any card to view the exact camera angle &amp; output demo photo.
+                        Select which angles you want our studio to render. Hover over any card to view the exact camera angle demo photo.
                     </p>
                 </div>
 
@@ -455,66 +429,88 @@ export function DigitalTwinPoseReferenceSection({
                     </button>
                     <button
                         type="button"
-                        onClick={handleSelectAll}
+                        onClick={handleSelectAllSix}
                         className="cursor-pointer rounded-lg border border-ink/15 bg-surface px-2.5 py-1 text-2xs font-bold text-ink hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-all"
                     >
-                        All 6 Poses
+                        All 6 Shots
                     </button>
                 </div>
             </div>
 
-            {/* Poses Grid: Compact clean cards by default */}
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {/* Poses Grid: Active cards + "+ Add Angle" selector button */}
+            <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
                 {selectedPoses.map((pose) => (
                     <PoseCard
                         key={pose}
                         pose={pose}
                         isSelected={true}
+                        canRemove={selectedPoses.length > 1}
                         onToggle={() => onTogglePose(pose)}
+                        onRemove={() => onTogglePose(pose)}
                     />
                 ))}
 
-                {/* Add Another Pose Dropdown */}
+                {/* "+ Add Angle" Button Card with Dropdown */}
                 {availablePoses.length > 0 && (
-                    <div ref={dropdownRef} className="relative">
+                    <div className="relative">
                         <button
                             type="button"
-                            onClick={() => setAddPoseOpen((open) => !open)}
-                            className="flex h-full min-h-[92px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/20 bg-surface-2/40 p-2 text-center transition-all duration-150 hover:border-primary/50 hover:bg-primary/5"
+                            onClick={() => setAddMenuOpen((prev) => !prev)}
+                            className="flex h-full min-h-[66px] w-full flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface/50 p-2 text-center hover:border-primary/50 hover:bg-primary/[0.04] transition-all cursor-pointer group select-none"
                         >
-                            <div className="grid h-7 w-7 place-items-center rounded-lg bg-surface border border-line text-muted">
-                                <Plus size={14} />
+                            <div className="grid h-5 w-5 place-items-center rounded-full bg-surface-2 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                                <Plus size={13} className="text-subtle group-hover:text-primary" />
                             </div>
-                            <span className="text-xs font-bold text-ink">Add angle</span>
-                            <span className="text-[10px] text-subtle">
+                            <span className="mt-1 text-2xs font-bold text-ink group-hover:text-primary">
+                                + Add Angle
+                            </span>
+                            <span className="text-[9px] text-subtle">
                                 {availablePoses.length} more
                             </span>
                         </button>
 
-                        {addPoseOpen && (
-                            <div className="absolute left-0 top-full z-40 mt-1 max-h-56 w-52 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-xl">
-                                <p className="px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-subtle">
-                                    Additional Angles
-                                </p>
-                                <div className="space-y-0.5">
-                                    {availablePoses.map((pose) => (
-                                        <button
-                                            key={pose}
-                                            type="button"
-                                            onClick={() => {
-                                                onTogglePose(pose);
-                                                setAddPoseOpen(false);
-                                            }}
-                                            className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-ink transition-colors hover:bg-surface-2"
-                                        >
-                                            <span>{pose}</span>
-                                            <span className="text-[10px] text-subtle font-normal">
-                                                {POSE_METADATA[pose]?.angleBadge ?? 'Angle'}
-                                            </span>
-                                        </button>
-                                    ))}
+                        {/* Dropdown Menu listing all unselected poses */}
+                        {addMenuOpen && (
+                            <>
+                                <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={() => setAddMenuOpen(false)}
+                                />
+                                <div className="absolute top-full left-0 sm:left-auto sm:right-0 mt-2 z-50 w-72 max-w-[90vw] rounded-2xl border border-line bg-surface p-2.5 shadow-2xl ring-1 ring-black/10 backdrop-blur-md">
+                                    <div className="flex items-center justify-between border-b border-line/60 pb-2 px-1 text-2xs font-bold text-subtle uppercase tracking-wider">
+                                        <span>Add Camera Angle</span>
+                                        <span className="text-primary">{availablePoses.length} available</span>
+                                    </div>
+                                    <div className="mt-1.5 max-h-60 overflow-y-auto space-y-1 pr-1">
+                                        {availablePoses.map((extraPose) => {
+                                            const m = POSE_METADATA[extraPose] ?? POSE_METADATA['Front'];
+                                            return (
+                                                <button
+                                                    key={extraPose}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        onTogglePose(extraPose);
+                                                        setAddMenuOpen(false);
+                                                    }}
+                                                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left hover:bg-surface-2 transition-colors group"
+                                                >
+                                                    <div className="min-w-0 pr-2">
+                                                        <div className="text-xs font-bold text-ink group-hover:text-primary transition-colors truncate">
+                                                            {extraPose}
+                                                        </div>
+                                                        <div className="text-[10px] text-subtle truncate">
+                                                            {m.subtitle}
+                                                        </div>
+                                                    </div>
+                                                    <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[8.5px] font-semibold text-subtle group-hover:bg-primary/10 group-hover:text-primary">
+                                                        {m.angleBadge}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
+                            </>
                         )}
                     </div>
                 )}
