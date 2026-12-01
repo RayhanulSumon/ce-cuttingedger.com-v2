@@ -1,18 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
     Check,
-    FileUp,
+    Coins,
     Folder,
-    Footprints,
     ImagePlus,
-    Layers,
-    Shirt,
     Trash2,
     UserCheck,
     UserPlus,
 } from 'lucide-react';
-import { AiPreviewPanel } from '@/Components/Common/AiPreviewPanel';
+import {
+    DEFAULT_TRY_ON_TILES,
+    GarmentTileItem,
+    TryOnGarmentTileGrid,
+} from '@/Components/Services/TryOnGarmentTileGrid';
 import { isClientUser, isVerifiedClient, OrderAuthNotice } from '@/Components/Common/OrderAuthNotice';
 import { OrderSuccessCard } from '@/Components/Common/OrderSuccessCard';
 import {
@@ -33,13 +35,6 @@ import { LOOKS, Look } from '@/Components/Landing/TryOn/looks';
 export const TRY_ON_STAGE_BACKGROUND =
     'linear-gradient(90deg, var(--color-page) 0%, var(--color-surface-2) 55%, var(--color-surface) 100%)';
 
-const VOLUME_OPTIONS = [
-    'Pilot Test (1–10 looks)',
-    '10–50 looks / month',
-    '50–200 looks / month',
-    '200+ looks / Enterprise',
-];
-
 export interface BuiltModelAsset {
     url: string;
     order_number: string;
@@ -53,104 +48,12 @@ export interface TryOnOrderConfiguratorProps {
     myBuiltModels?: BuiltModelAsset[];
     initialLook?: string;
     initialModelImage?: string;
+    onBuyCredits?: () => void;
     /** True when rendered inside the Client Portal layout instead of the public frontend page. */
     embedded?: boolean;
 }
 
-interface GarmentUploadSlotProps {
-    stepNumber: string;
-    title: string;
-    subtitle: string;
-    file: File | null;
-    previewUrl: string | null;
-    onSelectFile: (file: File | null) => void;
-    icon: React.ReactNode;
-    error?: string;
-}
-
-function GarmentUploadSlot({
-    title,
-    file,
-    previewUrl,
-    onSelectFile,
-    icon,
-    error,
-}: GarmentUploadSlotProps) {
-    const inputRef = useRef<HTMLInputElement | null>(null);
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const picked = e.target.files?.[0] ?? null;
-        if (picked) {
-            onSelectFile(picked);
-        }
-    };
-
-    return (
-        <div className="flex flex-col justify-between rounded-2xl border border-ink/10 bg-surface-2 p-3 transition-all hover:border-primary/40">
-            <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
-                    <span className="text-primary">{icon}</span>
-                    {title}
-                </span>
-                {file && (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            onSelectFile(null);
-                            if (inputRef.current) inputRef.current.value = '';
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1 text-2xs font-semibold text-danger hover:text-danger-hover"
-                    >
-                        <Trash2 size={12} />
-                        Remove
-                    </button>
-                )}
-            </div>
-
-            <input
-                ref={inputRef}
-                type="file"
-                accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
-                onChange={handleChange}
-                className="hidden"
-            />
-
-            {previewUrl && file ? (
-                <div className="mt-2.5 overflow-hidden rounded-xl border border-ink/10 bg-surface">
-                    <div className="relative h-28 w-full bg-surface-2">
-                        <img
-                            src={previewUrl}
-                            alt={title}
-                            className="h-full w-full object-contain p-1.5"
-                        />
-                    </div>
-                    <div className="flex items-center justify-between border-t border-ink/10 px-2.5 py-1.5 text-2xs">
-                        <span className="truncate font-semibold text-ink">{file.name}</span>
-                        <button
-                            type="button"
-                            onClick={() => inputRef.current?.click()}
-                            className="ml-2 shrink-0 cursor-pointer font-bold text-primary hover:underline"
-                        >
-                            Replace
-                        </button>
-                    </div>
-                </div>
-            ) : (
-                <button
-                    type="button"
-                    onClick={() => inputRef.current?.click()}
-                    className="mt-2.5 flex h-28 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface px-3 text-center transition-colors hover:border-primary hover:bg-primary/5"
-                >
-                    <FileUp className="h-5 w-5 text-primary" />
-                    <span className="mt-1.5 text-xs font-bold text-ink">Upload Photo</span>
-                    <span className="mt-0.5 text-2xs text-subtle">Flat-lay, mannequin, or hanger</span>
-                </button>
-            )}
-
-            {error && <p className="mt-1.5 text-2xs font-semibold text-danger">{error}</p>}
-        </div>
-    );
-}
+const CREDITS_PER_TRY_ON = 5;
 
 /**
  * Shared Virtual Try-On Order Configurator component.
@@ -163,6 +66,7 @@ export function TryOnOrderConfigurator({
     myBuiltModels = [],
     initialLook = '',
     initialModelImage = '',
+    onBuyCredits,
     embedded = false,
 }: TryOnOrderConfiguratorProps) {
     const { auth, flash, errors } = usePage<{
@@ -174,6 +78,7 @@ export function TryOnOrderConfigurator({
                 phone?: string | null;
                 email_verified_at?: string | null;
                 role?: string | null;
+                credits_balance?: number;
             } | null;
         };
         flash?: { success?: string; error?: string };
@@ -209,7 +114,6 @@ export function TryOnOrderConfigurator({
                 selectedLookName: string;
                 instructions: string;
                 cloudLink: string;
-                monthlyVolume: string;
                 name: string;
                 email: string;
                 company: string;
@@ -230,6 +134,7 @@ export function TryOnOrderConfigurator({
     );
     const [selectedTwinId, setSelectedTwinId] = useState<number | null>(null);
     const [studioFilter, setStudioFilter] = useState<'all' | 'looks' | 'twins'>('all');
+    const [isModelPickerOpen, setIsModelPickerOpen] = useState(false);
 
     const activeTwin = useMemo(() => {
         if (selectedTwinId === null) return null;
@@ -258,18 +163,65 @@ export function TryOnOrderConfigurator({
         }
     }, [embedded, clientUser?.email_verified_at]);
 
-    const [garmentTop, setGarmentTop] = useState<File | null>(null);
-    const [topPreview, setTopPreview] = useState<string | null>(null);
+    const [garmentTiles, setGarmentTiles] = useState<GarmentTileItem[]>(() =>
+        DEFAULT_TRY_ON_TILES.map((t) => ({
+            key: t.key,
+            label: t.label,
+            sublabel: '',
+            file: null,
+            previewUrl: null,
+        }))
+    );
 
-    const [garmentBottom, setGarmentBottom] = useState<File | null>(null);
-    const [bottomPreview, setBottomPreview] = useState<string | null>(null);
+    const handleSetTileFile = useCallback((key: string, file: File | null) => {
+        setGarmentTiles((prev) =>
+            prev.map((tile) => {
+                if (tile.key !== key) return tile;
+                return {
+                    ...tile,
+                    file,
+                    previewUrl: file ? URL.createObjectURL(file) : null,
+                };
+            })
+        );
+    }, []);
 
-    const [garmentShoes, setGarmentShoes] = useState<File | null>(null);
-    const [shoesPreview, setShoesPreview] = useState<string | null>(null);
+    const handleSetTileSublabel = useCallback((key: string, sublabel: string) => {
+        setGarmentTiles((prev) =>
+            prev.map((tile) => (tile.key === key ? { ...tile, sublabel } : tile))
+        );
+    }, []);
+
+    const handleAddCustomTile = useCallback((label: string) => {
+        const key = `custom_${Date.now()}`;
+        setGarmentTiles((prev) => [
+            ...prev,
+            {
+                key,
+                label,
+                sublabel: '',
+                file: null,
+                previewUrl: null,
+                isCustom: true,
+            },
+        ]);
+    }, []);
+
+    const handleRemoveCustomTile = useCallback((key: string) => {
+        setGarmentTiles((prev) => prev.filter((tile) => tile.key !== key));
+    }, []);
+
+    const garmentTop = garmentTiles.find((t) => t.key === 'top')?.file ?? null;
+    const garmentBottom = garmentTiles.find((t) => t.key === 'bottom')?.file ?? null;
+    const garmentShoes = garmentTiles.find((t) => t.key === 'footwear')?.file ?? null;
+    const filledGarmentTiles = useMemo(
+        () => garmentTiles.filter((t) => Boolean(t.file)),
+        [garmentTiles]
+    );
 
     const [instructions, setInstructions] = useState(initialDraft?.instructions ?? '');
     const [cloudLink, setCloudLink] = useState(initialDraft?.cloudLink ?? '');
-    const [monthlyVolume, setMonthlyVolume] = useState(initialDraft?.monthlyVolume ?? VOLUME_OPTIONS[0]);
+    const [showEditContact, setShowEditContact] = useState(false);
     const [name, setName] = useState(initialDraft?.name || clientUser?.name || '');
     const [email, setEmail] = useState(initialDraft?.email || clientUser?.email || '');
     const [company, setCompany] = useState(initialDraft?.company || clientUser?.company || '');
@@ -291,7 +243,6 @@ export function TryOnOrderConfigurator({
             selectedLookName,
             instructions,
             cloudLink,
-            monthlyVolume,
             name,
             email,
             company,
@@ -303,7 +254,6 @@ export function TryOnOrderConfigurator({
         selectedLookName,
         instructions,
         cloudLink,
-        monthlyVolume,
         name,
         email,
         company,
@@ -328,16 +278,13 @@ export function TryOnOrderConfigurator({
                 setModelPreview(URL.createObjectURL(saved.modelFile));
             }
             if (saved?.garmentTop instanceof File) {
-                setGarmentTop(saved.garmentTop);
-                setTopPreview(URL.createObjectURL(saved.garmentTop));
+                handleSetTileFile('top', saved.garmentTop);
             }
             if (saved?.garmentBottom instanceof File) {
-                setGarmentBottom(saved.garmentBottom);
-                setBottomPreview(URL.createObjectURL(saved.garmentBottom));
+                handleSetTileFile('bottom', saved.garmentBottom);
             }
             if (saved?.garmentShoes instanceof File) {
-                setGarmentShoes(saved.garmentShoes);
-                setShoesPreview(URL.createObjectURL(saved.garmentShoes));
+                handleSetTileFile('footwear', saved.garmentShoes);
             }
             filesHydratedRef.current = true;
         });
@@ -374,12 +321,14 @@ export function TryOnOrderConfigurator({
         setSelectedTwinId(null);
         setSelectedLookId(look.id ?? null);
         setSelectedLookName(look.modelName);
+        setIsModelPickerOpen(false);
     };
 
     const handleSelectTwin = (twin: DigitalTwinModel) => {
         setSelectedTwinId(twin.id);
         setSelectedLookId(null);
         setSelectedLookName(twin.name);
+        setIsModelPickerOpen(false);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -401,6 +350,20 @@ export function TryOnOrderConfigurator({
 
         setIsSubmitting(true);
 
+        const extraGarments: Record<string, File> = {};
+        const extraGarmentMeta: Record<string, { label: string; sublabel: string }> = {};
+        garmentTiles.forEach((tile) => {
+            if (!tile.file) return;
+            if (tile.key === 'top' || tile.key === 'bottom' || tile.key === 'footwear') {
+                return;
+            }
+            extraGarments[tile.key] = tile.file;
+            extraGarmentMeta[tile.key] = {
+                label: tile.label,
+                sublabel: tile.sublabel,
+            };
+        });
+
         router.post(
             '/virtual-try-on/order',
             {
@@ -416,9 +379,15 @@ export function TryOnOrderConfigurator({
                 garment_top: garmentTop,
                 garment_bottom: garmentBottom,
                 garment_shoes: garmentShoes,
+                garment_sublabels: {
+                    top: garmentTiles.find((t) => t.key === 'top')?.sublabel ?? '',
+                    bottom: garmentTiles.find((t) => t.key === 'bottom')?.sublabel ?? '',
+                    shoes: garmentTiles.find((t) => t.key === 'footwear')?.sublabel ?? '',
+                },
+                extra_garments: extraGarments,
+                extra_garment_meta: extraGarmentMeta,
                 instructions,
                 cloud_link: cloudLink,
-                monthly_volume: monthlyVolume,
                 name,
                 email,
                 company,
@@ -432,15 +401,17 @@ export function TryOnOrderConfigurator({
                     setModelFile(null);
                     setModelPreview(null);
                     setModelImageUrl('');
-                    setGarmentTop(null);
-                    setTopPreview(null);
-                    setGarmentBottom(null);
-                    setBottomPreview(null);
-                    setGarmentShoes(null);
-                    setShoesPreview(null);
+                    setGarmentTiles(
+                        DEFAULT_TRY_ON_TILES.map((t) => ({
+                            key: t.key,
+                            label: t.label,
+                            sublabel: '',
+                            file: null,
+                            previewUrl: null,
+                        }))
+                    );
                     setInstructions('');
                     setCloudLink('');
-                    setMonthlyVolume(VOLUME_OPTIONS[0]);
                     if (customModelInputRef.current) {
                         customModelInputRef.current.value = '';
                     }
@@ -517,9 +488,55 @@ export function TryOnOrderConfigurator({
                     </div>
 
                     {modelSource === 'our_model' ? (
+                        !isModelPickerOpen && (activeTwin || activeLook) ? (
+                            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/[0.04] p-3">
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <div
+                                        className="h-14 w-11 shrink-0 overflow-hidden rounded-xl border border-ink/10"
+                                        style={{ background: TRY_ON_STAGE_BACKGROUND }}
+                                    >
+                                        {activeTwin ? (
+                                            <TwinSpriteCrop
+                                                twin={activeTwin}
+                                                className="h-full w-full object-contain"
+                                            />
+                                        ) : activeLook ? (
+                                            <img
+                                                src={activeLook.model}
+                                                alt={activeLook.modelName}
+                                                className="h-full w-full object-contain object-bottom"
+                                            />
+                                        ) : null}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="truncate text-sm font-bold text-ink">
+                                                {activeTwin?.name ?? activeLook?.modelName}
+                                            </span>
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary-ink">
+                                                <Check size={10} /> Selected Model
+                                            </span>
+                                        </div>
+                                        <p className="mt-0.5 text-2xs text-subtle">
+                                            {activeTwin
+                                                ? `Studio Digital Twin · Look ${activeTwin.lookNumber}`
+                                                : `Studio Try-On Look · ${looks.length + digitalTwins.length} studio models available`}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsModelPickerOpen(true)}
+                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-ink/15 bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-primary/40 hover:bg-surface-2"
+                                >
+                                    <ArrowLeftRight size={13} />
+                                    Change Model
+                                </button>
+                            </div>
+                        ) : (
                         <div className="mt-4 space-y-3">
-                            {digitalTwins.length > 0 && (
-                                <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                {digitalTwins.length > 0 && (
                                     <div className="inline-flex rounded-xl border border-ink/10 bg-surface-2 p-1 text-2xs font-bold">
                                         {[
                                             {
@@ -549,8 +566,17 @@ export function TryOnOrderConfigurator({
                                             </button>
                                         ))}
                                     </div>
-                                </div>
-                            )}
+                                )}
+                                {(activeTwin || activeLook) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsModelPickerOpen(false)}
+                                        className="cursor-pointer text-xs font-bold text-primary hover:underline"
+                                    >
+                                        Done
+                                    </button>
+                                )}
+                            </div>
 
                             <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
                                 {studioFilter !== 'twins' &&
@@ -637,6 +663,7 @@ export function TryOnOrderConfigurator({
                                     })}
                             </div>
                         </div>
+                        )
                     ) : (
                         <div className="mt-4">
                             {myBuiltModels.length > 0 && (
@@ -812,82 +839,160 @@ export function TryOnOrderConfigurator({
                     )}
                 </section>
 
-                {/* STEP 2: 3 Garment Upload Slots */}
+                {/* STEP 2: Labeled Garment & Styling Reference Grid */}
                 <section className="rounded-3xl border border-ink/10 bg-surface p-5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.12)] sm:p-6">
-                    <div className="border-b border-ink/10 pb-3.5">
-                        <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
-                            Step 02
-                        </span>
-                        <h2 className="mt-0.5 text-base font-bold text-ink sm:text-lg">
-                            Upload Garment Pieces
-                        </h2>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                        <GarmentUploadSlot
-                            stepNumber="01"
-                            title="Top Garment"
-                            subtitle="Shirt, Jacket, Blouse, Knitwear, or Dress"
-                            file={garmentTop}
-                            previewUrl={topPreview}
-                            onSelectFile={(f) => handleFileWithPreview(f, setGarmentTop, setTopPreview)}
-                            icon={<Shirt size={12} />}
-                            error={errors?.garment_top}
-                        />
-
-                        <GarmentUploadSlot
-                            stepNumber="02"
-                            title="Below / Bottom"
-                            subtitle="Trousers, Skirt, Denim, Shorts, or Leggings"
-                            file={garmentBottom}
-                            previewUrl={bottomPreview}
-                            onSelectFile={(f) => handleFileWithPreview(f, setGarmentBottom, setBottomPreview)}
-                            icon={<Layers size={12} />}
-                            error={errors?.garment_bottom}
-                        />
-
-                        <GarmentUploadSlot
-                            stepNumber="03"
-                            title="Shoes / Footwear"
-                            subtitle="Heels, Boots, Sneakers, Loafers, or Sandals"
-                            file={garmentShoes}
-                            previewUrl={shoesPreview}
-                            onSelectFile={(f) => handleFileWithPreview(f, setGarmentShoes, setShoesPreview)}
-                            icon={<Footprints size={12} />}
-                            error={errors?.garment_shoes}
-                        />
-                    </div>
-
-                    <div className="mt-5 space-y-4 border-t border-ink/10 pt-4">
+                    <div className="flex flex-wrap items-end justify-between gap-2 border-b border-ink/10 pb-3.5">
                         <div>
-                            <label className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                                <Folder size={13} className="text-primary" />
-                                Cloud Folder Link (Optional)
-                            </label>
-                            <input
-                                type="url"
-                                value={cloudLink}
-                                onChange={(e) => setCloudLink(e.target.value)}
-                                placeholder="https://drive.google.com/..."
-                                className="mt-1.5 h-10 w-full rounded-xl border border-ink/15 bg-surface-2 px-3 text-xs text-ink placeholder:text-subtle/50 focus:border-primary focus:bg-surface focus:outline-none"
+                            <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
+                                Step 02
+                            </span>
+                            <h2 className="mt-0.5 text-base font-bold text-ink sm:text-lg">
+                                Garments &amp; Styling References
+                            </h2>
+                            <p className="mt-0.5 text-xs text-subtle">
+                                Click any tile to upload a garment or styling reference, and add item labels (e.g. &ldquo;shirt&rdquo;, &ldquo;blazer&rdquo;).
+                            </p>
+                        </div>
+                        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-2xs font-bold text-ink">
+                            {filledGarmentTiles.length} attached
+                        </span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
+                        <div className="lg:col-span-7">
+                            <TryOnGarmentTileGrid
+                                modelTile={{
+                                    imageUrl:
+                                        modelSource === 'our_model'
+                                            ? (activeTwin?.spriteUrl ?? activeLook?.model ?? null)
+                                            : (modelPreview ?? (modelImageUrl || null)),
+                                    twin: modelSource === 'our_model' ? activeTwin : null,
+                                    label:
+                                        modelSource === 'our_model'
+                                            ? (activeTwin?.name ?? activeLook?.modelName ?? 'Studio Model')
+                                            : 'Model',
+                                    sublabel:
+                                        modelSource === 'our_model'
+                                            ? activeTwin
+                                                ? 'Studio Twin'
+                                                : 'Studio Look'
+                                            : modelFile
+                                              ? 'Uploaded'
+                                              : modelImageUrl
+                                                ? 'Built Twin'
+                                                : undefined,
+                                    canRemove: modelSource === 'custom_model' && Boolean(modelFile || modelImageUrl),
+                                    onPickModel: () => {
+                                        if (modelSource === 'custom_model') {
+                                            customModelInputRef.current?.click();
+                                        } else {
+                                            setIsModelPickerOpen(true);
+                                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                                        }
+                                    },
+                                    onClearModel: () => {
+                                        handleFileWithPreview(null, setModelFile, setModelPreview);
+                                        setModelImageUrl('');
+                                        if (customModelInputRef.current) {
+                                            customModelInputRef.current.value = '';
+                                        }
+                                    },
+                                }}
+                                tiles={garmentTiles}
+                                onSetTileFile={handleSetTileFile}
+                                onSetTileSublabel={handleSetTileSublabel}
+                                onAddCustomTile={handleAddCustomTile}
+                                onRemoveCustomTile={handleRemoveCustomTile}
+                                error={errors?.garment_top || errors?.garment_bottom || errors?.garment_shoes}
                             />
                         </div>
 
-                        <div>
-                            <label className="block text-xs font-bold text-ink">
-                                Styling &amp; Fit Notes (Optional)
-                            </label>
-                            <textarea
-                                rows={1}
-                                value={instructions}
-                                onChange={(e) => {
-                                    setInstructions(e.target.value);
-                                    e.currentTarget.style.height = 'auto';
-                                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
-                                }}
-                                placeholder="e.g. Tuck the top into the trousers, relaxed sleeve drape, neutral studio lighting..."
-                                className="mt-1.5 min-h-10 max-h-48 w-full resize-y rounded-xl border border-ink/15 bg-surface-2 px-3 py-2.5 text-xs leading-relaxed text-ink placeholder:text-subtle/50 focus:border-primary focus:bg-surface focus:outline-none"
-                            />
+                        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-ink/10 bg-surface-2/60 p-4 lg:col-span-5">
+                            <div className="space-y-3">
+                                <div>
+                                    <span className="block text-2xs font-bold uppercase tracking-wider text-primary">
+                                        Outfit &amp; Reference Stack
+                                    </span>
+                                    <p className="mt-0.5 text-2xs text-subtle">
+                                        Click any tile on the left to upload, then click its label to name the item.
+                                    </p>
+                                </div>
+
+                                {filledGarmentTiles.length > 0 ? (
+                                    <div className="space-y-1.5">
+                                        {filledGarmentTiles.map((tile) => (
+                                            <div
+                                                key={tile.key}
+                                                className="flex items-center justify-between gap-2 rounded-xl border border-ink/10 bg-surface px-2.5 py-1.5 text-xs"
+                                            >
+                                                <div className="flex min-w-0 items-center gap-2">
+                                                    {tile.previewUrl && (
+                                                        <img
+                                                            src={tile.previewUrl}
+                                                            alt={tile.label}
+                                                            className="h-7 w-7 shrink-0 rounded-lg object-cover"
+                                                        />
+                                                    )}
+                                                    <div className="min-w-0">
+                                                        <p className="truncate font-bold text-ink">
+                                                            {tile.label}
+                                                        </p>
+                                                        {tile.sublabel && (
+                                                            <p className="truncate text-[11px] text-subtle">
+                                                                {tile.sublabel}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSetTileFile(tile.key, null)}
+                                                    className="cursor-pointer text-[11px] font-semibold text-danger hover:underline"
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="rounded-xl border border-dashed border-ink/15 bg-surface/70 px-3 py-4 text-center text-2xs text-subtle">
+                                        No garment or reference tiles uploaded yet.
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="space-y-3 border-t border-ink/10 pt-3">
+                                <div>
+                                    <label className="flex items-center gap-1.5 text-xs font-bold text-ink">
+                                        <Folder size={13} className="text-primary" />
+                                        Cloud Folder Link (Optional)
+                                    </label>
+                                    <input
+                                        type="url"
+                                        value={cloudLink}
+                                        onChange={(e) => setCloudLink(e.target.value)}
+                                        placeholder="https://drive.google.com/..."
+                                        className="mt-1.5 h-9 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink placeholder:text-subtle/50 focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-ink">
+                                        Styling &amp; Fit Notes (Optional)
+                                    </label>
+                                    <textarea
+                                        rows={2}
+                                        value={instructions}
+                                        onChange={(e) => {
+                                            setInstructions(e.target.value);
+                                            e.currentTarget.style.height = 'auto';
+                                            e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                                        }}
+                                        placeholder="e.g. Tuck the top into the trousers, relaxed sleeve drape, neutral studio lighting..."
+                                        className="mt-1.5 min-h-14 max-h-48 w-full resize-y rounded-xl border border-ink/15 bg-surface px-3 py-2 text-xs leading-relaxed text-ink placeholder:text-subtle/50 focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -997,67 +1102,149 @@ export function TryOnOrderConfigurator({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-3 gap-1.5 text-center text-2xs">
-                        {[
-                            { label: 'Top', attached: Boolean(garmentTop) },
-                            { label: 'Bottom', attached: Boolean(garmentBottom) },
-                            { label: 'Shoes', attached: Boolean(garmentShoes) },
-                        ].map((slot) => (
-                            <div
-                                key={slot.label}
-                                className={`rounded-xl border px-2 py-1.5 font-semibold ${
-                                    slot.attached
-                                        ? 'border-primary/35 bg-primary/[0.06] text-ink'
-                                        : 'border-ink/10 bg-surface text-subtle'
-                                }`}
-                            >
-                                {slot.label} {slot.attached ? '✓' : ''}
+                    <div className="flex flex-wrap gap-1.5 text-2xs">
+                        {filledGarmentTiles.length > 0 ? (
+                            filledGarmentTiles.map((tile) => (
+                                <span
+                                    key={tile.key}
+                                    className="inline-flex items-center gap-1 rounded-xl border border-primary/35 bg-primary/[0.06] px-2.5 py-1 font-semibold text-ink"
+                                >
+                                    <span>{tile.label}</span>
+                                    {tile.sublabel && (
+                                        <span className="text-subtle">· {tile.sublabel}</span>
+                                    )}
+                                </span>
+                            ))
+                        ) : (
+                            ['Top', 'Jacket', 'Bottom', 'Footwear'].map((label) => (
+                                <span
+                                    key={label}
+                                    className="rounded-xl border border-ink/10 bg-surface px-2.5 py-1 font-semibold text-subtle"
+                                >
+                                    {label}
+                                </span>
+                            ))
+                        )}
+                    </div>
+
+                    <div className="space-y-2 rounded-2xl border border-ink/10 bg-surface p-3">
+                        <div className="flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                                <Coins size={13} className="text-primary" />
+                                Try-On Credit Cost
+                            </span>
+                            <span className="font-bold text-primary tabular-nums">
+                                {CREDITS_PER_TRY_ON} Credits
+                            </span>
+                        </div>
+                        {clientUser && (
+                            <div className="space-y-1 border-t border-ink/10 pt-2">
+                                <div className="flex items-center justify-between text-2xs text-subtle">
+                                    <span>Your Wallet Balance</span>
+                                    <span className="font-bold text-ink tabular-nums">
+                                        {(clientUser.credits_balance ?? 0).toLocaleString()} Credits
+                                    </span>
+                                </div>
+                                {CREDITS_PER_TRY_ON > (clientUser.credits_balance ?? 0) && (
+                                    <div className="flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px]">
+                                        <span className="font-semibold text-amber-900">
+                                            Balance after order:{' '}
+                                            {((clientUser.credits_balance ?? 0) - CREDITS_PER_TRY_ON).toLocaleString()}{' '}
+                                            Credits
+                                        </span>
+                                        {onBuyCredits && (
+                                            <button
+                                                type="button"
+                                                onClick={onBuyCredits}
+                                                className="cursor-pointer font-bold text-primary hover:underline"
+                                            >
+                                                + Top up
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
-                        ))}
+                        )}
                     </div>
 
-                    <AiPreviewPanel
-                        feature="virtual_try_on"
-                        disabledReason={
-                            !garmentTop && !garmentBottom && !garmentShoes
-                                ? 'Upload at least 1 garment photo to preview.'
-                                : modelSource === 'custom_model' && !modelFile && !modelImageUrl
-                                  ? 'Upload your model photo in Step 01.'
-                                  : null
-                        }
-                        buildFormData={() => {
-                            const fd = new FormData();
-                            if (modelSource === 'our_model' && activeLook?.id) {
-                                fd.set('try_on_look_id', String(activeLook.id));
-                            }
-                            if (modelSource === 'custom_model' && modelFile) {
-                                fd.set('model_file', modelFile);
-                            }
-                            if (garmentTop) fd.set('garment_top', garmentTop);
-                            if (garmentBottom) fd.set('garment_bottom', garmentBottom);
-                            if (garmentShoes) fd.set('garment_shoes', garmentShoes);
-                            if (instructions) fd.set('instructions', instructions);
-                            return fd;
-                        }}
-                    />
-
-                    <div>
-                        <label className="block text-xs font-bold text-ink">
-                            Estimated Volume
-                        </label>
-                        <select
-                            value={monthlyVolume}
-                            onChange={(e) => setMonthlyVolume(e.target.value)}
-                            className="mt-1 h-10 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs font-semibold text-ink focus:border-primary focus:outline-none"
-                        >
-                            {VOLUME_OPTIONS.map((vol) => (
-                                <option key={vol} value={vol}>
-                                    {vol}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
+                    {clientUser ? (
+                        <div className="border-t border-ink/10 pt-3">
+                            <div className="flex items-center justify-between">
+                                <span className="text-2xs font-bold uppercase tracking-wider text-subtle">
+                                    Client Account
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEditContact((v) => !v)}
+                                    className="cursor-pointer text-2xs font-semibold text-primary hover:underline"
+                                >
+                                    {showEditContact ? 'Hide' : 'Edit details'}
+                                </button>
+                            </div>
+                            {!showEditContact ? (
+                                <div className="mt-1.5 rounded-xl border border-ink/10 bg-surface p-2.5 text-xs">
+                                    <p className="font-bold text-ink">{name || clientUser.name}</p>
+                                    <p className="text-2xs text-subtle">{email || clientUser.email}</p>
+                                    {(company || phone) && (
+                                        <p className="mt-0.5 text-2xs text-subtle">
+                                            {[company, phone].filter(Boolean).join(' • ')}
+                                        </p>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="mt-2 space-y-2.5">
+                                    <div>
+                                        <label className="block text-xs font-bold text-ink">
+                                            Your Name <span className="text-primary">*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            value={name}
+                                            onChange={(e) => setName(e.target.value)}
+                                            placeholder="Alex Rivera"
+                                            className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-ink">
+                                            Work Email <span className="text-primary">*</span>
+                                        </label>
+                                        <input
+                                            type="email"
+                                            required
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="alex@brand.com"
+                                            className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-3 text-xs text-ink focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-2xs font-bold text-ink">Brand</label>
+                                            <input
+                                                type="text"
+                                                value={company}
+                                                onChange={(e) => setCompany(e.target.value)}
+                                                placeholder="Atelier"
+                                                className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink focus:border-primary focus:outline-none"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-2xs font-bold text-ink">Phone</label>
+                                            <input
+                                                type="tel"
+                                                value={phone}
+                                                onChange={(e) => setPhone(e.target.value)}
+                                                placeholder="+1 555..."
+                                                className="mt-1 h-8.5 w-full rounded-xl border border-ink/15 bg-surface px-2.5 text-xs text-ink focus:border-primary focus:outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
                     <div className="space-y-3 border-t border-ink/10 pt-4">
                         <div>
                             <label className="block text-xs font-bold text-ink">
@@ -1116,6 +1303,7 @@ export function TryOnOrderConfigurator({
                             </div>
                         </div>
                     </div>
+                    )}
 
                     {!embedded && (
                         <OrderAuthNotice
@@ -1134,7 +1322,7 @@ export function TryOnOrderConfigurator({
                             ? 'Submitting Order...'
                             : !clientUser
                               ? 'Sign in & Submit Order'
-                              : 'Submit Order'}
+                              : `Confirm Order (${CREDITS_PER_TRY_ON} Credits)`}
                     </button>
                 </div>
             </div>

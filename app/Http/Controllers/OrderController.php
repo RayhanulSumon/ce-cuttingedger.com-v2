@@ -287,6 +287,11 @@ class OrderController extends Controller
             'garment_top' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'garment_bottom' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'garment_shoes' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'garment_sublabels' => ['nullable', 'array'],
+            'garment_sublabels.*' => ['nullable', 'string', 'max:120'],
+            'extra_garments' => ['nullable', 'array'],
+            'extra_garments.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'extra_garment_meta' => ['nullable', 'array'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'company' => ['nullable', 'string', 'max:255'],
@@ -314,10 +319,11 @@ class OrderController extends Controller
             ! $request->hasFile('garment_top') &&
             ! $request->hasFile('garment_bottom') &&
             ! $request->hasFile('garment_shoes') &&
+            ! $request->hasFile('extra_garments') &&
             empty($validated['cloud_link'])
         ) {
             return back()->withErrors([
-                'garment_top' => 'Please upload at least one garment file (Top, Bottom, or Shoes) or provide a cloud link.',
+                'garment_top' => 'Please upload at least one garment or reference file, or provide a cloud link.',
             ])->withInput();
         }
 
@@ -343,18 +349,54 @@ class OrderController extends Controller
             'shoes' => 'garment_shoes',
         ];
 
+        $garmentItems = [];
+        $sublabels = (array) ($validated['garment_sublabels'] ?? []);
+
         foreach ($slots as $slotKey => $inputName) {
             if ($request->hasFile($inputName) && $request->file($inputName)->isValid()) {
                 $path = $request->file($inputName)->store("orders/try-on/{$slotKey}", 'public');
                 $url = '/storage/'.$path;
                 $labeledFiles[$slotKey] = $url;
                 $allImages[] = $url;
+                if ($slotKey !== 'client_model') {
+                    $garmentItems[] = [
+                        'slot' => $slotKey,
+                        'label' => ucfirst($slotKey === 'shoes' ? 'Footwear' : $slotKey),
+                        'sublabel' => trim((string) ($sublabels[$slotKey] ?? '')),
+                        'url' => $url,
+                    ];
+                }
+            }
+        }
+
+        if ($request->hasFile('extra_garments')) {
+            $metaMap = (array) $request->input('extra_garment_meta', []);
+            foreach ($request->file('extra_garments') as $slotKey => $file) {
+                if ($file && $file->isValid()) {
+                    $safeSlot = Str::slug((string) $slotKey, '_') ?: 'reference';
+                    $path = $file->store("orders/try-on/{$safeSlot}", 'public');
+                    $url = '/storage/'.$path;
+                    $meta = is_array($metaMap[$slotKey] ?? null) ? $metaMap[$slotKey] : [];
+                    $label = trim((string) ($meta['label'] ?? Str::headline($safeSlot)));
+                    $sublabel = trim((string) ($meta['sublabel'] ?? ''));
+
+                    $labeledFiles[$label.($sublabel !== '' ? " ({$sublabel})" : '')] = $url;
+                    $allImages[] = $url;
+                    $garmentItems[] = [
+                        'slot' => $safeSlot,
+                        'label' => $label,
+                        'sublabel' => $sublabel,
+                        'url' => $url,
+                    ];
+                }
             }
         }
 
         $modelSummary = $validated['model_source'] === 'our_model'
             ? ($look?->model_name ?? $twin?->name ?? ($validated['selected_look_name'] ?: 'Studio Model'))
             : 'Client Uploaded Model';
+
+        $creditsRequired = 5;
 
         $specifications = [
             'model_source' => $validated['model_source'],
@@ -364,44 +406,69 @@ class OrderController extends Controller
             'selected_look_name' => $look?->model_name ?? $twin?->name ?? ($validated['selected_look_name'] ?? null),
             'selected_model_image' => $look?->runway_image ?? $twin?->sprite_url,
             'labeled_files' => $labeledFiles,
+            'garment_items' => $garmentItems,
+            'estimated_credits' => $creditsRequired,
             'other_description' => $validated['instructions'] ?? null,
         ];
 
-        $order = Order::create([
-            'order_type' => 'virtual_try_on_order',
-            'user_id' => $request->user()?->id,
-            'try_on_look_id' => $look?->id,
-            'digital_twin_id' => $twin?->id,
-            'client_name' => $validated['name'],
-            'client_email' => strtolower(trim($validated['email'])),
-            'client_phone' => $validated['phone'] ?? $request->user()?->phone,
-            'company' => $validated['company'] ?? $request->user()?->company,
-            'monthly_volume' => $validated['monthly_volume'] ?? null,
-            'ip_address' => $request->ip(),
-            'service_name' => "Virtual Try-On — {$modelSummary}",
-            'service_slug' => 'virtual-try-on',
-            'complexity' => $validated['model_source'],
-            'quantity' => max(1, count($allImages)),
-            'uploaded_count' => count($allImages),
-            'unit_price' => 0.00,
-            'total_price' => 0.00,
-            'currency' => 'USD',
-            'turnaround' => '24h Studio Delivery',
-            'images' => $allImages,
-            'specifications' => $specifications,
-            'cloud_link' => $validated['cloud_link'] ?? null,
-            'instructions' => $validated['instructions'] ?? null,
-            'status' => 'pending',
-            'payment_status' => 'unpaid',
-            'source' => 'virtual_try_on_order',
-            'landing_page_url' => $validated['landing_page_url'] ?? null,
-            'submission_page_url' => $validated['submission_page_url'] ?? $request->header('referer'),
-            'utm_source' => $validated['utm_source'] ?? null,
-            'utm_medium' => $validated['utm_medium'] ?? null,
-            'utm_campaign' => $validated['utm_campaign'] ?? null,
-        ]);
+        $order = DB::transaction(function () use (
+            $request,
+            $validated,
+            $look,
+            $twin,
+            $modelSummary,
+            $allImages,
+            $specifications,
+            $creditsRequired
+        ): Order {
+            $user = $request->user();
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            $lockedUser->credits_balance -= $creditsRequired;
+            $lockedUser->save();
+
+            $specifications['paid_with_credits'] = true;
+            $specifications['credits_spent'] = $creditsRequired;
+            $specifications['remaining_credits'] = (int) $lockedUser->credits_balance;
+
+            return Order::create([
+                'order_type' => 'virtual_try_on_order',
+                'user_id' => $lockedUser->id,
+                'try_on_look_id' => $look?->id,
+                'digital_twin_id' => $twin?->id,
+                'client_name' => $validated['name'],
+                'client_email' => strtolower(trim($validated['email'])),
+                'client_phone' => $validated['phone'] ?? $lockedUser->phone,
+                'company' => $validated['company'] ?? $lockedUser->company,
+                'monthly_volume' => $validated['monthly_volume'] ?? null,
+                'ip_address' => $request->ip(),
+                'service_name' => "Virtual Try-On — {$modelSummary}",
+                'service_slug' => 'virtual-try-on',
+                'complexity' => $validated['model_source'],
+                'quantity' => max(1, count($allImages)),
+                'uploaded_count' => count($allImages),
+                'unit_price' => 0.00,
+                'total_price' => 0.00,
+                'currency' => 'USD',
+                'turnaround' => '24h Studio Delivery',
+                'images' => $allImages,
+                'specifications' => $specifications,
+                'cloud_link' => $validated['cloud_link'] ?? null,
+                'instructions' => $validated['instructions'] ?? null,
+                'status' => 'pending',
+                'payment_status' => 'paid',
+                'source' => 'virtual_try_on_order',
+                'landing_page_url' => $validated['landing_page_url'] ?? null,
+                'submission_page_url' => $validated['submission_page_url'] ?? $request->header('referer'),
+                'utm_source' => $validated['utm_source'] ?? null,
+                'utm_medium' => $validated['utm_medium'] ?? null,
+                'utm_campaign' => $validated['utm_campaign'] ?? null,
+            ]);
+        });
 
         $this->notifyOrderCreated($order);
+
+        return back()->with('success', "Virtual Try-On order #{$order->order_number} confirmed ({$creditsRequired} credits deducted)! You will receive an email when your deliverables are ready.");
 
         return back()->with('success', "Virtual Try-On Order #{$order->order_number} received! Our specialists will review your garments and follow up within one business day.");
     }

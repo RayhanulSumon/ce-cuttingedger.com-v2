@@ -200,6 +200,7 @@ export default function ClientCapabilityShow({
                             myBuiltModels={myBuiltModels}
                             initialLook={initialLook}
                             initialModelImage={initialModelImage}
+                            onBuyCredits={() => setBuyModalOpen(true)}
                             embedded
                         />
                     ) : (
