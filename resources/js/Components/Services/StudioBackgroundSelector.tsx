@@ -192,7 +192,7 @@ export function StudioBackgroundSelector({
     };
 
     return (
-        <div className="mt-3.5 border-t border-ink/10 pt-3">
+        <div className="mt-2.5 border-t border-ink/10 pt-2.5">
             {/* Compact Header Row */}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
@@ -239,7 +239,7 @@ export function StudioBackgroundSelector({
 
             {/* Single Clean Swatch Row with Large Hover Preview */}
             {value.mode === 'solid' ? (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                     {COMMON_SOLID_BACKGROUNDS.map((color, idx) => {
                         const active =
                             value.solidColor.toUpperCase() === color.hex.toUpperCase();
@@ -314,7 +314,7 @@ export function StudioBackgroundSelector({
                     </div>
                 </div>
             ) : (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                     {COMMON_GRADIENT_BACKGROUNDS.map((preset, idx) => {
                         const active = !showCustomGradient && value.css === preset.css;
                         return (

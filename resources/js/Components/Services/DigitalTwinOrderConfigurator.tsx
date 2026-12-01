@@ -810,12 +810,12 @@ export function DigitalTwinOrderConfigurator({
     }
 
     return (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Left Column: Configurator Steps */}
-            <div className="space-y-4 lg:col-span-8">
+            <div className="space-y-3 lg:col-span-8">
                 {/* STEP 1: Select Reference Model or Preset Model */}
-                <section ref={step1Ref} className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5">
-                    <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
+                <section ref={step1Ref} className="rounded-2xl border border-ink/10 bg-surface p-3.5 shadow-xs sm:p-4">
+                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
                             <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                                 Step 01
@@ -890,7 +890,7 @@ export function DigitalTwinOrderConfigurator({
                                     handleCustomModelSelected(file);
                                 }
                             }}
-                            className={`mt-3 flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between transition-all ${
+                            className={`mt-2.5 flex flex-col gap-2.5 rounded-xl border p-2.5 sm:flex-row sm:items-center sm:justify-between transition-all ${
                                 isFaceDragging
                                     ? 'border-primary ring-2 ring-primary/25 bg-primary/[0.06] scale-[1.01]'
                                     : resolvedFacePhotoError
@@ -899,9 +899,9 @@ export function DigitalTwinOrderConfigurator({
                             }`}
                         >
                             <div className="flex items-center gap-3">
-                                {/* Compact 3:4 Thumbnail Upload Card */}
+                                {/* Compact Thumbnail Upload Card */}
                                 <div
-                                    className={`group relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border transition-all ${
+                                    className={`group relative h-14 w-12 shrink-0 overflow-hidden rounded-xl border transition-all ${
                                         isFaceDragging
                                             ? 'border-2 border-primary bg-primary/20 scale-105 shadow-md'
                                             : resolvedFacePhotoError
@@ -999,8 +999,8 @@ export function DigitalTwinOrderConfigurator({
                                     </div>
                                     <p className="mt-0.5 text-2xs text-subtle leading-normal">
                                         {customModelFile
-                                            ? 'Your model’s facial likeness, skin tone, and hair will be applied across all selected poses below.'
-                                            : 'Upload a clear portrait or headshot to replicate facial features, eye color, and hair (Max 25MB • JPG, PNG, WEBP).'}
+                                            ? 'Facial likeness will be replicated across all selected poses — default traits match this photo unless customized below.'
+                                            : 'Upload a clear portrait or headshot for facial likeness (Max 25MB • JPG, PNG, WEBP).'}
                                     </p>
                                     {resolvedFacePhotoError && (
                                         <p className="mt-1 flex items-center gap-1 text-2xs font-bold text-danger">
@@ -1291,8 +1291,8 @@ export function DigitalTwinOrderConfigurator({
 
                 {/* STEP 3 (ONLY WHEN "Use My Model" IS SELECTED): Model Traits & Measurements */}
                 {showTraitsStep && (
-                    <section className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-2.5">
+                    <section className="rounded-2xl border border-ink/10 bg-surface p-3.5 shadow-xs sm:p-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-2">
                             <div>
                                 <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                                     Step 03
@@ -1307,7 +1307,7 @@ export function DigitalTwinOrderConfigurator({
                         </div>
 
                         {/* Core 3 Traits (Height, Body Structure, Skin Tone) */}
-                        <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                             {coreAttributes.map((attr) => {
                                 const currentVal = attrValues[attr.slug] ?? {};
                                 const activeUnit = currentVal.unit || attr.options[0] || 'ft';
@@ -1562,7 +1562,7 @@ export function DigitalTwinOrderConfigurator({
             <div className="lg:col-span-4">
                 <div
                     ref={submitCardRef}
-                    className={`sticky space-y-3.5 rounded-2xl border border-ink/10 bg-surface-2 p-4 shadow-xs sm:p-5 ${
+                    className={`sticky space-y-2.5 rounded-2xl border border-ink/10 bg-surface-2 p-3.5 shadow-xs sm:p-4 ${
                         embedded ? 'top-16' : 'top-24'
                     }`}
                 >

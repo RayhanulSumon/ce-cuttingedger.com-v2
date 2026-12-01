@@ -381,7 +381,7 @@ function PoseCard({
                     onSelectFile(dropped);
                 }
             }}
-            className={`relative flex flex-col rounded-xl border p-2 transition-all duration-150 ${
+            className={`relative flex flex-col rounded-xl border p-1.5 transition-all duration-150 ${
                 errorMessage
                     ? 'border-danger bg-danger/[0.04]'
                     : isDragging
@@ -454,7 +454,7 @@ function PoseCard({
                         ? `Reference: ${file.name} (Click to replace)`
                         : `Upload reference photo for ${pose} (auto-selects pose)`
                 }
-                className={`group/upload relative mt-1.5 aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-lg transition-colors ${
+                className={`group/upload relative mt-1.5 h-28 w-full cursor-pointer overflow-hidden rounded-lg transition-colors sm:h-32 ${
                     file
                         ? 'bg-surface-2'
                         : 'bg-surface-2/60 hover:bg-primary/[0.06]'
@@ -623,10 +623,10 @@ export function DigitalTwinPoseReferenceSection({
     return (
         <section
             ref={sectionRef}
-            className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5"
+            className="rounded-2xl border border-ink/10 bg-surface p-3.5 shadow-xs sm:p-4"
         >
             {/* Clean Uncluttered Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ink/10 pb-2.5">
                 <div className="min-w-0 flex-1">
                     <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                         {stepLabel}
@@ -668,7 +668,7 @@ export function DigitalTwinPoseReferenceSection({
             </div>
 
             {/* Poses Grid */}
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 {visiblePoses.map((pose, index) => (
                     <PoseCard
                         key={pose}
@@ -691,7 +691,7 @@ export function DigitalTwinPoseReferenceSection({
                             ref={addButtonRef}
                             type="button"
                             onClick={handleToggleAddMenu}
-                            className="group flex h-full min-h-[168px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface-2/30 p-3 text-center transition-colors hover:border-primary/50 hover:bg-primary/[0.04]"
+                            className="group flex h-full min-h-[140px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface-2/30 p-2.5 text-center transition-colors hover:border-primary/50 hover:bg-primary/[0.04]"
                         >
                             <div className="grid h-7 w-7 place-items-center rounded-full bg-surface text-subtle transition-colors group-hover:bg-primary/10 group-hover:text-primary">
                                 <Plus size={15} />
@@ -789,7 +789,7 @@ export function DigitalTwinPoseReferenceSection({
             </div>
 
             {/* Clean Single-Line Pose & Credit Summary Bar */}
-            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-surface-2/50 px-3.5 py-2 text-xs">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-surface-2/50 px-3 py-1.5 text-xs">
                 <div className="flex flex-wrap items-center gap-2 text-subtle">
                     <span className="font-bold text-ink tabular-nums">
                         {selectedPoses.length} {selectedPoses.length === 1 ? 'Pose' : 'Poses'} Selected
@@ -829,7 +829,7 @@ export function DigitalTwinPoseReferenceSection({
             )}
 
             {/* Optional Reference Moodboard, Folder Link, & Brand Instructions */}
-            <div className="mt-3.5 border-t border-ink/10 pt-2.5">
+            <div className="mt-2.5 border-t border-ink/10 pt-2">
                 <button
                     type="button"
                     onClick={() => setNotesOpen((open) => !open)}
