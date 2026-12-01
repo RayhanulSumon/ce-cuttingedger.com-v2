@@ -1226,16 +1226,17 @@ export function DigitalTwinOrderConfigurator({
                                 </div>
 
                                 <div>
-                                    <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-subtle">
-                                        {activeTwin.name.split(' — ')[0]}&apos;s Poses ({activeTwin.poses.length})
+                                    <p className="mb-1.5 text-2xs font-bold uppercase tracking-wider text-subtle">
+                                        {activeTwin.name.split(' — ')[0]}&apos;s Poses — Click to select ({activeTwin.poses.length} angles)
                                     </p>
                                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                                         {activeTwin.poses.map((pose) => {
                                             const poseShort = getShortPoseName(pose.id);
                                             const isPoseActive = selectedPoses.includes(poseShort);
                                             return (
-                                                <div
+                                                <button
                                                     key={pose.id}
+                                                    type="button"
                                                     onClick={() => {
                                                         if (mode === 'custom') {
                                                             togglePose(poseShort);
@@ -1245,12 +1246,12 @@ export function DigitalTwinOrderConfigurator({
                                                         mode === 'custom' ? 'cursor-pointer' : ''
                                                     } ${
                                                         isPoseActive
-                                                            ? 'border-primary/60 ring-1 ring-primary/25 shadow-xs'
-                                                            : 'border-ink/10 opacity-75 hover:opacity-100'
+                                                            ? 'border-primary/70 ring-1 ring-primary/30 shadow-xs'
+                                                            : 'border-ink/10 opacity-80 hover:border-ink/30 hover:opacity-100'
                                                     }`}
                                                 >
                                                     <div
-                                                        className="relative aspect-[3/4] w-full overflow-hidden"
+                                                        className="relative h-24 w-full overflow-hidden"
                                                         style={{ background: pose.backdrop }}
                                                     >
                                                         <TwinSpriteCrop
@@ -1268,11 +1269,8 @@ export function DigitalTwinOrderConfigurator({
                                                         <p className="truncate text-2xs font-bold text-ink">
                                                             {poseShort}
                                                         </p>
-                                                        <p className="truncate text-[9px] text-subtle">
-                                                            {pose.angle}
-                                                        </p>
                                                     </div>
-                                                </div>
+                                                </button>
                                             );
                                         })}
                                     </div>

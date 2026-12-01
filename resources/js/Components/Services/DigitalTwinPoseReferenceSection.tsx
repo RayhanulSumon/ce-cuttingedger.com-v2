@@ -15,6 +15,9 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
+import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
+import { getShortPoseName } from '@/Components/Landing/DigitalTwins/TwinPoseStage';
+import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
 
 export const DEFAULT_POSES = ['Front', 'Side', 'Close-Up', 'Back', 'Detail'] as const;
 
@@ -263,6 +266,7 @@ interface PoseCardProps {
     isSelected: boolean;
     isExtraPose: boolean;
     isReferenceRequired: boolean;
+    demoTwin?: DigitalTwinModel | null;
     file?: File;
     errorMessage?: string | null;
     index: number;
@@ -321,6 +325,7 @@ function PoseCard({
     isSelected,
     isExtraPose,
     isReferenceRequired,
+    demoTwin,
     file,
     errorMessage,
     index,
@@ -331,6 +336,13 @@ function PoseCard({
     const meta = POSE_METADATA[pose] ?? POSE_METADATA['Front'];
     const inputRef = useRef<HTMLInputElement | null>(null);
     const [isDragging, setIsDragging] = useState(false);
+
+    const matchedStudioPose = useMemo(() => {
+        if (isReferenceRequired || !isSelected || !demoTwin?.poses) {
+            return null;
+        }
+        return demoTwin.poses.find((p) => getShortPoseName(p.id) === pose) ?? null;
+    }, [isReferenceRequired, isSelected, demoTwin, pose]);
 
     const previewUrl = useMemo(() => {
         if (!file || !file.type.startsWith('image/')) {
@@ -516,6 +528,26 @@ function PoseCard({
                             Remove
                         </button>
                     </div>
+                ) : matchedStudioPose && demoTwin ? (
+                    <div
+                        className="relative h-full w-full"
+                        style={{ background: matchedStudioPose.backdrop }}
+                    >
+                        <TwinSpriteCrop
+                            twin={demoTwin}
+                            pose={matchedStudioPose}
+                            className="h-full w-full object-contain"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover/upload:opacity-100">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-ink shadow">
+                                <ImagePlus size={11} />
+                                Custom Ref
+                            </span>
+                        </div>
+                        <span className="absolute bottom-1.5 left-1.5 rounded-md bg-primary/90 px-1.5 py-0.5 text-[8.5px] font-bold text-white shadow-xs">
+                            Studio Pose
+                        </span>
+                    </div>
                 ) : (
                     <div className="flex h-full flex-col items-center justify-center p-2 text-center">
                         <ImagePlus
@@ -605,6 +637,7 @@ export function DigitalTwinPoseReferenceSection({
     instructions,
     onInstructionsChange,
     sectionRef,
+    demoTwin,
 }: DigitalTwinPoseReferenceSectionProps) {
     const [notesOpen, setNotesOpen] = useState(Boolean(cloudLink || instructions));
     const [addMenuOpen, setAddMenuOpen] = useState(false);
@@ -703,6 +736,7 @@ export function DigitalTwinPoseReferenceSection({
                         isSelected={selectedPoses.includes(pose)}
                         isExtraPose={!(DEFAULT_POSES as readonly string[]).includes(pose)}
                         isReferenceRequired={isReferenceRequired}
+                        demoTwin={demoTwin}
                         file={poseFiles[pose]}
                         errorMessage={poseErrors[pose]}
                         index={index}
