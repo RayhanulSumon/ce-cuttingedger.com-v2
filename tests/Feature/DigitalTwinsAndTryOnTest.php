@@ -722,7 +722,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         $this->assertSame(-5, (int) $this->client->fresh()->credits_balance);
 
-        // 2. Sufficient credits deducts 5 credits per selected pose (2 poses = 10 credits)
+        // 2. Single pose with 2 reference photos counts as 2 shots (2 * 5 = 10 credits) and stores both URLs
         $this->client->update(['credits_balance' => 25]);
 
         $this->actingAs($this->client)
@@ -730,7 +730,13 @@ class DigitalTwinsAndTryOnTest extends TestCase
                 'mode' => 'custom',
                 'name' => 'Clara Vance',
                 'email' => 'clara@atelier.com',
-                'selected_poses' => ['Front', 'Side'],
+                'selected_poses' => ['Front'],
+                'pose_references' => [
+                    'Front' => [
+                        UploadedFile::fake()->image('front-1.jpg', 800, 1000),
+                        UploadedFile::fake()->image('front-2.jpg', 800, 1000),
+                    ],
+                ],
                 'attributes' => [
                     'Background' => 'Studio Grey (#F5F5F7)',
                 ],
@@ -743,7 +749,9 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         $order = Order::latest('id')->firstOrFail();
         $this->assertSame('paid', $order->payment_status);
+        $this->assertSame(2, $order->specifications['total_shots']);
         $this->assertSame(10, $order->specifications['credits_spent']);
+        $this->assertCount(2, $order->specifications['pose_reference_images']['Front']);
         $this->assertSame('Studio Grey (#F5F5F7)', $order->specifications['attributes']['Background']);
 
         // 3. Admin uploads deliverables & marks completed -> sends OrderCompletedMail

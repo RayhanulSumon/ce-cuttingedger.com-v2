@@ -13,6 +13,38 @@ import { Button } from '@/Components/ui/button';
 import { getClientLayout } from '@/Layouts/Client/ClientLayout';
 
 type OrderStatusFilter = 'all' | 'in_progress' | 'completed' | 'gallery';
+type OrderCategoryFilter = 'all' | 'digital_twin' | 'virtual_try_on';
+
+function getOrderCategoryMeta(orderType: string): { label: string; className: string } {
+    if (orderType.startsWith('digital_twin')) {
+        return {
+            label: 'Digital Twin',
+            className: 'border-primary/25 bg-primary/10 text-primary-ink',
+        };
+    }
+    if (orderType === 'virtual_try_on_order') {
+        return {
+            label: 'Virtual Try-On',
+            className: 'border-info/25 bg-info-soft text-info',
+        };
+    }
+    if (orderType === 'credit_purchase') {
+        return {
+            label: 'Credit Plan',
+            className: 'border-success/25 bg-success-soft text-success',
+        };
+    }
+    if (orderType === 'credit_usage') {
+        return {
+            label: 'Credit Order',
+            className: 'border-primary/25 bg-primary/10 text-primary',
+        };
+    }
+    return {
+        label: 'Studio Order',
+        className: 'border-line bg-surface-2 text-subtle',
+    };
+}
 
 const IN_PROGRESS_STATUSES: ClientOrderItem['status'][] = ['pending', 'in_production', 'review'];
 
@@ -22,6 +54,7 @@ interface ClientOrdersProps {
 
 export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
     const [statusFilter, setStatusFilter] = useState<OrderStatusFilter>('all');
+    const [categoryFilter, setCategoryFilter] = useState<OrderCategoryFilter>('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedOrder, setSelectedOrder] = useState<ClientOrderItem | null>(null);
     const [lightboxAsset, setLightboxAsset] = useState<{ url: string; orderNumber: string } | null>(null);
@@ -80,6 +113,12 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
             if (statusFilter === 'completed' && order.status !== 'completed') {
                 return false;
             }
+            if (categoryFilter === 'digital_twin' && !order.order_type.startsWith('digital_twin')) {
+                return false;
+            }
+            if (categoryFilter === 'virtual_try_on' && order.order_type !== 'virtual_try_on_order') {
+                return false;
+            }
             if (needle !== '') {
                 const matchesNumber = order.order_number.toLowerCase().includes(needle);
                 const matchesService = order.service_name.toLowerCase().includes(needle);
@@ -87,7 +126,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
             }
             return true;
         });
-    }, [orders, statusFilter, searchTerm]);
+    }, [orders, statusFilter, categoryFilter, searchTerm]);
 
     return (
         <>
@@ -189,16 +228,32 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                         ))}
                     </div>
 
-                    <div className="relative w-full sm:w-64">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
-                        <input
-                            type="text"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Search order # or service..."
-                            aria-label="Search orders"
-                            className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-xs text-ink placeholder:text-faint focus:border-ring focus:outline-none"
-                        />
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        {statusFilter !== 'gallery' && (
+                            <select
+                                value={categoryFilter}
+                                onChange={(e) =>
+                                    setCategoryFilter(e.target.value as OrderCategoryFilter)
+                                }
+                                aria-label="Filter by service category"
+                                className="h-9 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink focus:border-ring focus:outline-none"
+                            >
+                                <option value="all">All Categories</option>
+                                <option value="digital_twin">Digital Twins</option>
+                                <option value="virtual_try_on">Virtual Try-On</option>
+                            </select>
+                        )}
+                        <div className="relative flex-1 sm:w-56">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
+                            <input
+                                type="text"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                placeholder="Search order # or service..."
+                                aria-label="Search orders"
+                                className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-xs text-ink placeholder:text-faint focus:border-ring focus:outline-none"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -323,7 +378,10 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                         {/* Mobile Card Stack (< md) */}
                         <div className="md:hidden space-y-3">
                             {filteredOrders.map((order) => {
-                                const isCreditOrder = order.order_type === 'credit_usage';
+                                const isCreditOrder =
+                                    order.order_type === 'credit_usage' ||
+                                    Boolean(order.specifications?.paid_with_credits);
+                                const categoryMeta = getOrderCategoryMeta(order.order_type);
                                 const hasDeliverables =
                                     Boolean(order.digital_twin_download_url) ||
                                     (Array.isArray(order.completed_files) &&
@@ -336,8 +394,13 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="min-w-0 flex-1">
-                                                <div className="text-xs font-bold text-subtle">
-                                                    #{order.order_number}
+                                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-subtle">
+                                                    <span>#{order.order_number}</span>
+                                                    <span
+                                                        className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold ${categoryMeta.className}`}
+                                                    >
+                                                        {categoryMeta.label}
+                                                    </span>
                                                 </div>
                                                 <div className="mt-0.5 text-sm font-bold text-ink break-words">
                                                     {order.service_name}
@@ -435,7 +498,10 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                     </thead>
                                     <tbody className="divide-y divide-line">
                                         {filteredOrders.map((order) => {
-                                            const isCreditOrder = order.order_type === 'credit_usage';
+                                            const isCreditOrder =
+                                                order.order_type === 'credit_usage' ||
+                                                Boolean(order.specifications?.paid_with_credits);
+                                            const categoryMeta = getOrderCategoryMeta(order.order_type);
                                             const hasDeliverables =
                                                 Boolean(order.digital_twin_download_url) ||
                                                 (Array.isArray(order.completed_files) &&
@@ -446,8 +512,15 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                                     key={order.id}
                                                     className="transition-colors hover:bg-surface-2"
                                                 >
-                                                    <td className="whitespace-nowrap px-5 py-4 font-bold text-ink">
-                                                        #{order.order_number}
+                                                    <td className="whitespace-nowrap px-5 py-4">
+                                                        <div className="font-bold text-ink">
+                                                            #{order.order_number}
+                                                        </div>
+                                                        <span
+                                                            className={`mt-1 inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold ${categoryMeta.className}`}
+                                                        >
+                                                            {categoryMeta.label}
+                                                        </span>
                                                     </td>
                                                     <td className="px-5 py-4">
                                                         <div className="text-sm font-bold text-ink">

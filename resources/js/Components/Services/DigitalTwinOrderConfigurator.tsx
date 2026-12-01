@@ -385,7 +385,7 @@ export function DigitalTwinOrderConfigurator({
         );
         if (poseKey && errors[poseKey]) {
             const raw = errors[poseKey];
-            const poseName = poseKey.replace('pose_references.', '');
+            const poseName = poseKey.replace('pose_references.', '').split('.')[0];
             if (raw.includes('failed to upload')) {
                 return `The "${poseName}" photo failed to upload. Please ensure your file is a valid image (JPG, PNG, WEBP, TIFF, PSD) under 25MB and try again.`;
             }
@@ -405,7 +405,7 @@ export function DigitalTwinOrderConfigurator({
         const map: Record<string, string> = {};
         Object.entries(errors).forEach(([k, v]) => {
             if (k.startsWith('pose_references.')) {
-                const poseName = k.replace('pose_references.', '');
+                const poseName = k.replace('pose_references.', '').split('.')[0];
                 map[poseName] = v.includes('failed to upload')
                     ? 'Upload failed (max 25MB)'
                     : v;
@@ -767,9 +767,7 @@ export function DigitalTwinOrderConfigurator({
             poseReferencesPayload[pose] = files;
         });
 
-        const attachmentsPayload: File[] = [
-            ...(mode === 'custom' && !showStudioModels && customModelFile ? [customModelFile] : []),
-        ];
+        const attachmentsPayload: File[] = [];
 
         router.post(
             '/digital-twins/order',

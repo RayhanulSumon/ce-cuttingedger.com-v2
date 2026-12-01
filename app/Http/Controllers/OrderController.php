@@ -131,8 +131,9 @@ class OrderController extends Controller
             }
         }
 
-        if ($request->hasFile('pose_references')) {
-            foreach ($request->file('pose_references') as $poseName => $poseFiles) {
+        $rawPoseRefs = $request->file('pose_references');
+        if (is_array($rawPoseRefs) && $rawPoseRefs !== []) {
+            foreach ($rawPoseRefs as $poseName => $poseFiles) {
                 $files = is_array($poseFiles) ? $poseFiles : [$poseFiles];
                 $urlsForPose = [];
                 foreach ($files as $file) {

@@ -37,9 +37,18 @@ export function ClientOrderDetailModal({ order, onClose }: ClientOrderDetailModa
             >
                 <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
                     <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded-lg bg-ink px-2.5 py-0.5 text-xs font-bold text-surface">
                                 #{order.order_number}
+                            </span>
+                            <span className="rounded-lg border border-line bg-surface-2 px-2 py-0.5 text-2xs font-bold text-ink">
+                                {order.order_type.startsWith('digital_twin')
+                                    ? 'Digital Twin'
+                                    : order.order_type === 'virtual_try_on_order'
+                                      ? 'Virtual Try-On'
+                                      : order.order_type === 'credit_purchase'
+                                        ? 'Credit Plan'
+                                        : 'Studio Order'}
                             </span>
                             <OrderStatusBadge status={order.status} />
                         </div>
@@ -158,11 +167,117 @@ export function ClientOrderDetailModal({ order, onClose }: ClientOrderDetailModa
                                 <div>
                                     <span className="text-subtle">Try-On Model: </span>
                                     <strong className="text-ink">
-                                        {order.specifications.selected_model_name} (
-                                        {order.specifications.selected_look_name})
+                                        {order.specifications.selected_model_name}
+                                        {order.specifications.selected_look_name &&
+                                        order.specifications.selected_look_name !==
+                                            order.specifications.selected_model_name
+                                            ? ` (${order.specifications.selected_look_name})`
+                                            : ''}
                                     </strong>
                                 </div>
                             )}
+
+                            {Array.isArray(order.specifications.selected_poses) &&
+                                order.specifications.selected_poses.length > 0 && (
+                                    <div className="rounded-xl border border-line bg-surface p-2.5">
+                                        <span className="block text-2xs font-bold uppercase text-faint">
+                                            Selected Poses
+                                            {order.specifications.total_shots
+                                                ? ` (${order.specifications.total_shots} Shots)`
+                                                : ''}
+                                        </span>
+                                        <span className="font-bold text-ink">
+                                            {order.specifications.selected_poses.join(', ')}
+                                        </span>
+                                    </div>
+                                )}
+
+                            {order.specifications.variants && (
+                                <div className="rounded-xl border border-line bg-surface p-2.5">
+                                    <span className="block text-2xs font-bold uppercase text-faint">
+                                        Output Variants
+                                    </span>
+                                    <span className="font-bold text-ink">
+                                        {order.specifications.variants} variant(s)
+                                    </span>
+                                </div>
+                            )}
+
+                            {order.specifications.pose_reference_images &&
+                                Object.keys(order.specifications.pose_reference_images).length > 0 && (
+                                    <div className="space-y-1.5 pt-1">
+                                        <span className="block text-2xs font-bold uppercase text-faint">
+                                            Pose &amp; Face Reference Uploads
+                                        </span>
+                                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                                            {Object.entries(
+                                                order.specifications.pose_reference_images
+                                            ).flatMap(([poseLabel, rawUrls]) => {
+                                                const urls = Array.isArray(rawUrls)
+                                                    ? rawUrls
+                                                    : [rawUrls];
+                                                return urls.map((imgUrl, idx) => (
+                                                    <button
+                                                        key={`${poseLabel}-${idx}`}
+                                                        type="button"
+                                                        onClick={() => setLightboxUrl(String(imgUrl))}
+                                                        className="group overflow-hidden rounded-xl border border-line bg-surface text-left hover:border-primary/40 cursor-pointer"
+                                                    >
+                                                        <img
+                                                            src={String(imgUrl)}
+                                                            alt={poseLabel}
+                                                            className="h-20 w-full object-cover"
+                                                        />
+                                                        <span className="block truncate px-1.5 py-1 text-[10px] font-bold text-ink">
+                                                            {urls.length > 1
+                                                                ? `${poseLabel} #${idx + 1}`
+                                                                : poseLabel}
+                                                        </span>
+                                                    </button>
+                                                ));
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+
+                            {Array.isArray(order.specifications.garment_items) &&
+                                order.specifications.garment_items.length > 0 && (
+                                    <div className="space-y-1.5 pt-1">
+                                        <span className="block text-2xs font-bold uppercase text-faint">
+                                            Garments &amp; Styling References
+                                        </span>
+                                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                                            {order.specifications.garment_items.map(
+                                                (item: any, idx: number) => (
+                                                    <button
+                                                        key={`${item.slot}-${idx}`}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setLightboxUrl(String(item.url))
+                                                        }
+                                                        className="group overflow-hidden rounded-xl border border-line bg-surface text-left hover:border-primary/40 cursor-pointer"
+                                                    >
+                                                        <img
+                                                            src={String(item.url)}
+                                                            alt={item.label}
+                                                            className="h-20 w-full object-cover"
+                                                        />
+                                                        <div className="px-1.5 py-1">
+                                                            <span className="block truncate text-[10px] font-bold text-ink">
+                                                                {item.label}
+                                                            </span>
+                                                            {item.sublabel && (
+                                                                <span className="block truncate text-[9px] text-subtle">
+                                                                    {item.sublabel}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </button>
+                                                )
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
 
                             {order.specifications.attributes &&
                                 Object.keys(order.specifications.attributes).length > 0 && (
