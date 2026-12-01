@@ -6,10 +6,15 @@ import {
     Coins,
     Folder,
     ImagePlus,
+    Images,
     Trash2,
     UserCheck,
     UserPlus,
 } from 'lucide-react';
+import {
+    AssetGalleryPickerModal,
+    ReusableClientAsset,
+} from '@/Components/Services/AssetGalleryPickerModal';
 import {
     DEFAULT_TRY_ON_TILES,
     GarmentTileItem,
@@ -35,12 +40,7 @@ import { LOOKS, Look } from '@/Components/Landing/TryOn/looks';
 export const TRY_ON_STAGE_BACKGROUND =
     'linear-gradient(90deg, var(--color-page) 0%, var(--color-surface-2) 55%, var(--color-surface) 100%)';
 
-export interface BuiltModelAsset {
-    url: string;
-    order_number: string;
-    service_name: string;
-    label: string;
-}
+export type BuiltModelAsset = ReusableClientAsset;
 
 export interface TryOnOrderConfiguratorProps {
     tryOnLooks?: Look[];
@@ -181,10 +181,29 @@ export function TryOnOrderConfigurator({
                     ...tile,
                     file,
                     previewUrl: file ? URL.createObjectURL(file) : null,
+                    existingUrl: file ? null : null,
                 };
             })
         );
     }, []);
+
+    const handleSetTileExistingUrl = useCallback(
+        (key: string, url: string, defaultSublabel?: string) => {
+            setGarmentTiles((prev) =>
+                prev.map((tile) => {
+                    if (tile.key !== key) return tile;
+                    return {
+                        ...tile,
+                        file: null,
+                        previewUrl: null,
+                        existingUrl: url,
+                        sublabel: tile.sublabel || defaultSublabel || '',
+                    };
+                })
+            );
+        },
+        []
+    );
 
     const handleSetTileSublabel = useCallback((key: string, sublabel: string) => {
         setGarmentTiles((prev) =>
@@ -215,7 +234,7 @@ export function TryOnOrderConfigurator({
     const garmentBottom = garmentTiles.find((t) => t.key === 'bottom')?.file ?? null;
     const garmentShoes = garmentTiles.find((t) => t.key === 'footwear')?.file ?? null;
     const filledGarmentTiles = useMemo(
-        () => garmentTiles.filter((t) => Boolean(t.file)),
+        () => garmentTiles.filter((t) => Boolean(t.file || t.existingUrl)),
         [garmentTiles]
     );
 
@@ -224,6 +243,9 @@ export function TryOnOrderConfigurator({
     const [variants, setVariants] = useState<number>(1);
     const totalCredits = variants * CREDITS_PER_TRY_ON;
     const [showEditContact, setShowEditContact] = useState(false);
+    const [galleryTarget, setGalleryTarget] = useState<
+        { type: 'model' } | { type: 'tile'; key: string; label: string } | null
+    >(null);
     const [name, setName] = useState(initialDraft?.name || clientUser?.name || '');
     const [email, setEmail] = useState(initialDraft?.email || clientUser?.email || '');
     const [company, setCompany] = useState(initialDraft?.company || clientUser?.company || '');
@@ -353,13 +375,24 @@ export function TryOnOrderConfigurator({
         setIsSubmitting(true);
 
         const extraGarments: Record<string, File> = {};
+        const extraGarmentUrls: Record<string, string> = {};
         const extraGarmentMeta: Record<string, { label: string; sublabel: string }> = {};
+        const garmentUrls: Record<string, string> = {};
+
         garmentTiles.forEach((tile) => {
-            if (!tile.file) return;
+            if (!tile.file && !tile.existingUrl) return;
             if (tile.key === 'top' || tile.key === 'bottom' || tile.key === 'footwear') {
+                if (!tile.file && tile.existingUrl) {
+                    const urlKey = tile.key === 'footwear' ? 'shoes' : tile.key;
+                    garmentUrls[urlKey] = tile.existingUrl;
+                }
                 return;
             }
-            extraGarments[tile.key] = tile.file;
+            if (tile.file) {
+                extraGarments[tile.key] = tile.file;
+            } else if (tile.existingUrl) {
+                extraGarmentUrls[tile.key] = tile.existingUrl;
+            }
             extraGarmentMeta[tile.key] = {
                 label: tile.label,
                 sublabel: tile.sublabel,
@@ -381,12 +414,14 @@ export function TryOnOrderConfigurator({
                 garment_top: garmentTop,
                 garment_bottom: garmentBottom,
                 garment_shoes: garmentShoes,
+                garment_urls: garmentUrls,
                 garment_sublabels: {
                     top: garmentTiles.find((t) => t.key === 'top')?.sublabel ?? '',
                     bottom: garmentTiles.find((t) => t.key === 'bottom')?.sublabel ?? '',
                     shoes: garmentTiles.find((t) => t.key === 'footwear')?.sublabel ?? '',
                 },
                 extra_garments: extraGarments,
+                extra_garment_urls: extraGarmentUrls,
                 extra_garment_meta: extraGarmentMeta,
                 variants,
                 instructions,
@@ -810,28 +845,50 @@ export function TryOnOrderConfigurator({
                                     </div>
                                 </div>
                             ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => customModelInputRef.current?.click()}
-                                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 border-dashed border-ink/20 bg-surface-2 px-4 py-3.5 text-left transition-colors hover:border-primary hover:bg-primary/5"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                                            <ImagePlus size={18} />
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => customModelInputRef.current?.click()}
+                                        className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-ink/20 bg-surface-2 px-4 py-3.5 text-left transition-colors hover:border-primary hover:bg-primary/5 sm:col-span-2"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                                                <ImagePlus size={18} />
+                                            </div>
+                                            <div>
+                                                <span className="block text-xs font-bold text-ink">
+                                                    Upload New Model Photo
+                                                </span>
+                                                <span className="block text-2xs text-subtle">
+                                                    JPG, PNG, WEBP, TIFF, PSD • Max 25MB
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div>
+                                        <span className="hidden shrink-0 rounded-full border border-ink/15 bg-surface px-3 py-1.5 text-2xs font-bold text-ink sm:inline-flex">
+                                            Choose File
+                                        </span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setGalleryTarget({ type: 'model' })}
+                                        className="flex cursor-pointer items-center gap-3 rounded-2xl border border-ink/15 bg-surface px-4 py-3.5 text-left transition-colors hover:border-primary/50 hover:bg-primary/[0.04]"
+                                    >
+                                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-primary">
+                                            <Images size={18} />
+                                        </div>
+                                        <div className="min-w-0">
                                             <span className="block text-xs font-bold text-ink">
-                                                Upload Your Model Photo
+                                                From Asset Gallery
                                             </span>
-                                            <span className="block text-2xs text-subtle">
-                                                High-quality full-body photo (JPG, PNG, WEBP, TIFF, PSD • Max 25MB)
+                                            <span className="block truncate text-2xs text-subtle">
+                                                {myBuiltModels.length > 0
+                                                    ? `${myBuiltModels.length} generated asset${myBuiltModels.length === 1 ? '' : 's'}`
+                                                    : 'Digital Twins & AI outputs'}
                                             </span>
                                         </div>
-                                    </div>
-                                    <span className="hidden shrink-0 rounded-full border border-ink/15 bg-surface px-3 py-1.5 text-2xs font-bold text-ink sm:inline-flex">
-                                        Choose File
-                                    </span>
-                                </button>
+                                    </button>
+                                </div>
                             )}
 
                             {errors?.model_file && (
@@ -869,6 +926,9 @@ export function TryOnOrderConfigurator({
                             onSetTileSublabel={handleSetTileSublabel}
                             onAddCustomTile={handleAddCustomTile}
                             onRemoveCustomTile={handleRemoveCustomTile}
+                            onPickFromGallery={(key, label) =>
+                                setGalleryTarget({ type: 'tile', key, label })
+                            }
                             error={errors?.garment_top || errors?.garment_bottom || errors?.garment_shoes}
                         />
 
@@ -1252,6 +1312,32 @@ export function TryOnOrderConfigurator({
                     </button>
                 </div>
             </div>
+            <AssetGalleryPickerModal
+                open={galleryTarget !== null}
+                onClose={() => setGalleryTarget(null)}
+                assets={myBuiltModels}
+                selectedUrl={
+                    galleryTarget?.type === 'model'
+                        ? modelImageUrl
+                        : galleryTarget?.type === 'tile'
+                          ? (garmentTiles.find((t) => t.key === galleryTarget.key)?.existingUrl ?? null)
+                          : null
+                }
+                title={
+                    galleryTarget?.type === 'tile'
+                        ? `Pick "${galleryTarget.label}" from Asset Gallery`
+                        : 'Select Model from Asset Gallery'
+                }
+                onSelect={(asset) => {
+                    if (!galleryTarget) return;
+                    if (galleryTarget.type === 'model') {
+                        handleFileWithPreview(null, setModelFile, setModelPreview);
+                        setModelImageUrl(asset.url);
+                    } else {
+                        handleSetTileExistingUrl(galleryTarget.key, asset.url, asset.service_name);
+                    }
+                }}
+            />
         </form>
     );
 }

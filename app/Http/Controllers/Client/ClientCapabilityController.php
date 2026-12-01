@@ -69,7 +69,7 @@ class ClientCapabilityController extends Controller
             $props['initialReference'] = Str::limit((string) $request->query('ref', ''), 120, '');
         } elseif ($service === 'virtual-try-on') {
             $rawModelImage = trim((string) $request->query('model_image', ''));
-            $safeModelImage = str_starts_with($rawModelImage, '/storage/')
+            $safeModelImage = (str_starts_with($rawModelImage, '/storage/') || filter_var($rawModelImage, FILTER_VALIDATE_URL))
                 ? Str::limit($rawModelImage, 500, '')
                 : '';
 
@@ -95,7 +95,7 @@ class ClientCapabilityController extends Controller
     }
 
     /**
-     * Collect completed Digital Twin / studio deliverable images owned by the client for Try-On reuse.
+     * Collect all completed studio deliverables & AI-generated images owned by the client for Try-On reuse.
      *
      * @return array<int, array<string, string>>
      */
@@ -111,17 +111,54 @@ class ClientCapabilityController extends Controller
             ->get();
 
         $assets = [];
+        $seen = [];
+
         foreach ($orders as $order) {
+            $category = match (true) {
+                str_starts_with((string) $order->order_type, 'digital_twin') => 'digital_twin',
+                $order->order_type === 'virtual_try_on_order' => 'try_on',
+                default => 'studio',
+            };
+
             foreach ((array) ($order->completed_files ?? []) as $index => $fileUrl) {
                 $url = (string) $fileUrl;
-                if ($url === '' || ! preg_match('/\.(png|jpe?g|webp|gif)(\?.*)?$/i', $url)) {
+                if ($url === '' || isset($seen[$url]) || ! preg_match('/\.(png|jpe?g|webp|gif)(\?.*)?$/i', $url)) {
                     continue;
                 }
+                $seen[$url] = true;
                 $assets[] = [
                     'url' => $url,
                     'order_number' => $order->order_number,
                     'service_name' => $order->service_name,
+                    'category' => $category,
                     'label' => "#{$order->order_number} • Output #".($index + 1),
+                ];
+            }
+        }
+
+        $aiJobs = AiJob::where('user_id', $userId)
+            ->where('status', AiJob::STATUS_COMPLETED)
+            ->whereNotNull('output_urls')
+            ->latest('id')
+            ->limit(30)
+            ->get();
+
+        foreach ($aiJobs as $job) {
+            $category = $job->service_type === AiJob::SERVICE_BG_REMOVE ? 'bg_remove' : 'try_on';
+            $serviceLabel = $job->service_type === AiJob::SERVICE_BG_REMOVE ? 'BG Removed' : 'AI Try-On';
+
+            foreach ((array) ($job->output_urls ?? []) as $index => $fileUrl) {
+                $url = (string) $fileUrl;
+                if ($url === '' || isset($seen[$url])) {
+                    continue;
+                }
+                $seen[$url] = true;
+                $assets[] = [
+                    'url' => $url,
+                    'order_number' => "AI-{$job->id}",
+                    'service_name' => $serviceLabel,
+                    'category' => $category,
+                    'label' => "{$serviceLabel} #".($index + 1),
                 ];
             }
         }

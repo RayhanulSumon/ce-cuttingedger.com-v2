@@ -287,10 +287,14 @@ class OrderController extends Controller
             'garment_top' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'garment_bottom' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'garment_shoes' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'garment_urls' => ['nullable', 'array'],
+            'garment_urls.*' => ['nullable', 'string', 'max:1000'],
             'garment_sublabels' => ['nullable', 'array'],
             'garment_sublabels.*' => ['nullable', 'string', 'max:120'],
             'extra_garments' => ['nullable', 'array'],
             'extra_garments.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'extra_garment_urls' => ['nullable', 'array'],
+            'extra_garment_urls.*' => ['nullable', 'string', 'max:1000'],
             'extra_garment_meta' => ['nullable', 'array'],
             'variants' => ['nullable', 'integer', 'min:1', 'max:10'],
             'name' => ['required', 'string', 'max:255'],
@@ -308,23 +312,34 @@ class OrderController extends Controller
         ]);
 
         $reusedModelImage = trim((string) ($validated['model_image_url'] ?? ''));
-        $hasValidReusedModel = $reusedModelImage !== '' && str_starts_with($reusedModelImage, '/storage/');
+        $hasValidReusedModel = $reusedModelImage !== '' && (str_starts_with($reusedModelImage, '/storage/') || (bool) filter_var($reusedModelImage, FILTER_VALIDATE_URL));
 
         if ($validated['model_source'] === 'custom_model' && ! $request->hasFile('model_file') && ! $hasValidReusedModel) {
             return back()->withErrors([
-                'model_file' => 'Please upload your model photo or select a Digital Twin deliverable.',
+                'model_file' => 'Please upload your model photo or pick an asset from your gallery.',
             ])->withInput();
         }
+
+        $reusedGarmentUrls = array_filter(
+            (array) ($validated['garment_urls'] ?? []),
+            fn ($u): bool => is_string($u) && trim($u) !== '' && (str_starts_with(trim($u), '/storage/') || (bool) filter_var(trim($u), FILTER_VALIDATE_URL))
+        );
+        $reusedExtraUrls = array_filter(
+            (array) ($validated['extra_garment_urls'] ?? []),
+            fn ($u): bool => is_string($u) && trim($u) !== '' && (str_starts_with(trim($u), '/storage/') || (bool) filter_var(trim($u), FILTER_VALIDATE_URL))
+        );
 
         if (
             ! $request->hasFile('garment_top') &&
             ! $request->hasFile('garment_bottom') &&
             ! $request->hasFile('garment_shoes') &&
             ! $request->hasFile('extra_garments') &&
+            empty($reusedGarmentUrls) &&
+            empty($reusedExtraUrls) &&
             empty($validated['cloud_link'])
         ) {
             return back()->withErrors([
-                'garment_top' => 'Please upload at least one garment or reference file, or provide a cloud link.',
+                'garment_top' => 'Please upload or select at least one garment or reference file, or provide a cloud link.',
             ])->withInput();
         }
 
@@ -370,8 +385,24 @@ class OrderController extends Controller
             }
         }
 
+        foreach ($reusedGarmentUrls as $slotKey => $url) {
+            if (isset($labeledFiles[$slotKey])) {
+                continue;
+            }
+            $cleanUrl = trim((string) $url);
+            $labeledFiles[$slotKey] = $cleanUrl;
+            $allImages[] = $cleanUrl;
+            $garmentItems[] = [
+                'slot' => $slotKey,
+                'label' => ucfirst($slotKey === 'shoes' ? 'Footwear' : $slotKey),
+                'sublabel' => trim((string) ($sublabels[$slotKey] ?? '')),
+                'url' => $cleanUrl,
+            ];
+        }
+
+        $metaMap = (array) $request->input('extra_garment_meta', []);
+
         if ($request->hasFile('extra_garments')) {
-            $metaMap = (array) $request->input('extra_garment_meta', []);
             foreach ($request->file('extra_garments') as $slotKey => $file) {
                 if ($file && $file->isValid()) {
                     $safeSlot = Str::slug((string) $slotKey, '_') ?: 'reference';
@@ -390,6 +421,26 @@ class OrderController extends Controller
                         'url' => $url,
                     ];
                 }
+            }
+        }
+
+        foreach ($reusedExtraUrls as $slotKey => $url) {
+            $safeSlot = Str::slug((string) $slotKey, '_') ?: 'reference';
+            $cleanUrl = trim((string) $url);
+            $meta = is_array($metaMap[$slotKey] ?? null) ? $metaMap[$slotKey] : [];
+            $label = trim((string) ($meta['label'] ?? Str::headline($safeSlot)));
+            $sublabel = trim((string) ($meta['sublabel'] ?? ''));
+            $labeledKey = $label.($sublabel !== '' ? " ({$sublabel})" : '');
+
+            if (! isset($labeledFiles[$labeledKey])) {
+                $labeledFiles[$labeledKey] = $cleanUrl;
+                $allImages[] = $cleanUrl;
+                $garmentItems[] = [
+                    'slot' => $safeSlot,
+                    'label' => $label,
+                    'sublabel' => $sublabel,
+                    'url' => $cleanUrl,
+                ];
             }
         }
 

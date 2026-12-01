@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Maximize2, Plus, RotateCcw, X } from 'lucide-react';
+import { Images, Maximize2, Plus, RotateCcw, X } from 'lucide-react';
 
 export interface GarmentTileItem {
     key: string;
@@ -7,6 +7,7 @@ export interface GarmentTileItem {
     sublabel: string;
     file: File | null;
     previewUrl: string | null;
+    existingUrl?: string | null;
     isCustom?: boolean;
 }
 
@@ -27,6 +28,7 @@ interface TryOnGarmentTileGridProps {
     onSetTileSublabel: (key: string, sublabel: string) => void;
     onAddCustomTile: (label: string) => void;
     onRemoveCustomTile: (key: string) => void;
+    onPickFromGallery?: (tileKey: string, tileLabel: string) => void;
     error?: string;
 }
 
@@ -36,6 +38,7 @@ export function TryOnGarmentTileGrid({
     onSetTileSublabel,
     onAddCustomTile,
     onRemoveCustomTile,
+    onPickFromGallery,
     error,
 }: TryOnGarmentTileGridProps) {
     const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -64,7 +67,8 @@ export function TryOnGarmentTileGrid({
                 {tiles.map((tile) => {
                     const defaultMeta = DEFAULT_TRY_ON_TILES.find((d) => d.key === tile.key);
                     const placeholder = defaultMeta?.placeholder ?? 'Add label...';
-                    const hasImage = Boolean(tile.previewUrl && tile.file);
+                    const activePreview = tile.previewUrl || tile.existingUrl || null;
+                    const hasImage = Boolean(activePreview);
 
                     return (
                         <div key={tile.key} className="relative">
@@ -86,7 +90,7 @@ export function TryOnGarmentTileGrid({
                             {hasImage ? (
                                 <div className="group relative aspect-square overflow-hidden rounded-xl bg-surface-2 shadow-xs ring-1 ring-ink/10">
                                     <img
-                                        src={tile.previewUrl ?? ''}
+                                        src={activePreview ?? ''}
                                         alt={`${tile.label}${tile.sublabel ? ` — ${tile.sublabel}` : ''}`}
                                         onClick={() => fileInputRefs.current[tile.key]?.click()}
                                         className="h-full w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-105"
@@ -114,9 +118,9 @@ export function TryOnGarmentTileGrid({
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setLightbox({
-                                                url: tile.previewUrl ?? '',
+                                                url: activePreview ?? '',
                                                 title: tile.label,
-                                                subtitle: tile.sublabel || tile.file?.name,
+                                                subtitle: tile.sublabel || tile.file?.name || 'From Gallery',
                                             });
                                         }}
                                         aria-label={`Preview ${tile.label}`}
@@ -187,6 +191,20 @@ export function TryOnGarmentTileGrid({
                                             {tile.label}
                                         </span>
                                     </button>
+                                    {onPickFromGallery && (
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onPickFromGallery(tile.key, tile.label);
+                                            }}
+                                            aria-label={`Pick ${tile.label} from Asset Gallery`}
+                                            title="Pick from Asset Gallery"
+                                            className="absolute bottom-1.5 right-1.5 grid h-6 w-6 cursor-pointer place-items-center rounded-lg bg-surface text-subtle shadow-xs ring-1 ring-ink/10 transition-colors hover:text-primary"
+                                        >
+                                            <Images size={12} />
+                                        </button>
+                                    )}
                                     {tile.isCustom && (
                                         <button
                                             type="button"
