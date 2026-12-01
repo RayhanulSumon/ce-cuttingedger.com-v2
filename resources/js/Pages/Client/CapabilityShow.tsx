@@ -40,6 +40,12 @@ interface ClientCapabilityShowProps {
     initialReference?: string;
     initialLook?: string;
     initialModelImage?: string;
+    myBuiltModels?: Array<{
+        url: string;
+        order_number: string;
+        service_name: string;
+        label: string;
+    }>;
 }
 
 export default function ClientCapabilityShow({
@@ -54,6 +60,7 @@ export default function ClientCapabilityShow({
     initialReference = '',
     initialLook = '',
     initialModelImage = '',
+    myBuiltModels = [],
 }: ClientCapabilityShowProps) {
     const { auth } = usePage<PageProps>().props;
     const [creditBalance, setCreditBalance] = useState<number>(auth?.user?.credits_balance ?? 0);
@@ -189,6 +196,8 @@ export default function ClientCapabilityShow({
                     tryOnTab === 'order' ? (
                         <TryOnOrderConfigurator
                             tryOnLooks={tryOnLooks}
+                            digitalTwins={digitalTwins}
+                            myBuiltModels={myBuiltModels}
                             initialLook={initialLook}
                             initialModelImage={initialModelImage}
                             embedded

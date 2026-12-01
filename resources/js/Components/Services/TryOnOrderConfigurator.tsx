@@ -26,6 +26,8 @@ import {
     writeOrderDraft,
     writeOrderDraftFiles,
 } from '@/lib/orderDraft';
+import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
+import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
 import { LOOKS, Look } from '@/Components/Landing/TryOn/looks';
 
 export const TRY_ON_STAGE_BACKGROUND =
@@ -38,8 +40,17 @@ const VOLUME_OPTIONS = [
     '200+ looks / Enterprise',
 ];
 
+export interface BuiltModelAsset {
+    url: string;
+    order_number: string;
+    service_name: string;
+    label: string;
+}
+
 export interface TryOnOrderConfiguratorProps {
     tryOnLooks?: Look[];
+    digitalTwins?: DigitalTwinModel[];
+    myBuiltModels?: BuiltModelAsset[];
     initialLook?: string;
     initialModelImage?: string;
     /** True when rendered inside the Client Portal layout instead of the public frontend page. */
@@ -148,6 +159,8 @@ function GarmentUploadSlot({
  */
 export function TryOnOrderConfigurator({
     tryOnLooks,
+    digitalTwins = [],
+    myBuiltModels = [],
     initialLook = '',
     initialModelImage = '',
     embedded = false,
@@ -215,14 +228,22 @@ export function TryOnOrderConfigurator({
     const [selectedLookName, setSelectedLookName] = useState<string>(
         initialDraft?.selectedLookName ?? matchedInitialLook?.modelName ?? looks[0]?.modelName ?? ''
     );
+    const [selectedTwinId, setSelectedTwinId] = useState<number | null>(null);
+    const [studioFilter, setStudioFilter] = useState<'all' | 'looks' | 'twins'>('all');
+
+    const activeTwin = useMemo(() => {
+        if (selectedTwinId === null) return null;
+        return digitalTwins.find((t) => t.id === selectedTwinId) ?? null;
+    }, [selectedTwinId, digitalTwins]);
 
     const activeLook = useMemo(() => {
+        if (selectedTwinId !== null) return null;
         if (selectedLookId !== null) {
             const byId = looks.find((l) => l.id === selectedLookId);
             if (byId) return byId;
         }
         return looks.find((l) => l.modelName === selectedLookName) ?? looks[0] ?? null;
-    }, [selectedLookId, selectedLookName, looks]);
+    }, [selectedTwinId, selectedLookId, selectedLookName, looks]);
 
     const [modelFile, setModelFile] = useState<File | null>(null);
     const [modelPreview, setModelPreview] = useState<string | null>(null);
@@ -350,8 +371,15 @@ export function TryOnOrderConfigurator({
     };
 
     const handleSelectLook = (look: Look) => {
+        setSelectedTwinId(null);
         setSelectedLookId(look.id ?? null);
         setSelectedLookName(look.modelName);
+    };
+
+    const handleSelectTwin = (twin: DigitalTwinModel) => {
+        setSelectedTwinId(twin.id);
+        setSelectedLookId(null);
+        setSelectedLookName(twin.name);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -377,9 +405,12 @@ export function TryOnOrderConfigurator({
             '/virtual-try-on/order',
             {
                 model_source: modelSource,
-                try_on_look_id: modelSource === 'our_model' ? (activeLook?.id ?? null) : null,
+                try_on_look_id: modelSource === 'our_model' && !activeTwin ? (activeLook?.id ?? null) : null,
+                digital_twin_id: modelSource === 'our_model' ? (activeTwin?.id ?? null) : null,
                 selected_look_name:
-                    modelSource === 'our_model' ? (activeLook?.modelName ?? '') : 'Client Uploaded Model',
+                    modelSource === 'our_model'
+                        ? (activeTwin?.name ?? activeLook?.modelName ?? '')
+                        : 'Client Uploaded Model',
                 model_file: modelSource === 'custom_model' ? modelFile : null,
                 model_image_url: modelSource === 'custom_model' && !modelFile ? modelImageUrl : null,
                 garment_top: garmentTop,
@@ -486,51 +517,178 @@ export function TryOnOrderConfigurator({
                     </div>
 
                     {modelSource === 'our_model' ? (
-                        <div className="mt-4">
-                            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-                                {looks.map((look) => {
-                                    const isSelected =
-                                        (activeLook?.id && activeLook.id === look.id) ||
-                                        activeLook?.modelName === look.modelName;
-
-                                    return (
-                                        <button
-                                            key={look.id ?? look.modelName}
-                                            type="button"
-                                            onClick={() => handleSelectLook(look)}
-                                            className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-left transition-all ${
-                                                isSelected
-                                                    ? 'border-primary bg-primary/5 ring-2 ring-primary/25'
-                                                    : 'border-ink/10 bg-surface hover:border-ink/35'
-                                            }`}
-                                        >
-                                            <div
-                                                className="relative aspect-[4/5] w-full overflow-hidden"
-                                                style={{ background: TRY_ON_STAGE_BACKGROUND }}
+                        <div className="mt-4 space-y-3">
+                            {digitalTwins.length > 0 && (
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="inline-flex rounded-xl border border-ink/10 bg-surface-2 p-1 text-2xs font-bold">
+                                        {[
+                                            {
+                                                id: 'all' as const,
+                                                label: `All Studio Models (${looks.length + digitalTwins.length})`,
+                                            },
+                                            {
+                                                id: 'looks' as const,
+                                                label: `Try-On Looks (${looks.length})`,
+                                            },
+                                            {
+                                                id: 'twins' as const,
+                                                label: `Studio Digital Twins (${digitalTwins.length})`,
+                                            },
+                                        ].map((tab) => (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                onClick={() => setStudioFilter(tab.id)}
+                                                className={`cursor-pointer rounded-lg px-2.5 py-1 transition-all ${
+                                                    studioFilter === tab.id
+                                                        ? 'bg-ink text-white shadow-xs'
+                                                        : 'text-subtle hover:text-ink'
+                                                }`}
                                             >
-                                                <img
-                                                    src={look.model}
-                                                    alt={look.modelName}
-                                                    className="h-full w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-105"
-                                                />
-                                                {isSelected && (
-                                                    <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
-                                                        <Check size={11} strokeWidth={3} />
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <div className="px-2 py-1.5">
-                                                <p className="truncate text-2xs font-bold text-ink">
-                                                    {look.modelName}
-                                                </p>
-                                            </div>
-                                        </button>
-                                    );
-                                })}
+                                                {tab.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+                                {studioFilter !== 'twins' &&
+                                    looks.map((look) => {
+                                        const isSelected =
+                                            !activeTwin &&
+                                            ((activeLook?.id && activeLook.id === look.id) ||
+                                                activeLook?.modelName === look.modelName);
+
+                                        return (
+                                            <button
+                                                key={`look-${look.id ?? look.modelName}`}
+                                                type="button"
+                                                onClick={() => handleSelectLook(look)}
+                                                className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-left transition-all ${
+                                                    isSelected
+                                                        ? 'border-primary bg-primary/5 ring-2 ring-primary/25'
+                                                        : 'border-ink/10 bg-surface hover:border-ink/35'
+                                                }`}
+                                            >
+                                                <div
+                                                    className="relative aspect-[4/5] w-full overflow-hidden"
+                                                    style={{ background: TRY_ON_STAGE_BACKGROUND }}
+                                                >
+                                                    <img
+                                                        src={look.model}
+                                                        alt={look.modelName}
+                                                        className="h-full w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-105"
+                                                    />
+                                                    {isSelected && (
+                                                        <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                                                            <Check size={11} strokeWidth={3} />
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="px-2 py-1.5">
+                                                    <p className="truncate text-2xs font-bold text-ink">
+                                                        {look.modelName}
+                                                    </p>
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+
+                                {studioFilter !== 'looks' &&
+                                    digitalTwins.map((twin) => {
+                                        const isSelected = activeTwin?.id === twin.id;
+
+                                        return (
+                                            <button
+                                                key={`twin-${twin.id}`}
+                                                type="button"
+                                                onClick={() => handleSelectTwin(twin)}
+                                                className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-left transition-all ${
+                                                    isSelected
+                                                        ? 'border-primary bg-primary/5 ring-2 ring-primary/25'
+                                                        : 'border-ink/10 bg-surface hover:border-ink/35'
+                                                }`}
+                                            >
+                                                <div
+                                                    className="relative aspect-[4/5] w-full overflow-hidden"
+                                                    style={{ background: TRY_ON_STAGE_BACKGROUND }}
+                                                >
+                                                    <TwinSpriteCrop
+                                                        twin={twin}
+                                                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                                                    />
+                                                    {isSelected && (
+                                                        <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                                                            <Check size={11} strokeWidth={3} />
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="px-2 py-1.5">
+                                                    <p className="truncate text-2xs font-bold text-ink">
+                                                        {twin.name}
+                                                    </p>
+                                                    <p className="truncate text-[10px] text-subtle">
+                                                        Studio Twin
+                                                    </p>
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
                             </div>
                         </div>
                     ) : (
                         <div className="mt-4">
+                            {myBuiltModels.length > 0 && (
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-2xs font-bold uppercase tracking-wider text-primary">
+                                            Your Built Digital Twins ({myBuiltModels.length})
+                                        </span>
+                                        <span className="text-2xs text-subtle">
+                                            Click any completed asset to use as model
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+                                        {myBuiltModels.map((asset, idx) => {
+                                            const isPicked = !modelFile && modelImageUrl === asset.url;
+                                            return (
+                                                <button
+                                                    key={`${asset.url}-${idx}`}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        handleFileWithPreview(null, setModelFile, setModelPreview);
+                                                        setModelImageUrl(asset.url);
+                                                    }}
+                                                    className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-left transition-all ${
+                                                        isPicked
+                                                            ? 'border-primary bg-primary/5 ring-2 ring-primary/25'
+                                                            : 'border-ink/10 bg-surface hover:border-ink/35'
+                                                    }`}
+                                                >
+                                                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-2">
+                                                        <img
+                                                            src={asset.url}
+                                                            alt={asset.label}
+                                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                        />
+                                                        {isPicked && (
+                                                            <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                                                                <Check size={11} strokeWidth={3} />
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="px-2 py-1.5">
+                                                        <p className="truncate text-[10px] font-bold text-ink">
+                                                            {asset.label}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
                             <input
                                 ref={customModelInputRef}
                                 type="file"
@@ -752,7 +910,27 @@ export function TryOnOrderConfigurator({
                         </h3>
                     </div>
 
-                    {modelSource === 'our_model' && activeLook ? (
+                    {modelSource === 'our_model' && activeTwin ? (
+                        <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-surface p-2.5">
+                            <div
+                                className="h-14 w-11 shrink-0 overflow-hidden rounded-xl"
+                                style={{ background: TRY_ON_STAGE_BACKGROUND }}
+                            >
+                                <TwinSpriteCrop
+                                    twin={activeTwin}
+                                    className="h-full w-full object-contain"
+                                />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-2xs font-bold uppercase tracking-wider text-primary">
+                                    Studio Digital Twin
+                                </p>
+                                <p className="truncate text-xs font-bold text-ink">
+                                    {activeTwin.name}
+                                </p>
+                            </div>
+                        </div>
+                    ) : modelSource === 'our_model' && activeLook ? (
                         <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-surface p-2.5">
                             <div
                                 className="h-14 w-11 shrink-0 overflow-hidden rounded-xl"
@@ -785,6 +963,22 @@ export function TryOnOrderConfigurator({
                                     Your Model
                                 </p>
                                 <p className="truncate text-xs font-bold text-ink">{modelFile.name}</p>
+                            </div>
+                        </div>
+                    ) : modelImageUrl ? (
+                        <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-surface p-2.5">
+                            <img
+                                src={modelImageUrl}
+                                alt="Selected Digital Twin asset"
+                                className="h-14 w-11 shrink-0 rounded-xl object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p className="text-2xs font-bold uppercase tracking-wider text-primary">
+                                    Your Built Digital Twin
+                                </p>
+                                <p className="truncate text-xs font-bold text-ink">
+                                    Studio Deliverable Asset
+                                </p>
                             </div>
                         </div>
                     ) : (

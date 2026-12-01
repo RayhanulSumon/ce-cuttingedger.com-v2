@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\AiJob;
 use App\Models\Capability;
+use App\Models\Order;
 use App\Services\Billing\StripeCheckoutService;
 use App\Services\Catalog\CatalogCacheService;
 use Illuminate\Http\Request;
@@ -76,6 +77,7 @@ class ClientCapabilityController extends Controller
             $props['digitalTwins'] = CatalogCacheService::getAllDigitalTwins();
             $props['initialLook'] = Str::limit((string) $request->query('look', $request->query('ref', '')), 120, '');
             $props['initialModelImage'] = $safeModelImage;
+            $props['myBuiltModels'] = $this->getBuiltDigitalTwinModels($user->id, (string) $user->email);
             $props['initialJobs'] = AiJob::where('user_id', $user->id)
                 ->where('service_type', AiJob::SERVICE_TRY_ON)
                 ->latest('id')
@@ -90,5 +92,40 @@ class ClientCapabilityController extends Controller
         }
 
         return Inertia::render('Client/CapabilityShow', $props);
+    }
+
+    /**
+     * Collect completed Digital Twin / studio deliverable images owned by the client for Try-On reuse.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function getBuiltDigitalTwinModels(int $userId, string $email): array
+    {
+        $orders = Order::where(function ($query) use ($userId, $email): void {
+            $query->where('user_id', $userId)
+                ->orWhere('client_email', strtolower($email));
+        })
+            ->whereNotNull('completed_files')
+            ->latest('id')
+            ->limit(30)
+            ->get();
+
+        $assets = [];
+        foreach ($orders as $order) {
+            foreach ((array) ($order->completed_files ?? []) as $index => $fileUrl) {
+                $url = (string) $fileUrl;
+                if ($url === '' || ! preg_match('/\.(png|jpe?g|webp|gif)(\?.*)?$/i', $url)) {
+                    continue;
+                }
+                $assets[] = [
+                    'url' => $url,
+                    'order_number' => $order->order_number,
+                    'service_name' => $order->service_name,
+                    'label' => "#{$order->order_number} • Output #".($index + 1),
+                ];
+            }
+        }
+
+        return $assets;
     }
 }

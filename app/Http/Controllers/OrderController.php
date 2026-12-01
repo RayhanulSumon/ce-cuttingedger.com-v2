@@ -48,6 +48,7 @@ class OrderController extends Controller
     {
         return Inertia::render('TryOn/Order', [
             'tryOnLooks' => CatalogCacheService::getAllTryOnLooks(),
+            'digitalTwins' => CatalogCacheService::getAllDigitalTwins(),
             'initialLook' => Str::limit((string) $request->query('look', $request->query('ref', '')), 120, ''),
             'initialService' => Str::limit((string) $request->query('service', 'virtual-try-on'), 80, ''),
         ]);
@@ -279,6 +280,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'model_source' => ['required', 'in:our_model,custom_model'],
             'try_on_look_id' => ['nullable', 'integer', 'exists:try_on_looks,id'],
+            'digital_twin_id' => ['nullable', 'integer', 'exists:digital_twins,id'],
             'selected_look_name' => ['nullable', 'string', 'max:255'],
             'model_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'model_image_url' => ['nullable', 'string', 'max:1000'],
@@ -322,6 +324,9 @@ class OrderController extends Controller
         $look = ! empty($validated['try_on_look_id'])
             ? TryOnLook::find($validated['try_on_look_id'])
             : null;
+        $twin = ! empty($validated['digital_twin_id'])
+            ? DigitalTwin::find($validated['digital_twin_id'])
+            : null;
 
         $labeledFiles = [];
         $allImages = [];
@@ -348,15 +353,16 @@ class OrderController extends Controller
         }
 
         $modelSummary = $validated['model_source'] === 'our_model'
-            ? ($look ? $look->model_name : ($validated['selected_look_name'] ?: 'Studio Model'))
+            ? ($look?->model_name ?? $twin?->name ?? ($validated['selected_look_name'] ?: 'Studio Model'))
             : 'Client Uploaded Model';
 
         $specifications = [
             'model_source' => $validated['model_source'],
             'try_on_look_id' => $look?->id,
-            'selected_model_name' => $look?->model_name,
-            'selected_look_name' => $look?->model_name ?? ($validated['selected_look_name'] ?? null),
-            'selected_model_image' => $look?->runway_image,
+            'digital_twin_id' => $twin?->id,
+            'selected_model_name' => $look?->model_name ?? $twin?->name,
+            'selected_look_name' => $look?->model_name ?? $twin?->name ?? ($validated['selected_look_name'] ?? null),
+            'selected_model_image' => $look?->runway_image ?? $twin?->sprite_url,
             'labeled_files' => $labeledFiles,
             'other_description' => $validated['instructions'] ?? null,
         ];
@@ -365,6 +371,7 @@ class OrderController extends Controller
             'order_type' => 'virtual_try_on_order',
             'user_id' => $request->user()?->id,
             'try_on_look_id' => $look?->id,
+            'digital_twin_id' => $twin?->id,
             'client_name' => $validated['name'],
             'client_email' => strtolower(trim($validated['email'])),
             'client_phone' => $validated['phone'] ?? $request->user()?->phone,
