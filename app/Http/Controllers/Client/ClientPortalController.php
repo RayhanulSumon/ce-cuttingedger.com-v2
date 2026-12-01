@@ -10,6 +10,7 @@ use App\Services\Media\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -240,6 +241,59 @@ class ClientPortalController extends Controller
         }
 
         return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Allow the client to cancel a pending order and refund any redeemed credits.
+     */
+    public function cancelOrder(Request $request, Order $order): RedirectResponse
+    {
+        $user = $request->user();
+        $ownsOrder = $order->user_id === $user->id
+            || strtolower((string) $order->client_email) === strtolower($user->email);
+
+        if (! $ownsOrder) {
+            abort(403, 'You do not have permission to cancel this order.');
+        }
+
+        if ($order->status !== 'pending') {
+            return redirect()->back()->with('error', 'Only pending orders can be cancelled.');
+        }
+
+        $refundedCredits = DB::transaction(function () use ($order, $user): int {
+            $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($lockedOrder->status !== 'pending') {
+                return 0;
+            }
+
+            $specs = (array) ($lockedOrder->specifications ?? []);
+            $creditsToRefund = 0;
+
+            if (! empty($specs['paid_with_credits']) && ! empty($specs['credits_spent']) && empty($specs['credits_refunded'])) {
+                $creditsToRefund = (int) $specs['credits_spent'];
+                if ($creditsToRefund > 0) {
+                    $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+                    $lockedUser->credits_balance += $creditsToRefund;
+                    $lockedUser->save();
+
+                    $specs['credits_refunded'] = $creditsToRefund;
+                    $specs['refunded_at'] = now()->toISOString();
+                    $specs['remaining_credits'] = (int) $lockedUser->credits_balance;
+                }
+            }
+
+            $lockedOrder->status = 'cancelled';
+            $lockedOrder->specifications = $specs;
+            $lockedOrder->save();
+
+            return $creditsToRefund;
+        });
+
+        $message = $refundedCredits > 0
+            ? "Order #{$order->order_number} cancelled and {$refundedCredits} credits refunded to your wallet."
+            : "Order #{$order->order_number} has been cancelled.";
+
+        return redirect()->back()->with('success', $message);
     }
 
     /**

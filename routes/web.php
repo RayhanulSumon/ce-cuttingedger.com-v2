@@ -257,6 +257,7 @@ Route::middleware(['auth', 'verified', EnsureClientAccount::class])->group(funct
         ->whereIn('service', ['background-removal', 'digital-twins', 'virtual-try-on'])
         ->name('client.portal.capabilities.show');
     Route::get('/portal/orders', [ClientPortalController::class, 'orders'])->name('client.portal.orders');
+    Route::post('/portal/orders/{order}/cancel', [ClientPortalController::class, 'cancelOrder'])->name('client.portal.orders.cancel');
     Route::get('/portal/orders/{order}/download-deliverables', [ClientPortalController::class, 'downloadOrderDeliverablesZip'])->name('client.portal.orders.download-deliverables');
     Route::get('/portal/orders/{order}/download-twin-package', [ClientPortalController::class, 'downloadDigitalTwinPackage'])->name('client.portal.orders.download-twin');
     Route::get('/portal/credits', [ClientPortalController::class, 'credits'])->name('client.portal.credits');

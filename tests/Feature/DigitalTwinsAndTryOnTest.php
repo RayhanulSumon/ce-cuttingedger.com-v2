@@ -808,5 +808,22 @@ class DigitalTwinsAndTryOnTest extends TestCase
         $tryOnOrder = Order::latest('id')->firstOrFail();
         $this->assertSame('virtual_try_on_order', $tryOnOrder->order_type);
         $this->assertSame($deliverableUrl, $tryOnOrder->specifications['labeled_files']['client_model']);
+
+        // 5. Client can cancel a pending credit-paid order and get credits refunded
+        $balanceBeforeCancel = (int) $this->client->fresh()->credits_balance;
+        $creditsSpentOnTryOn = (int) $tryOnOrder->specifications['credits_spent'];
+
+        $this->actingAs($this->client)
+            ->post("/portal/orders/{$tryOnOrder->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $tryOnOrder->refresh();
+        $this->assertSame('cancelled', $tryOnOrder->status);
+        $this->assertSame($creditsSpentOnTryOn, $tryOnOrder->specifications['credits_refunded']);
+        $this->assertSame(
+            $balanceBeforeCancel + $creditsSpentOnTryOn,
+            (int) $this->client->fresh()->credits_balance
+        );
     }
 }

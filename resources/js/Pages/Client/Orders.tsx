@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from '@inertiajs/react';
-import { Archive, Download, Eye, Images, Plus, Search, Shirt, ShoppingBag, X } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { Archive, Download, Eye, Images, Plus, Search, Shirt, ShoppingBag, X, XCircle } from 'lucide-react';
 import { AdminPageHeader } from '@/Components/Admin/UI/AdminPageHeader';
 import { ClientOrderDetailModal } from '@/Components/Client/ClientOrderDetailModal';
 import {
@@ -12,7 +12,7 @@ import { SeoHead } from '@/Components/Common/SeoHead';
 import { Button } from '@/Components/ui/button';
 import { getClientLayout } from '@/Layouts/Client/ClientLayout';
 
-type OrderStatusFilter = 'all' | 'in_progress' | 'completed' | 'gallery';
+type OrderStatusFilter = 'all' | 'in_progress' | 'completed' | 'cancelled' | 'gallery';
 type OrderCategoryFilter = 'all' | 'digital_twin' | 'virtual_try_on';
 
 function getOrderCategoryMeta(orderType: string): { label: string; className: string } {
@@ -57,7 +57,26 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
     const [categoryFilter, setCategoryFilter] = useState<OrderCategoryFilter>('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedOrder, setSelectedOrder] = useState<ClientOrderItem | null>(null);
+    const [orderToCancel, setOrderToCancel] = useState<ClientOrderItem | null>(null);
+    const [isCancelling, setIsCancelling] = useState(false);
     const [lightboxAsset, setLightboxAsset] = useState<{ url: string; orderNumber: string } | null>(null);
+
+    const handleConfirmCancel = () => {
+        if (!orderToCancel) return;
+        setIsCancelling(true);
+        router.post(
+            `/portal/orders/${orderToCancel.id}/cancel`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setOrderToCancel(null);
+                    setSelectedOrder(null);
+                },
+                onFinish: () => setIsCancelling(false),
+            }
+        );
+    };
 
     const galleryAssets = useMemo(() => {
         const items: Array<{
@@ -90,6 +109,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
             IN_PROGRESS_STATUSES.includes(o.status)
         ).length;
         const completedCount = orders.filter((o) => o.status === 'completed').length;
+        const cancelledCount = orders.filter((o) => o.status === 'cancelled').length;
         const deliverablesCount = orders.filter(
             (o) =>
                 Boolean(o.digital_twin_download_url) ||
@@ -99,6 +119,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
         return {
             inProgressCount,
             completedCount,
+            cancelledCount,
             deliverablesCount,
         };
     }, [orders]);
@@ -111,6 +132,9 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                 return false;
             }
             if (statusFilter === 'completed' && order.status !== 'completed') {
+                return false;
+            }
+            if (statusFilter === 'cancelled' && order.status !== 'cancelled') {
                 return false;
             }
             if (categoryFilter === 'digital_twin' && !order.order_type.startsWith('digital_twin')) {
@@ -207,6 +231,10 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                 {
                                     id: 'completed',
                                     label: `Completed (${metrics.completedCount})`,
+                                },
+                                {
+                                    id: 'cancelled',
+                                    label: `Cancelled (${metrics.cancelledCount})`,
                                 },
                                 {
                                     id: 'gallery',
@@ -466,15 +494,29 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                                 )}
                                             </div>
 
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setSelectedOrder(order)}
-                                                className="min-h-11 flex-1 sm:flex-none cursor-pointer gap-1.5 px-4 text-xs font-semibold"
-                                            >
-                                                <Eye className="h-4 w-4" />
-                                                <span>View Details</span>
-                                            </Button>
+                                            <div className="flex items-center gap-2">
+                                                {order.status === 'pending' && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setOrderToCancel(order)}
+                                                        className="min-h-11 cursor-pointer gap-1 border-danger/30 text-xs font-semibold text-danger hover:bg-danger-soft"
+                                                    >
+                                                        <XCircle className="h-3.5 w-3.5" />
+                                                        <span>Cancel</span>
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setSelectedOrder(order)}
+                                                    className="min-h-11 flex-1 sm:flex-none cursor-pointer gap-1.5 px-4 text-xs font-semibold"
+                                                >
+                                                    <Eye className="h-4 w-4" />
+                                                    <span>View Details</span>
+                                                </Button>
+                                            </div>
                                         </div>
                                     </div>
                                 );
@@ -576,6 +618,18 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                                                     </span>
                                                                 )
                                                             )}
+                                                            {order.status === 'pending' && (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onClick={() => setOrderToCancel(order)}
+                                                                    className="cursor-pointer gap-1 border-danger/30 text-xs text-danger hover:bg-danger-soft"
+                                                                >
+                                                                    <XCircle className="h-3.5 w-3.5" />
+                                                                    <span>Cancel</span>
+                                                                </Button>
+                                                            )}
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
@@ -645,7 +699,55 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                 )}
             </div>
 
-            <ClientOrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
+            <ClientOrderDetailModal
+                order={selectedOrder}
+                onClose={() => setSelectedOrder(null)}
+                onRequestCancel={(order) => setOrderToCancel(order)}
+            />
+
+            {orderToCancel && (
+                <div
+                    className="fixed inset-0 z-[600] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+                    onClick={() => !isCancelling && setOrderToCancel(null)}
+                >
+                    <div
+                        className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h3 className="text-base font-bold text-ink">
+                            Cancel Order #{orderToCancel.order_number}?
+                        </h3>
+                        <p className="mt-2 text-xs leading-relaxed text-subtle">
+                            This order is still pending review and has not entered studio production yet.
+                            {orderToCancel.specifications?.paid_with_credits &&
+                            orderToCancel.specifications?.credits_spent
+                                ? ` All ${Number(orderToCancel.specifications.credits_spent).toLocaleString()} redeemed credits will be refunded immediately to your wallet.`
+                                : ''}
+                        </p>
+                        <div className="mt-5 flex items-center justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isCancelling}
+                                onClick={() => setOrderToCancel(null)}
+                                className="cursor-pointer text-xs"
+                            >
+                                Keep Order
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={isCancelling}
+                                onClick={handleConfirmCancel}
+                                className="cursor-pointer bg-danger text-white hover:bg-danger-hover text-xs font-bold"
+                            >
+                                {isCancelling ? 'Cancelling...' : 'Yes, Cancel Order'}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {lightboxAsset && (
                 <div

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { Archive, Download, Eye, Shirt, X } from 'lucide-react';
+import { Archive, Download, Eye, Shirt, X, XCircle } from 'lucide-react';
 import { ClientOrderItem, OrderStatusBadge } from './types';
 
 function formatPackageSize(bytes?: number | null): string {
@@ -16,10 +16,15 @@ function formatPackageSize(bytes?: number | null): string {
 interface ClientOrderDetailModalProps {
     order: ClientOrderItem | null;
     onClose: () => void;
+    onRequestCancel?: (order: ClientOrderItem) => void;
 }
 
 /** Detail modal displaying order specifications, uploaded files, and studio deliverables. */
-export function ClientOrderDetailModal({ order, onClose }: ClientOrderDetailModalProps) {
+export function ClientOrderDetailModal({
+    order,
+    onClose,
+    onRequestCancel,
+}: ClientOrderDetailModalProps) {
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
     if (!order) {
@@ -448,6 +453,21 @@ export function ClientOrderDetailModal({ order, onClose }: ClientOrderDetailModa
                                     );
                                 })}
                             </div>
+                        </div>
+                    )}
+                    {order.status === 'pending' && onRequestCancel && (
+                        <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
+                            <p className="text-2xs text-subtle">
+                                Order is pending review. You can cancel it for a full credit refund.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => onRequestCancel(order)}
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2 text-xs font-bold text-danger hover:bg-danger hover:text-white transition-colors"
+                            >
+                                <XCircle size={13} />
+                                Cancel Order
+                            </button>
                         </div>
                     )}
                 </div>
