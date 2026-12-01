@@ -43,6 +43,8 @@ import {
     AlertTriangle,
     Folder,
     Search,
+    Upload,
+    Image as ImageIcon,
     ChevronLeft,
     ChevronRight,
 } from "lucide-react";
@@ -125,11 +127,21 @@ export default function OrdersIndex({
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [adminNote, setAdminNote] = useState("");
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [deliverableFiles, setDeliverableFiles] = useState<File[]>([]);
+    const [isUploadingDeliverables, setIsUploadingDeliverables] = useState(false);
     const [searchQuery, setSearchQuery] = useState(searchTerm || "");
 
     useEffect(() => {
         setSearchQuery(searchTerm || "");
     }, [searchTerm]);
+
+    useEffect(() => {
+        if (!selectedOrder) return;
+        const fresh = orders.data.find((o) => o.id === selectedOrder.id);
+        if (fresh) {
+            setSelectedOrder(fresh);
+        }
+    }, [orders.data]);
 
     const visitWithFilters = (overrides: Record<string, string | number | undefined>) => {
         const merged: Record<string, string | number> = {};
@@ -189,6 +201,37 @@ export default function OrdersIndex({
                 setSelectedOrder(null);
             },
             onFinish: () => setIsUpdatingStatus(false),
+        });
+    };
+
+    const handleUploadDeliverables = (orderId: number, markCompleted: boolean) => {
+        if (deliverableFiles.length === 0) return;
+        setIsUploadingDeliverables(true);
+        router.post(
+            `/admin/orders/${orderId}/deliverables`,
+            {
+                deliverables: deliverableFiles,
+                mark_completed: markCompleted ? 1 : 0,
+            },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    setDeliverableFiles([]);
+                    if (markCompleted) {
+                        setIsDetailOpen(false);
+                        setSelectedOrder(null);
+                    }
+                },
+                onFinish: () => setIsUploadingDeliverables(false),
+            }
+        );
+    };
+
+    const handleDeleteDeliverable = (orderId: number, fileUrl: string) => {
+        router.delete(`/admin/orders/${orderId}/deliverables`, {
+            data: { file_url: fileUrl },
+            preserveScroll: true,
         });
     };
 
@@ -853,15 +896,71 @@ export default function OrdersIndex({
                                                 ) &&
                                                     selectedOrder.specifications.selected_poses
                                                         .length > 0 && (
-                                                        <div>
-                                                            <span className="text-subtle text-2xs block">
-                                                                Requested Pose Angles
+                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                            <div>
+                                                                <span className="text-subtle text-2xs block">
+                                                                    Requested Pose Angles
+                                                                </span>
+                                                                <span className="text-ink font-medium">
+                                                                    {selectedOrder.specifications.selected_poses.join(
+                                                                        ", "
+                                                                    )}
+                                                                </span>
+                                                            </div>
+                                                            {(selectedOrder.specifications.credits_spent ||
+                                                                selectedOrder.specifications.estimated_credits) && (
+                                                                <div className="rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-right">
+                                                                    <span className="block text-2xs text-subtle">
+                                                                        {selectedOrder.specifications.paid_with_credits
+                                                                            ? "Credits Paid"
+                                                                            : "Estimated Credits"}
+                                                                    </span>
+                                                                    <span className="text-xs font-bold text-primary-ink">
+                                                                        {Number(
+                                                                            selectedOrder.specifications.credits_spent ??
+                                                                                selectedOrder.specifications.estimated_credits
+                                                                        ).toLocaleString()}{" "}
+                                                                        Cr
+                                                                    </span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                {selectedOrder.specifications.pose_reference_images &&
+                                                    Object.keys(
+                                                        selectedOrder.specifications.pose_reference_images
+                                                    ).length > 0 && (
+                                                        <div className="pt-2 border-t border-line">
+                                                            <span className="text-subtle text-2xs block mb-1.5">
+                                                                Pose &amp; Face Reference Uploads
                                                             </span>
-                                                            <span className="text-ink">
-                                                                {selectedOrder.specifications.selected_poses.join(
-                                                                    ", "
-                                                                )}
-                                                            </span>
+                                                            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                                                                {Object.entries(
+                                                                    selectedOrder.specifications
+                                                                        .pose_reference_images
+                                                                ).map(([poseLabel, imgUrl]) => (
+                                                                    <button
+                                                                        key={poseLabel}
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            setPreviewImage(
+                                                                                String(imgUrl)
+                                                                            )
+                                                                        }
+                                                                        className="group relative overflow-hidden rounded-lg border border-line bg-surface text-left hover:border-primary/40"
+                                                                    >
+                                                                        <img
+                                                                            src={String(imgUrl)}
+                                                                            alt={poseLabel}
+                                                                            className="h-16 w-full object-cover"
+                                                                        />
+                                                                        <span className="block truncate px-1.5 py-0.5 text-2xs font-semibold text-ink">
+                                                                            {poseLabel}
+                                                                        </span>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
                                                         </div>
                                                     )}
 
@@ -1045,6 +1144,116 @@ export default function OrdersIndex({
                                             </div>
                                         </div>
                                     ))}
+                                </div>
+                            </div>
+
+                            {/* Completed Studio Deliverables Upload & Preview */}
+                            <div className="space-y-2.5 rounded-xl border border-success/25 bg-success-soft/40 p-3.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span className="text-2xs font-bold uppercase tracking-wider text-success block">
+                                            Completed Studio Deliverables (
+                                            {selectedOrder.completed_files?.length ?? 0})
+                                        </span>
+                                        <p className="text-2xs text-subtle">
+                                            Upload final AI or manual retouched output images for the client.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {selectedOrder.completed_files &&
+                                    selectedOrder.completed_files.length > 0 && (
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                            {selectedOrder.completed_files.map((fileUrl, idx) => (
+                                                <div
+                                                    key={`${fileUrl}-${idx}`}
+                                                    className="group relative rounded-lg border border-line bg-surface overflow-hidden"
+                                                >
+                                                    <div
+                                                        className="aspect-square cursor-pointer bg-surface-2 overflow-hidden"
+                                                        onClick={() => setPreviewImage(fileUrl)}
+                                                    >
+                                                        <img
+                                                            src={fileUrl}
+                                                            alt={`Deliverable ${idx + 1}`}
+                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                                        />
+                                                    </div>
+                                                    <div className="px-2 py-1 flex items-center justify-between gap-1 text-2xs bg-surface border-t border-line">
+                                                        <span className="text-ink font-medium truncate">
+                                                            Output #{idx + 1}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleDeleteDeliverable(
+                                                                    selectedOrder.id,
+                                                                    fileUrl
+                                                                )
+                                                            }
+                                                            title="Remove deliverable"
+                                                            className="text-danger hover:text-danger-hover cursor-pointer"
+                                                        >
+                                                            <Trash2 className="w-3 h-3" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                                    <label className="flex-1 cursor-pointer inline-flex items-center gap-2 rounded-lg border border-dashed border-ink/20 bg-surface px-3 py-2 text-xs text-ink hover:border-primary/50">
+                                        <Upload className="w-3.5 h-3.5 text-primary shrink-0" />
+                                        <span className="truncate">
+                                            {deliverableFiles.length > 0
+                                                ? `${deliverableFiles.length} file(s) selected`
+                                                : "Select output images (JPG, PNG, WEBP, ZIP)..."}
+                                        </span>
+                                        <input
+                                            type="file"
+                                            multiple
+                                            accept=".jpg,.jpeg,.png,.webp,.tiff,.psd,.zip,.pdf"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const picked = Array.from(e.target.files ?? []);
+                                                setDeliverableFiles(picked);
+                                            }}
+                                        />
+                                    </label>
+                                    <div className="flex items-center gap-1.5">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                                deliverableFiles.length === 0 ||
+                                                isUploadingDeliverables
+                                            }
+                                            onClick={() =>
+                                                handleUploadDeliverables(selectedOrder.id, false)
+                                            }
+                                            className="text-xs"
+                                        >
+                                            <ImageIcon className="w-3.5 h-3.5 mr-1" />
+                                            Upload
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            disabled={
+                                                deliverableFiles.length === 0 ||
+                                                isUploadingDeliverables
+                                            }
+                                            onClick={() =>
+                                                handleUploadDeliverables(selectedOrder.id, true)
+                                            }
+                                            className="bg-success text-white hover:bg-success/90 text-xs font-semibold"
+                                        >
+                                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                                            Upload &amp; Complete
+                                        </Button>
+                                    </div>
                                 </div>
                             </div>
 

@@ -67,9 +67,15 @@ class ClientCapabilityController extends Controller
             $props['initialTwinSlug'] = Str::limit((string) $request->query('twin', ''), 120, '');
             $props['initialReference'] = Str::limit((string) $request->query('ref', ''), 120, '');
         } elseif ($service === 'virtual-try-on') {
+            $rawModelImage = trim((string) $request->query('model_image', ''));
+            $safeModelImage = str_starts_with($rawModelImage, '/storage/')
+                ? Str::limit($rawModelImage, 500, '')
+                : '';
+
             $props['tryOnLooks'] = CatalogCacheService::getAllTryOnLooks();
             $props['digitalTwins'] = CatalogCacheService::getAllDigitalTwins();
             $props['initialLook'] = Str::limit((string) $request->query('look', $request->query('ref', '')), 120, '');
+            $props['initialModelImage'] = $safeModelImage;
             $props['initialJobs'] = AiJob::where('user_id', $user->id)
                 ->where('service_type', AiJob::SERVICE_TRY_ON)
                 ->latest('id')

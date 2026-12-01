@@ -16,7 +16,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
 
 class ClientPortalController extends Controller
 {
@@ -186,6 +188,61 @@ class ClientPortalController extends Controller
     }
 
     /**
+     * Bulk-download all completed studio deliverable files for a client order as a ZIP archive.
+     */
+    public function downloadOrderDeliverablesZip(Request $request, Order $order): BinaryFileResponse
+    {
+        $user = $request->user();
+        $ownsOrder = $order->user_id === $user->id
+            || strtolower((string) $order->client_email) === strtolower($user->email);
+
+        if (! $ownsOrder) {
+            abort(403, 'You do not have permission to download deliverables for this order.');
+        }
+
+        $completedFiles = array_values(array_filter((array) ($order->completed_files ?? [])));
+        if (empty($completedFiles)) {
+            abort(404, 'No completed deliverables are available for this order yet.');
+        }
+
+        $zipFileName = 'order-'.$order->order_number.'-deliverables.zip';
+        $tempDir = storage_path('app/temp');
+        if (! file_exists($tempDir)) {
+            mkdir($tempDir, 0755, true);
+        }
+        $zipPath = $tempDir.DIRECTORY_SEPARATOR.$zipFileName;
+
+        $zip = new ZipArchive;
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            abort(500, 'Unable to create deliverables ZIP archive.');
+        }
+
+        $publicDisk = Storage::disk('public');
+        $addedCount = 0;
+
+        foreach ($completedFiles as $index => $fileUrl) {
+            $urlPath = parse_url((string) $fileUrl, PHP_URL_PATH) ?: (string) $fileUrl;
+            $relativeStorage = ltrim(preg_replace('#^/?storage/#', '', $urlPath), '/');
+
+            if ($relativeStorage !== '' && $publicDisk->exists($relativeStorage)) {
+                $ext = pathinfo($relativeStorage, PATHINFO_EXTENSION) ?: 'jpg';
+                $entryName = sprintf('%s-deliverable-%02d.%s', $order->order_number, $index + 1, $ext);
+                $zip->addFromString($entryName, (string) $publicDisk->get($relativeStorage));
+                $addedCount++;
+            }
+        }
+
+        $zip->close();
+
+        if ($addedCount === 0) {
+            @unlink($zipPath);
+            abort(404, 'Deliverable files could not be found in storage.');
+        }
+
+        return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
+    }
+
+    /**
      * Link unassociated email-matched orders and fetch formatted client order records.
      *
      * @return Collection<int, array<string, mixed>>
@@ -234,6 +291,9 @@ class ClientPortalController extends Controller
                     'turnaround' => $order->turnaround,
                     'images' => (array) ($order->images ?? []),
                     'completed_files' => (array) ($order->completed_files ?? []),
+                    'deliverables_zip_url' => count((array) ($order->completed_files ?? [])) > 0
+                        ? route('client.portal.orders.download-deliverables', $order)
+                        : null,
                     'digital_twin_download_url' => $downloadUrl,
                     'digital_twin_download_name' => $downloadName,
                     'digital_twin_download_size' => $downloadSize,

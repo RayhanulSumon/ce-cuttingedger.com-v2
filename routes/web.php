@@ -138,6 +138,8 @@ Route::middleware(['auth', 'role:super_admin,admin'])->prefix('admin')->name('ad
     Route::resource('subscribers', AdminSubscriberController::class)->only(['index', 'destroy']);
     Route::redirect('free-trials', '/admin/orders?type=free_trial')->name('free-trials.index');
     Route::get('orders/{order}/download-zip', [AdminOrderController::class, 'downloadZip'])->name('orders.download-zip');
+    Route::post('orders/{order}/deliverables', [AdminOrderController::class, 'uploadDeliverables'])->name('orders.deliverables.upload');
+    Route::delete('orders/{order}/deliverables', [AdminOrderController::class, 'deleteDeliverable'])->name('orders.deliverables.delete');
     Route::resource('orders', AdminOrderController::class)->only(['index', 'update', 'destroy']);
     Route::get('credit-purchases', [AdminCreditPurchaseController::class, 'index'])->name('credit-purchases.index');
     Route::get('ai-usage', [AdminAiUsageController::class, 'index'])->name('ai-usage.index');
@@ -255,6 +257,7 @@ Route::middleware(['auth', 'verified', EnsureClientAccount::class])->group(funct
         ->whereIn('service', ['background-removal', 'digital-twins', 'virtual-try-on'])
         ->name('client.portal.capabilities.show');
     Route::get('/portal/orders', [ClientPortalController::class, 'orders'])->name('client.portal.orders');
+    Route::get('/portal/orders/{order}/download-deliverables', [ClientPortalController::class, 'downloadOrderDeliverablesZip'])->name('client.portal.orders.download-deliverables');
     Route::get('/portal/orders/{order}/download-twin-package', [ClientPortalController::class, 'downloadDigitalTwinPackage'])->name('client.portal.orders.download-twin');
     Route::get('/portal/credits', [ClientPortalController::class, 'credits'])->name('client.portal.credits');
     Route::get('/portal/settings', [ClientPortalController::class, 'settings'])->name('client.portal.settings');

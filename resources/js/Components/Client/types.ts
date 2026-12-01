@@ -13,6 +13,7 @@ export interface ClientOrderItem {
     turnaround: string;
     images: string[];
     completed_files: string[];
+    deliverables_zip_url?: string | null;
     digital_twin_download_url?: string | null;
     digital_twin_download_name?: string | null;
     digital_twin_download_size?: number | null;
@@ -53,7 +54,7 @@ export interface CreditHistoryEntry {
 }
 
 export function formatOrderAmount(order: ClientOrderItem): string {
-    if (order.order_type === 'credit_usage' && order.specifications?.credits_spent) {
+    if (order.specifications?.credits_spent) {
         return `${Number(order.specifications.credits_spent).toLocaleString()} Credits`;
     }
     if (order.total_price > 0) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OrderCompletedMail;
 use App\Models\DigitalTwin;
 use App\Models\Order;
 use App\Models\Role;
@@ -52,6 +53,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
                 'company' => 'Vance Atelier',
                 'phone' => '+1 555 234 5678',
                 'password' => 'secret123',
+                'credits_balance' => 100,
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
@@ -697,5 +699,106 @@ class DigitalTwinsAndTryOnTest extends TestCase
             'laura-raw-pack.zip',
             (string) $downloadResponse->headers->get('content-disposition'),
         );
+    }
+
+    public function test_digital_twin_credit_deduction_admin_deliverables_email_zip_and_try_on_reuse(): void
+    {
+        Mail::fake();
+        Storage::fake('public');
+
+        // 1. Custom Digital Twin order is allowed even if wallet goes negative (5 - 10 = -5)
+        $this->client->update(['credits_balance' => 5]);
+
+        $this->actingAs($this->client)
+            ->post('/digital-twins/order', [
+                'mode' => 'custom',
+                'name' => 'Clara Vance',
+                'email' => 'clara@atelier.com',
+                'selected_poses' => ['Front', 'Side'],
+                'custom_model_file' => UploadedFile::fake()->image('face.jpg', 800, 1000),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(-5, (int) $this->client->fresh()->credits_balance);
+
+        // 2. Sufficient credits deducts 5 credits per selected pose (2 poses = 10 credits)
+        $this->client->update(['credits_balance' => 25]);
+
+        $this->actingAs($this->client)
+            ->post('/digital-twins/order', [
+                'mode' => 'custom',
+                'name' => 'Clara Vance',
+                'email' => 'clara@atelier.com',
+                'selected_poses' => ['Front', 'Side'],
+                'attributes' => [
+                    'Background' => 'Studio Grey (#F5F5F7)',
+                ],
+                'custom_model_file' => UploadedFile::fake()->image('face.jpg', 800, 1000),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(15, (int) $this->client->fresh()->credits_balance);
+
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame(10, $order->specifications['credits_spent']);
+        $this->assertSame('Studio Grey (#F5F5F7)', $order->specifications['attributes']['Background']);
+
+        // 3. Admin uploads deliverables & marks completed -> sends OrderCompletedMail
+        $this->actingAs($this->admin)
+            ->post("/admin/orders/{$order->id}/deliverables", [
+                'deliverables' => [
+                    UploadedFile::fake()->image('output-front.jpg', 1000, 1250),
+                    UploadedFile::fake()->image('output-side.jpg', 1000, 1250),
+                ],
+                'mark_completed' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $order->refresh();
+        $this->assertSame('completed', $order->status);
+        $this->assertCount(2, $order->completed_files);
+
+        Mail::assertQueued(OrderCompletedMail::class, function (OrderCompletedMail $mail) use ($order): bool {
+            return $mail->order->id === $order->id && $mail->hasTo('clara@atelier.com');
+        });
+
+        // 4. Client can bulk-download deliverables ZIP and reuse output image in Virtual Try-On
+        $zipResponse = $this->actingAs($this->client)
+            ->get("/portal/orders/{$order->id}/download-deliverables")
+            ->assertOk();
+
+        $this->assertStringContainsString(
+            "order-{$order->order_number}-deliverables.zip",
+            (string) $zipResponse->headers->get('content-disposition'),
+        );
+
+        $deliverableUrl = $order->completed_files[0];
+
+        $this->actingAs($this->client)
+            ->get('/portal/capabilities/virtual-try-on?model_image='.urlencode($deliverableUrl))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Client/CapabilityShow')
+                ->where('initialModelImage', $deliverableUrl)
+            );
+
+        $this->actingAs($this->client)
+            ->post('/virtual-try-on/order', [
+                'model_source' => 'custom_model',
+                'model_image_url' => $deliverableUrl,
+                'garment_top' => UploadedFile::fake()->image('silk-blouse.jpg', 900, 1100),
+                'name' => 'Clara Vance',
+                'email' => 'clara@atelier.com',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $tryOnOrder = Order::latest('id')->firstOrFail();
+        $this->assertSame('virtual_try_on_order', $tryOnOrder->order_type);
+        $this->assertSame($deliverableUrl, $tryOnOrder->specifications['labeled_files']['client_model']);
     }
 }

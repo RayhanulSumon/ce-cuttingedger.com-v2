@@ -1,5 +1,6 @@
-import React from 'react';
-import { Archive, Download, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link } from '@inertiajs/react';
+import { Archive, Download, Eye, Shirt, X } from 'lucide-react';
 import { ClientOrderItem, OrderStatusBadge } from './types';
 
 function formatPackageSize(bytes?: number | null): string {
@@ -19,6 +20,8 @@ interface ClientOrderDetailModalProps {
 
 /** Detail modal displaying order specifications, uploaded files, and studio deliverables. */
 export function ClientOrderDetailModal({ order, onClose }: ClientOrderDetailModalProps) {
+    const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
     if (!order) {
         return null;
     }
@@ -249,28 +252,136 @@ export function ClientOrderDetailModal({ order, onClose }: ClientOrderDetailModa
                     )}
 
                     {order.completed_files && order.completed_files.length > 0 && (
-                        <div className="rounded-2xl border border-success/25 bg-success-soft p-4">
-                            <span className="mb-2 block text-2xs font-bold uppercase tracking-wider text-success">
-                                Completed Studio Deliverables
-                            </span>
-                            <div className="flex flex-wrap gap-2">
-                                {order.completed_files.map((fileUrl, idx) => (
+                        <div className="rounded-2xl border border-success/25 bg-success-soft p-4 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span className="block text-2xs font-bold uppercase tracking-wider text-success">
+                                        Completed Studio Deliverables ({order.completed_files.length})
+                                    </span>
+                                    <p className="text-2xs text-subtle">
+                                        Preview, download individually, bulk-download as ZIP, or send any look to Virtual Try-On.
+                                    </p>
+                                </div>
+                                {order.deliverables_zip_url && (
                                     <a
-                                        key={idx}
-                                        href={fileUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
+                                        href={order.deliverables_zip_url}
                                         className="inline-flex items-center gap-1.5 rounded-xl bg-success px-3.5 py-2 text-xs font-bold text-white hover:bg-success/90"
                                     >
-                                        <Download size={13} />
-                                        Download Deliverable #{idx + 1}
+                                        <Archive size={13} />
+                                        Download All (ZIP)
                                     </a>
-                                ))}
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                                {order.completed_files.map((fileUrl, idx) => {
+                                    const isImage = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(fileUrl);
+                                    return (
+                                        <div
+                                            key={`${fileUrl}-${idx}`}
+                                            className="overflow-hidden rounded-xl border border-line bg-surface flex flex-col justify-between"
+                                        >
+                                            {isImage ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setLightboxUrl(fileUrl)}
+                                                    className="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-surface-2"
+                                                >
+                                                    <img
+                                                        src={fileUrl}
+                                                        alt={`Deliverable ${idx + 1}`}
+                                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                    />
+                                                    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-ink/75 px-2 py-0.5 text-2xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                                                        <Eye size={11} />
+                                                        Preview
+                                                    </span>
+                                                </button>
+                                            ) : (
+                                                <div className="flex aspect-[4/5] items-center justify-center bg-surface-2 text-xs font-semibold text-subtle">
+                                                    File #{idx + 1}
+                                                </div>
+                                            )}
+
+                                            <div className="space-y-1.5 p-2.5 border-t border-line">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-2xs font-bold text-ink">
+                                                        Deliverable #{idx + 1}
+                                                    </span>
+                                                    <a
+                                                        href={fileUrl}
+                                                        download
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2 py-1 text-2xs font-bold text-ink hover:bg-surface-3"
+                                                    >
+                                                        <Download size={11} />
+                                                        Save
+                                                    </a>
+                                                </div>
+                                                {isImage && (
+                                                    <Link
+                                                        href={`/portal/capabilities/virtual-try-on?model_image=${encodeURIComponent(fileUrl)}`}
+                                                        className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-2xs font-bold text-primary-ink transition-colors hover:bg-primary hover:text-primary-foreground"
+                                                    >
+                                                        <Shirt size={12} />
+                                                        Use in Virtual Try-On
+                                                    </Link>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
                 </div>
             </div>
+
+            {lightboxUrl && (
+                <div
+                    className="fixed inset-0 z-[600] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+                    onClick={() => setLightboxUrl(null)}
+                >
+                    <div
+                        className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            type="button"
+                            onClick={() => setLightboxUrl(null)}
+                            aria-label="Close image preview"
+                            className="absolute right-4 top-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-ink/80 text-white hover:bg-ink"
+                        >
+                            <X size={16} />
+                        </button>
+                        <img
+                            src={lightboxUrl}
+                            alt="Deliverable preview"
+                            className="max-h-[78vh] w-auto rounded-xl object-contain"
+                        />
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+                            <a
+                                href={lightboxUrl}
+                                download
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3 py-1.5 text-xs font-bold text-ink hover:bg-surface-3"
+                            >
+                                <Download size={13} />
+                                Download Image
+                            </a>
+                            <Link
+                                href={`/portal/capabilities/virtual-try-on?model_image=${encodeURIComponent(lightboxUrl)}`}
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
+                            >
+                                <Shirt size={13} />
+                                Use in Virtual Try-On
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

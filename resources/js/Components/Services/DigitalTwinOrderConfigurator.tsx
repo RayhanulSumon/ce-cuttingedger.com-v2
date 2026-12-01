@@ -1713,7 +1713,9 @@ export function DigitalTwinOrderConfigurator({
                                     {getPoseCreditCost(selectedPoses) > (clientUser.credits_balance ?? 0) && (
                                         <div className="flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px]">
                                             <span className="font-semibold text-amber-900">
-                                                Need {getPoseCreditCost(selectedPoses) - (clientUser.credits_balance ?? 0)} more credits
+                                                Balance after order:{' '}
+                                                {((clientUser.credits_balance ?? 0) - getPoseCreditCost(selectedPoses)).toLocaleString()}{' '}
+                                                Credits
                                             </span>
                                             {onBuyCredits && (
                                                 <button
@@ -1889,6 +1891,12 @@ export function DigitalTwinOrderConfigurator({
                         />
                     )}
 
+                    {(errors?.credits || errors?.selected_poses) && (
+                        <div className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-2xs font-medium text-danger">
+                            {errors.credits || errors.selected_poses}
+                        </div>
+                    )}
+
                     <button
                         type="submit"
                         disabled={isSubmitting}
@@ -1905,7 +1913,9 @@ export function DigitalTwinOrderConfigurator({
                                     {!clientUser
                                         ? 'Sign in & Submit Order'
                                         : mode === 'custom'
-                                          ? 'Submit Order'
+                                          ? getPoseCreditCost(selectedPoses) > 0
+                                              ? `Confirm Order (${getPoseCreditCost(selectedPoses)} Credits)`
+                                              : 'Confirm Order'
                                           : mode === 'preset'
                                             ? `Order Pose Preset (${activeTwin?.presetPrice ?? '$149'})`
                                             : `Order Lifetime Copyright (${activeTwin?.lifetimePrice ?? '$490'})`}

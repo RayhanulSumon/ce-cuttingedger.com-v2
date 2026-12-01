@@ -173,8 +173,18 @@ class OrderController extends Controller
             default => 0.00,
         };
 
-        $selectedPoses = $validated['selected_poses'] ?? [];
+        $selectedPoses = array_values(array_filter(
+            (array) ($validated['selected_poses'] ?? []),
+            fn ($pose): bool => is_string($pose) && trim($pose) !== ''
+        ));
+        if ($mode === 'custom' && count($selectedPoses) === 0) {
+            return back()->withErrors([
+                'selected_poses' => 'Please select at least one pose angle before confirming your Digital Twin order.',
+            ])->withInput();
+        }
+
         $creditsPerPose = 5;
+        $creditsRequired = $mode === 'custom' ? count($selectedPoses) * $creditsPerPose : 0;
 
         $specifications = [
             'mode' => $mode,
@@ -183,46 +193,78 @@ class OrderController extends Controller
             'look_number' => $twin?->look_number,
             'selected_poses' => $selectedPoses,
             'credits_per_pose' => $creditsPerPose,
-            'estimated_credits' => count($selectedPoses) * $creditsPerPose,
+            'estimated_credits' => $creditsRequired,
             'pose_reference_images' => $poseReferenceImages,
             'attributes' => $validated['attributes'] ?? [],
         ];
 
-        $order = Order::create([
-            'order_type' => $orderType,
-            'user_id' => $request->user()?->id,
-            'digital_twin_id' => $twin?->id,
-            'client_name' => $validated['name'],
-            'client_email' => strtolower(trim($validated['email'])),
-            'client_phone' => $validated['phone'] ?? $request->user()?->phone,
-            'company' => $validated['company'] ?? $request->user()?->company,
-            'ip_address' => $request->ip(),
-            'service_name' => $serviceName,
-            'service_slug' => Str::slug($orderType),
-            'complexity' => $mode,
-            'quantity' => 1,
-            'uploaded_count' => count($uploadedUrls),
-            'unit_price' => $rawPrice,
-            'total_price' => $rawPrice,
-            'currency' => 'USD',
-            'turnaround' => $mode === 'custom' ? '24h Studio Review' : 'Instant / 24h Delivery',
-            'images' => $uploadedUrls,
-            'specifications' => $specifications,
-            'cloud_link' => $validated['cloud_link'] ?? null,
-            'instructions' => $validated['instructions'] ?? null,
-            'status' => 'pending',
-            'payment_status' => 'unpaid',
-            'source' => 'digital_twin_order',
-            'landing_page_url' => $validated['landing_page_url'] ?? null,
-            'submission_page_url' => $validated['submission_page_url'] ?? $request->header('referer'),
-            'utm_source' => $validated['utm_source'] ?? null,
-            'utm_medium' => $validated['utm_medium'] ?? null,
-            'utm_campaign' => $validated['utm_campaign'] ?? null,
-        ]);
+        $order = DB::transaction(function () use (
+            $request,
+            $validated,
+            $mode,
+            $twin,
+            $orderType,
+            $serviceName,
+            $rawPrice,
+            $uploadedUrls,
+            $specifications,
+            $creditsRequired
+        ): Order {
+            $user = $request->user();
+            $paymentStatus = 'unpaid';
+
+            if ($creditsRequired > 0) {
+                $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+                $lockedUser->credits_balance -= $creditsRequired;
+                $lockedUser->save();
+
+                $specifications['paid_with_credits'] = true;
+                $specifications['credits_spent'] = $creditsRequired;
+                $specifications['remaining_credits'] = (int) $lockedUser->credits_balance;
+                $paymentStatus = 'paid';
+            }
+
+            return Order::create([
+                'order_type' => $orderType,
+                'user_id' => $user?->id,
+                'digital_twin_id' => $twin?->id,
+                'client_name' => $validated['name'],
+                'client_email' => strtolower(trim($validated['email'])),
+                'client_phone' => $validated['phone'] ?? $user?->phone,
+                'company' => $validated['company'] ?? $user?->company,
+                'ip_address' => $request->ip(),
+                'service_name' => $serviceName,
+                'service_slug' => Str::slug($orderType),
+                'complexity' => $mode,
+                'quantity' => $mode === 'custom' ? max(1, count($specifications['selected_poses'] ?? [])) : 1,
+                'uploaded_count' => count($uploadedUrls),
+                'unit_price' => $rawPrice,
+                'total_price' => $rawPrice,
+                'currency' => 'USD',
+                'turnaround' => $mode === 'custom' ? '24h Studio Review' : 'Instant / 24h Delivery',
+                'images' => $uploadedUrls,
+                'specifications' => $specifications,
+                'cloud_link' => $validated['cloud_link'] ?? null,
+                'instructions' => $validated['instructions'] ?? null,
+                'status' => 'pending',
+                'payment_status' => $paymentStatus,
+                'source' => 'digital_twin_order',
+                'landing_page_url' => $validated['landing_page_url'] ?? null,
+                'submission_page_url' => $validated['submission_page_url'] ?? $request->header('referer'),
+                'utm_source' => $validated['utm_source'] ?? null,
+                'utm_medium' => $validated['utm_medium'] ?? null,
+                'utm_campaign' => $validated['utm_campaign'] ?? null,
+            ]);
+        });
 
         $this->notifyOrderCreated($order);
 
-        return back()->with('success', "Digital Twin order #{$order->order_number} received! Our studio team will review your specification and follow up with next steps within one business day.");
+        $successMessage = $creditsRequired > 0
+            ? "Digital Twin order #{$order->order_number} confirmed ({$creditsRequired} credits deducted)! You will receive an email when your deliverables are ready."
+            : "Digital Twin order #{$order->order_number} received! Our studio team will review your specification and follow up with next steps within one business day.";
+
+        return back()->with('success', $successMessage);
     }
 
     /**
@@ -238,7 +280,8 @@ class OrderController extends Controller
             'model_source' => ['required', 'in:our_model,custom_model'],
             'try_on_look_id' => ['nullable', 'integer', 'exists:try_on_looks,id'],
             'selected_look_name' => ['nullable', 'string', 'max:255'],
-            'model_file' => ['nullable', 'required_if:model_source,custom_model', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'model_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'model_image_url' => ['nullable', 'string', 'max:1000'],
             'garment_top' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'garment_bottom' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'garment_shoes' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
@@ -255,6 +298,15 @@ class OrderController extends Controller
             'utm_medium' => ['nullable', 'string', 'max:255'],
             'utm_campaign' => ['nullable', 'string', 'max:255'],
         ]);
+
+        $reusedModelImage = trim((string) ($validated['model_image_url'] ?? ''));
+        $hasValidReusedModel = $reusedModelImage !== '' && str_starts_with($reusedModelImage, '/storage/');
+
+        if ($validated['model_source'] === 'custom_model' && ! $request->hasFile('model_file') && ! $hasValidReusedModel) {
+            return back()->withErrors([
+                'model_file' => 'Please upload your model photo or select a Digital Twin deliverable.',
+            ])->withInput();
+        }
 
         if (
             ! $request->hasFile('garment_top') &&
@@ -273,6 +325,11 @@ class OrderController extends Controller
 
         $labeledFiles = [];
         $allImages = [];
+
+        if ($validated['model_source'] === 'custom_model' && ! $request->hasFile('model_file') && $hasValidReusedModel) {
+            $labeledFiles['client_model'] = $reusedModelImage;
+            $allImages[] = $reusedModelImage;
+        }
 
         $slots = [
             'client_model' => 'model_file',

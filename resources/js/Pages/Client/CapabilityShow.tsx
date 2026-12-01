@@ -39,6 +39,7 @@ interface ClientCapabilityShowProps {
     initialTwinSlug?: string;
     initialReference?: string;
     initialLook?: string;
+    initialModelImage?: string;
 }
 
 export default function ClientCapabilityShow({
@@ -52,6 +53,7 @@ export default function ClientCapabilityShow({
     initialTwinSlug = '',
     initialReference = '',
     initialLook = '',
+    initialModelImage = '',
 }: ClientCapabilityShowProps) {
     const { auth } = usePage<PageProps>().props;
     const [creditBalance, setCreditBalance] = useState<number>(auth?.user?.credits_balance ?? 0);
@@ -188,6 +190,7 @@ export default function ClientCapabilityShow({
                         <TryOnOrderConfigurator
                             tryOnLooks={tryOnLooks}
                             initialLook={initialLook}
+                            initialModelImage={initialModelImage}
                             embedded
                         />
                     ) : (

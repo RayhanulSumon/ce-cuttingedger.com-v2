@@ -41,6 +41,7 @@ const VOLUME_OPTIONS = [
 export interface TryOnOrderConfiguratorProps {
     tryOnLooks?: Look[];
     initialLook?: string;
+    initialModelImage?: string;
     /** True when rendered inside the Client Portal layout instead of the public frontend page. */
     embedded?: boolean;
 }
@@ -148,6 +149,7 @@ function GarmentUploadSlot({
 export function TryOnOrderConfigurator({
     tryOnLooks,
     initialLook = '',
+    initialModelImage = '',
     embedded = false,
 }: TryOnOrderConfiguratorProps) {
     const { auth, flash, errors } = usePage<{
@@ -204,8 +206,9 @@ export function TryOnOrderConfigurator({
     );
 
     const [modelSource, setModelSource] = useState<'our_model' | 'custom_model'>(
-        initialDraft?.modelSource ?? 'our_model'
+        initialModelImage ? 'custom_model' : (initialDraft?.modelSource ?? 'our_model')
     );
+    const [modelImageUrl, setModelImageUrl] = useState<string>(initialModelImage || '');
     const [selectedLookId, setSelectedLookId] = useState<number | null>(
         initialDraft?.selectedLookId !== undefined ? initialDraft.selectedLookId : (matchedInitialLook?.id ?? null)
     );
@@ -378,6 +381,7 @@ export function TryOnOrderConfigurator({
                 selected_look_name:
                     modelSource === 'our_model' ? (activeLook?.modelName ?? '') : 'Client Uploaded Model',
                 model_file: modelSource === 'custom_model' ? modelFile : null,
+                model_image_url: modelSource === 'custom_model' && !modelFile ? modelImageUrl : null,
                 garment_top: garmentTop,
                 garment_bottom: garmentBottom,
                 garment_shoes: garmentShoes,
@@ -396,6 +400,7 @@ export function TryOnOrderConfigurator({
                 onSuccess: () => {
                     setModelFile(null);
                     setModelPreview(null);
+                    setModelImageUrl('');
                     setGarmentTop(null);
                     setTopPreview(null);
                     setGarmentBottom(null);
@@ -575,6 +580,41 @@ export function TryOnOrderConfigurator({
                                             }}
                                             className="cursor-pointer rounded-full p-1.5 text-danger hover:bg-danger-soft"
                                             aria-label="Remove model photo"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : modelImageUrl ? (
+                                <div className="flex items-center justify-between gap-4 rounded-2xl border border-primary/30 bg-primary/[0.04] p-3">
+                                    <div className="flex min-w-0 items-center gap-3.5">
+                                        <img
+                                            src={modelImageUrl}
+                                            alt="Selected Digital Twin asset"
+                                            className="h-16 w-14 shrink-0 rounded-xl border border-ink/10 object-cover"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-bold text-ink">
+                                                Digital Twin Studio Asset
+                                            </p>
+                                            <p className="mt-0.5 text-2xs text-subtle">
+                                                Imported directly from your completed Asset Gallery
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => customModelInputRef.current?.click()}
+                                            className="cursor-pointer rounded-full border border-ink/15 bg-surface px-3 py-1.5 text-2xs font-bold text-ink hover:border-primary hover:text-primary"
+                                        >
+                                            Replace
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setModelImageUrl('')}
+                                            className="cursor-pointer rounded-full p-1.5 text-danger hover:bg-danger-soft"
+                                            aria-label="Remove studio asset"
                                         >
                                             <Trash2 size={14} />
                                         </button>
@@ -787,7 +827,7 @@ export function TryOnOrderConfigurator({
                         disabledReason={
                             !garmentTop && !garmentBottom && !garmentShoes
                                 ? 'Upload at least 1 garment photo to preview.'
-                                : modelSource === 'custom_model' && !modelFile
+                                : modelSource === 'custom_model' && !modelFile && !modelImageUrl
                                   ? 'Upload your model photo in Step 01.'
                                   : null
                         }

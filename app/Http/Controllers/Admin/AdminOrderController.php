@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\OrderCompletedMail;
 use App\Models\DigitalTwin;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -131,6 +133,7 @@ class AdminOrderController extends Controller
             'total_price' => 'nullable|numeric|min:0',
         ]);
 
+        $previousStatus = $order->status;
         $order->update($validated);
 
         if (
@@ -143,7 +146,94 @@ class AdminOrderController extends Controller
             ]);
         }
 
+        if ($order->status === 'completed' && $previousStatus !== 'completed') {
+            $this->sendOrderCompletedEmail($order);
+        }
+
         return redirect()->back()->with('success', "Order #{$order->order_number} updated successfully.");
+    }
+
+    /**
+     * Upload completed deliverable files for an order and optionally mark it completed.
+     */
+    public function uploadDeliverables(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'deliverables' => ['required', 'array', 'min:1'],
+            'deliverables.*' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd,zip,pdf'],
+            'mark_completed' => ['nullable', 'boolean'],
+        ]);
+
+        $existing = (array) ($order->completed_files ?? []);
+        $uploaded = [];
+
+        foreach ($request->file('deliverables', []) as $file) {
+            if ($file && $file->isValid()) {
+                $path = $file->store("orders/deliverables/{$order->order_number}", 'public');
+                $uploaded[] = '/storage/'.$path;
+            }
+        }
+
+        $previousStatus = $order->status;
+        $markCompleted = (bool) ($validated['mark_completed'] ?? false);
+
+        $order->completed_files = array_values(array_merge($existing, $uploaded));
+        if ($markCompleted) {
+            $order->status = 'completed';
+            if ($order->payment_status === 'unpaid') {
+                $order->payment_status = 'paid';
+            }
+        }
+        $order->save();
+
+        if ($order->status === 'completed' && $previousStatus !== 'completed') {
+            $this->sendOrderCompletedEmail($order);
+        }
+
+        $count = count($uploaded);
+        $message = $markCompleted
+            ? "{$count} deliverable(s) uploaded and Order #{$order->order_number} marked completed."
+            : "{$count} deliverable(s) uploaded to Order #{$order->order_number}.";
+
+        return redirect()->back()->with('success', $message);
+    }
+
+    /**
+     * Remove a single deliverable file from an order.
+     */
+    public function deleteDeliverable(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file_url' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $targetUrl = $validated['file_url'];
+        $existing = (array) ($order->completed_files ?? []);
+        $remaining = array_values(array_filter($existing, fn (string $url): bool => $url !== $targetUrl));
+
+        $order->completed_files = $remaining;
+        $order->save();
+
+        $urlPath = parse_url($targetUrl, PHP_URL_PATH) ?: $targetUrl;
+        $relativeStorage = ltrim(preg_replace('#^/?storage/#', '', $urlPath), '/');
+        if ($relativeStorage !== '' && Storage::disk('public')->exists($relativeStorage)) {
+            Storage::disk('public')->delete($relativeStorage);
+        }
+
+        return redirect()->back()->with('success', 'Deliverable file removed.');
+    }
+
+    /**
+     * Send the order completed notification email to the client.
+     */
+    private function sendOrderCompletedEmail(Order $order): void
+    {
+        if (empty($order->client_email)) {
+            return;
+        }
+
+        $portalUrl = route('client.portal.orders');
+        Mail::to($order->client_email)->send(new OrderCompletedMail($order, $portalUrl));
     }
 
     /**
