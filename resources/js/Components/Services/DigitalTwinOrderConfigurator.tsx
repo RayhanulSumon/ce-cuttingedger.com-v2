@@ -15,7 +15,6 @@ import {
     UserCheck,
     UserPlus,
 } from 'lucide-react';
-import { AiPreviewPanel } from '@/Components/Common/AiPreviewPanel';
 import { isClientUser, isVerifiedClient, OrderAuthNotice } from '@/Components/Common/OrderAuthNotice';
 import { OrderSuccessCard } from '@/Components/Common/OrderSuccessCard';
 import {
@@ -321,13 +320,10 @@ export function DigitalTwinOrderConfigurator({
         () => initialDraft?.studioBackground ?? DEFAULT_STUDIO_BACKGROUND
     );
     const [selectedPoses, setSelectedPoses] = useState<string[]>(() => {
-        if (initialDraft?.selectedPoses && initialDraft.selectedPoses.length > 0) {
-            const filtered = initialDraft.selectedPoses.filter((p: string) =>
-                (DEFAULT_POSES as readonly string[]).includes(p)
-            );
-            return filtered.length > 0 ? filtered : [...DEFAULT_POSES];
+        if (Array.isArray(initialDraft?.selectedPoses)) {
+            return initialDraft.selectedPoses;
         }
-        return [...DEFAULT_POSES];
+        return [];
     });
     const [poseFiles, setPoseFiles] = useState<Record<string, File>>({});
     const [referenceError, setReferenceError] = useState<string | null>(null);
@@ -513,11 +509,9 @@ export function DigitalTwinOrderConfigurator({
     };
 
     const togglePose = (pose: string) => {
+        setReferenceError(null);
         setSelectedPoses((prev) => {
             if (prev.includes(pose)) {
-                if (prev.length <= 1) {
-                    return prev;
-                }
                 setPoseFiles((currentFiles) => {
                     if (!(pose in currentFiles)) return currentFiles;
                     const next = { ...currentFiles };
@@ -531,7 +525,7 @@ export function DigitalTwinOrderConfigurator({
     };
 
     const handleSetSelectedPoses = (nextPoses: string[]) => {
-        setSelectedPoses(nextPoses.length > 0 ? nextPoses : ['Front']);
+        setSelectedPoses(nextPoses);
     };
 
     const handleSetPoseFile = (pose: string, file: File | null) => {
@@ -545,6 +539,9 @@ export function DigitalTwinOrderConfigurator({
             }
             return next;
         });
+        if (file) {
+            setSelectedPoses((prev) => (prev.includes(pose) ? prev : [...prev, pose]));
+        }
     };
 
     const handleReassignPoseFile = (fromPose: string, toPose: string) => {
@@ -567,23 +564,31 @@ export function DigitalTwinOrderConfigurator({
     const handleBulkAddFiles = (files: File[]) => {
         if (files.length === 0) return;
         setReferenceError(null);
+        const slots = Array.from(new Set([...DEFAULT_POSES, ...selectedPoses]));
+        const addedPoses: string[] = [];
+
         setPoseFiles((prev) => {
             const next = { ...prev };
             let fileIdx = 0;
-            // First fill empty selected poses
-            for (const pose of selectedPoses) {
+            for (const pose of slots) {
                 if (fileIdx >= files.length) break;
                 if (!next[pose]) {
                     next[pose] = files[fileIdx++];
+                    addedPoses.push(pose);
                 }
             }
-            // If more files remain, overwrite from first selected pose onward
             let slotIdx = 0;
-            while (fileIdx < files.length && slotIdx < selectedPoses.length) {
-                next[selectedPoses[slotIdx++]] = files[fileIdx++];
+            while (fileIdx < files.length && slotIdx < slots.length) {
+                const targetPose = slots[slotIdx++];
+                next[targetPose] = files[fileIdx++];
+                addedPoses.push(targetPose);
             }
             return next;
         });
+
+        if (addedPoses.length > 0) {
+            setSelectedPoses((prev) => Array.from(new Set([...prev, ...addedPoses])));
+        }
     };
 
     const setUnitChoice = (slug: string, unit: string) => {
@@ -774,7 +779,7 @@ export function DigitalTwinOrderConfigurator({
                 preserveScroll: embedded,
                 onSuccess: () => {
                     setAttrValues({});
-                    setSelectedPoses([...DEFAULT_POSES]);
+                    setSelectedPoses([]);
                     setPoseFiles({});
                     setCloudLink('');
                     setInstructions('');
@@ -1679,7 +1684,7 @@ export function DigitalTwinOrderConfigurator({
                         </div>
                     )}
 
-                    {mode !== 'custom' ? (
+                    {mode !== 'custom' && (
                         <div className="flex items-baseline justify-between rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5">
                             <span className="text-xs font-semibold text-subtle">License Total</span>
                             <span className="font-display text-lg font-bold tracking-[-0.02em] text-ink tabular-nums">
@@ -1688,49 +1693,6 @@ export function DigitalTwinOrderConfigurator({
                                     : (activeTwin?.lifetimePrice ?? '$490')}
                             </span>
                         </div>
-                    ) : (
-                        <AiPreviewPanel
-                            feature="digital_twin"
-                            disabledReason={
-                                !customModelFile && !activeTwin && uploadedPoseEntries.length === 0
-                                    ? 'Upload your model photo in Step 01 to preview.'
-                                    : null
-                            }
-                            buildFormData={() => {
-                                const fd = new FormData();
-                                if (showStudioModels && activeTwin?.id) {
-                                    fd.set('digital_twin_id', String(activeTwin.id));
-                                }
-                                const previewModelFile =
-                                    (!showStudioModels && customModelFile) || uploadedPoseEntries[0]?.[1];
-                                if (previewModelFile) {
-                                    fd.set('model_file', previewModelFile);
-                                }
-                                if (instructions) {
-                                    fd.set('instructions', instructions);
-                                }
-                                if (showTraitsStep) {
-                                    twinAttributes.forEach((attr) => {
-                                        const raw = attrValues[attr.slug];
-                                        if (!raw) return;
-                                        if (attr.inputType === 'unit_input' && raw.value) {
-                                            fd.set(`attributes[${attr.name}]`, `${raw.value} ${raw.unit || ''}`.trim());
-                                        } else if (attr.inputType === 'select' && raw.selected) {
-                                            const val =
-                                                raw.selected === attr.customLabel && raw.customValue
-                                                    ? `${raw.selected}: ${raw.customValue}`
-                                                    : raw.selected;
-                                            fd.set(`attributes[${attr.name}]`, val);
-                                        } else if (attr.inputType === 'multi_input' && typeof raw === 'object') {
-                                            Object.entries(raw).forEach(([k, v]) => {
-                                                if (v) fd.set(`attributes[${attr.name}][${k}]`, String(v));
-                                            });
-                                        }
-                                    });
-                                }
-                                return fd;
-                            }}
-                        />
                     )}
 
                     {/* Contact Details */}

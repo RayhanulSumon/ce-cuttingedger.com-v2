@@ -28,6 +28,8 @@ export const ADDITIONAL_POSES = [
     '3/4 Angle',
     'Hands on Hips',
     'Full Profile',
+    'Waist-Up',
+    'Lower Body',
     'Editorial Lean',
     'Seated',
     'Over-the-Shoulder',
@@ -48,7 +50,7 @@ export const POSE_CATEGORIES: PoseCategory[] = [
     {
         name: 'E-Commerce Catalog',
         icon: 'catalog',
-        poses: ['3/4 Angle', 'Hands on Hips', 'Full Profile'],
+        poses: ['3/4 Angle', 'Hands on Hips', 'Full Profile', 'Waist-Up', 'Lower Body'],
     },
     {
         name: 'Editorial & Lookbook',
@@ -154,6 +156,26 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
         bestFor: 'Tailored trousers & footwear silhouette',
         imagePath: '/images/poses/side.jpg',
     },
+    'Waist-Up': {
+        shortName: 'Waist-Up',
+        title: 'Waist-Up Catalog Crop',
+        subtitle: 'Tops & Shirts',
+        angleBadge: 'Waist-Up Crop',
+        description: 'Framing from head to waist. Designed for shirts, knitwear, blazers, and jewelry where upper-body fit is the focus.',
+        lens: '85mm f/2.4 Studio',
+        bestFor: 'Tops, shirts, blazers & knitwear',
+        imagePath: '/images/poses/front.jpg',
+    },
+    'Lower Body': {
+        shortName: 'Lower Body',
+        title: 'Lower Body & Footwear',
+        subtitle: 'Trousers & Shoes',
+        angleBadge: 'Waist-to-Toe',
+        description: 'Framing from waist down to footwear. Showcases denim washes, trouser drape, skirt hems, and footwear styling.',
+        lens: '70mm f/2.8 Studio',
+        bestFor: 'Denim, trousers, skirts & footwear',
+        imagePath: '/images/poses/side.jpg',
+    },
     'Editorial Lean': {
         shortName: 'Editorial Lean',
         title: 'Relaxed Studio Lean',
@@ -238,13 +260,14 @@ interface DigitalTwinPoseReferenceSectionProps {
 
 interface PoseCardProps {
     pose: string;
+    isSelected: boolean;
+    isExtraPose: boolean;
     file?: File;
     errorMessage?: string | null;
-    canRemove: boolean;
     index: number;
     totalCount: number;
+    onToggle: () => void;
     onSelectFile: (file: File | null) => void;
-    onRemove: () => void;
 }
 
 function PoseDemoPopover({
@@ -294,13 +317,14 @@ function PoseDemoPopover({
 
 function PoseCard({
     pose,
+    isSelected,
+    isExtraPose,
     file,
     errorMessage,
-    canRemove,
     index,
     totalCount,
+    onToggle,
     onSelectFile,
-    onRemove,
 }: PoseCardProps) {
     const meta = POSE_METADATA[pose] ?? POSE_METADATA['Front'];
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -362,9 +386,9 @@ function PoseCard({
                     ? 'border-danger bg-danger/[0.04]'
                     : isDragging
                       ? 'border-primary bg-primary/10 ring-2 ring-primary/25'
-                      : file
-                        ? 'border-emerald-500/45 bg-emerald-500/[0.02]'
-                        : 'border-ink/12 bg-surface hover:border-ink/25'
+                      : isSelected
+                        ? 'border-primary/60 bg-primary/[0.03] ring-1 ring-primary/20 shadow-xs'
+                        : 'border-ink/12 bg-surface opacity-85 hover:border-ink/25 hover:opacity-100'
             }`}
         >
             <input
@@ -381,19 +405,30 @@ function PoseCard({
                 className="hidden"
             />
 
-            {/* Top Row: Clean Pose Name + Remove Button */}
+            {/* Top Row: Clickable Checkbox + Pose Name (toggles selection & credit billing) */}
             <div className="flex items-center justify-between gap-1 px-0.5">
-                <span className="text-xs font-bold text-ink whitespace-nowrap">
-                    {pose}
-                </span>
+                <button
+                    type="button"
+                    onClick={onToggle}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
+                    title={isSelected ? `Deselect ${pose}` : `Select ${pose} (+${CREDITS_PER_POSE} Cr)`}
+                >
+                    <span
+                        className={`grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border transition-colors ${
+                            isSelected
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-ink/25 bg-surface'
+                        }`}
+                    >
+                        {isSelected && <Check size={10} strokeWidth={3} />}
+                    </span>
+                    <span className="truncate text-xs font-bold text-ink">{pose}</span>
+                </button>
 
-                {canRemove && (
+                {isExtraPose && (
                     <button
                         type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onRemove();
-                        }}
+                        onClick={onToggle}
                         aria-label={`Remove ${pose}`}
                         title={`Remove ${pose}`}
                         className="grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-subtle transition-colors hover:bg-danger/10 hover:text-danger"
@@ -417,7 +452,7 @@ function PoseCard({
                 title={
                     file
                         ? `Reference: ${file.name} (Click to replace)`
-                        : `Upload reference photo for ${pose} (Optional)`
+                        : `Upload reference photo for ${pose} (auto-selects pose)`
                 }
                 className={`group/upload relative mt-1.5 aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-lg transition-colors ${
                     file
@@ -508,13 +543,17 @@ function PoseCard({
                     />
                 </div>
 
-                <span className="text-[10px] font-bold text-subtle tabular-nums">
+                <span
+                    className={`text-[10px] font-bold tabular-nums ${
+                        isSelected ? 'text-primary' : 'text-subtle'
+                    }`}
+                >
                     {CREDITS_PER_POSE} Cr
                 </span>
             </div>
 
             {errorMessage && (
-                <p className="mt-1 text-[10px] font-semibold text-danger leading-tight">
+                <p className="mt-1 text-[10px] font-semibold leading-tight text-danger">
                     {errorMessage}
                 </p>
             )}
@@ -524,8 +563,8 @@ function PoseCard({
 
 /**
  * Streamlined Deliverable Shots & Reference Upload Section.
- * Clean header, uncluttered 3:4 pose cards with optional reference photo upload,
- * upward hover demo previews, categorized "+ Add Angle" menu, and single-line credit summary.
+ * Only poses explicitly selected OR given a reference photo are marked selected and billed in credits.
+ * "+ Add Angle" dropdown automatically opens upward or downward based on available viewport space.
  */
 export function DigitalTwinPoseReferenceSection({
     stepLabel,
@@ -544,17 +583,42 @@ export function DigitalTwinPoseReferenceSection({
 }: DigitalTwinPoseReferenceSectionProps) {
     const [notesOpen, setNotesOpen] = useState(Boolean(cloudLink || instructions));
     const [addMenuOpen, setAddMenuOpen] = useState(false);
+    const [menuPlacement, setMenuPlacement] = useState<{
+        vertical: 'up' | 'down';
+        horizontal: 'left' | 'right';
+    }>({ vertical: 'up', horizontal: 'right' });
+
     const bulkInputRef = useRef<HTMLInputElement | null>(null);
+    const addButtonRef = useRef<HTMLButtonElement | null>(null);
+
+    const visiblePoses = useMemo(() => {
+        const extraSelected = selectedPoses.filter(
+            (p) => !(DEFAULT_POSES as readonly string[]).includes(p)
+        );
+        return [...DEFAULT_POSES, ...extraSelected];
+    }, [selectedPoses]);
 
     const availablePoses = useMemo(() => {
-        return ALL_POSES.filter((p) => !selectedPoses.includes(p));
-    }, [selectedPoses]);
+        return ALL_POSES.filter((p) => !visiblePoses.includes(p));
+    }, [visiblePoses]);
 
     const totalCredits = getPoseCreditCost(selectedPoses);
     const uploadedCount = useMemo(
         () => selectedPoses.filter((p) => Boolean(poseFiles[p])).length,
         [selectedPoses, poseFiles]
     );
+
+    const handleToggleAddMenu = () => {
+        if (!addMenuOpen && addButtonRef.current) {
+            const rect = addButtonRef.current.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const spaceAbove = rect.top;
+            const vertical = spaceBelow < 340 && spaceAbove > 280 ? 'up' : 'down';
+            const horizontal = rect.right > window.innerWidth - 140 ? 'right' : 'left';
+            setMenuPlacement({ vertical, horizontal });
+        }
+        setAddMenuOpen((prev) => !prev);
+    };
 
     return (
         <section
@@ -571,7 +635,7 @@ export function DigitalTwinPoseReferenceSection({
                         Deliverable Shots &amp; Pose References
                     </h2>
                     <p className="mt-0.5 text-xs text-subtle">
-                        Select poses ({CREDITS_PER_POSE} credits each) and optionally attach your own reference photos to match.
+                        Select poses or upload reference photos ({CREDITS_PER_POSE} credits per selected pose). Only selected poses are counted.
                     </p>
                 </div>
 
@@ -605,26 +669,28 @@ export function DigitalTwinPoseReferenceSection({
 
             {/* Poses Grid */}
             <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                {selectedPoses.map((pose, index) => (
+                {visiblePoses.map((pose, index) => (
                     <PoseCard
                         key={pose}
                         pose={pose}
+                        isSelected={selectedPoses.includes(pose)}
+                        isExtraPose={!(DEFAULT_POSES as readonly string[]).includes(pose)}
                         file={poseFiles[pose]}
                         errorMessage={poseErrors[pose]}
-                        canRemove={selectedPoses.length > 1}
                         index={index}
-                        totalCount={selectedPoses.length + (availablePoses.length > 0 ? 1 : 0)}
+                        totalCount={visiblePoses.length + (availablePoses.length > 0 ? 1 : 0)}
+                        onToggle={() => onTogglePose(pose)}
                         onSelectFile={(file) => onSetPoseFile?.(pose, file)}
-                        onRemove={() => onTogglePose(pose)}
                     />
                 ))}
 
-                {/* "+ Add Angle" Card */}
+                {/* "+ Add Angle" Card with Viewport-Aware Dropdown */}
                 {availablePoses.length > 0 && (
                     <div className="relative">
                         <button
+                            ref={addButtonRef}
                             type="button"
-                            onClick={() => setAddMenuOpen((prev) => !prev)}
+                            onClick={handleToggleAddMenu}
                             className="group flex h-full min-h-[168px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface-2/30 p-3 text-center transition-colors hover:border-primary/50 hover:bg-primary/[0.04]"
                         >
                             <div className="grid h-7 w-7 place-items-center rounded-full bg-surface text-subtle transition-colors group-hover:bg-primary/10 group-hover:text-primary">
@@ -644,7 +710,17 @@ export function DigitalTwinPoseReferenceSection({
                                     className="fixed inset-0 z-40"
                                     onClick={() => setAddMenuOpen(false)}
                                 />
-                                <div className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[90vw] rounded-2xl border border-line bg-surface p-2.5 shadow-2xl ring-1 ring-black/10 backdrop-blur-md">
+                                <div
+                                    className={`absolute z-50 w-72 max-w-[90vw] rounded-2xl border border-line bg-surface p-2.5 shadow-2xl ring-1 ring-black/10 backdrop-blur-md ${
+                                        menuPlacement.vertical === 'up'
+                                            ? 'bottom-full mb-2'
+                                            : 'top-full mt-2'
+                                    } ${
+                                        menuPlacement.horizontal === 'right'
+                                            ? 'right-0'
+                                            : 'left-0'
+                                    }`}
+                                >
                                     <div className="flex items-center justify-between border-b border-line/60 px-1 pb-2 text-2xs font-bold uppercase tracking-wider text-subtle">
                                         <span>Add Camera Angle</span>
                                         <span className="text-primary">+{CREDITS_PER_POSE} Cr / pose</span>
@@ -720,9 +796,11 @@ export function DigitalTwinPoseReferenceSection({
                     </span>
                     <span>•</span>
                     <span>
-                        {uploadedCount > 0
-                            ? `${uploadedCount} custom reference${uploadedCount === 1 ? '' : 's'} attached`
-                            : 'Hover Demo on any card to preview studio angle'}
+                        {selectedPoses.length === 0
+                            ? 'Click any pose checkbox or upload a reference photo to select'
+                            : uploadedCount > 0
+                              ? `${uploadedCount} custom reference${uploadedCount === 1 ? '' : 's'} attached`
+                              : 'Hover Demo on any card to preview studio angle'}
                     </span>
                 </div>
 
