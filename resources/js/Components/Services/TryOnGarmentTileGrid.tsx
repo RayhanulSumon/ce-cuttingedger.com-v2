@@ -1,7 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { Maximize2, Plus, RotateCcw, X } from 'lucide-react';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
-import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
 
 export interface GarmentTileItem {
     key: string;
@@ -12,29 +10,18 @@ export interface GarmentTileItem {
     isCustom?: boolean;
 }
 
-export interface ModelTileConfig {
-    imageUrl: string | null;
-    twin?: DigitalTwinModel | null;
-    label: string;
-    sublabel?: string;
-    canRemove?: boolean;
-    onPickModel?: () => void;
-    onClearModel?: () => void;
-}
-
 export const DEFAULT_TRY_ON_TILES: Array<{ key: string; label: string; placeholder: string }> = [
-    { key: 'pose', label: 'Pose', placeholder: 'e.g. walking, front' },
-    { key: 'accessories', label: 'Accessories', placeholder: 'e.g. sunglasses, watch' },
-    { key: 'jacket', label: 'Jacket', placeholder: 'e.g. blazer, trench' },
     { key: 'top', label: 'Top', placeholder: 'e.g. shirt' },
-    { key: 'bags_belts', label: 'Bags & Belts', placeholder: 'e.g. leather tote' },
-    { key: 'footwear', label: 'Footwear', placeholder: 'e.g. sneakers' },
+    { key: 'jacket', label: 'Jacket', placeholder: 'e.g. blazer' },
     { key: 'bottom', label: 'Bottom', placeholder: 'e.g. trousers' },
+    { key: 'footwear', label: 'Footwear', placeholder: 'e.g. sneakers' },
+    { key: 'pose', label: 'Pose', placeholder: 'e.g. walking' },
+    { key: 'accessories', label: 'Accessories', placeholder: 'e.g. sunglasses' },
+    { key: 'bags_belts', label: 'Bags & Belts', placeholder: 'e.g. tote bag' },
     { key: 'background', label: 'Background', placeholder: 'e.g. studio grey' },
 ];
 
 interface TryOnGarmentTileGridProps {
-    modelTile: ModelTileConfig;
     tiles: GarmentTileItem[];
     onSetTileFile: (key: string, file: File | null) => void;
     onSetTileSublabel: (key: string, sublabel: string) => void;
@@ -44,7 +31,6 @@ interface TryOnGarmentTileGridProps {
 }
 
 export function TryOnGarmentTileGrid({
-    modelTile,
     tiles,
     onSetTileFile,
     onSetTileSublabel,
@@ -72,246 +58,150 @@ export function TryOnGarmentTileGrid({
         setIsAddingRef(false);
     };
 
-    const renderGarmentTile = (tile: GarmentTileItem) => {
-        const defaultMeta = DEFAULT_TRY_ON_TILES.find((d) => d.key === tile.key);
-        const placeholder = defaultMeta?.placeholder ?? 'Add label...';
-        const hasImage = Boolean(tile.previewUrl && tile.file);
+    return (
+        <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+                {tiles.map((tile) => {
+                    const defaultMeta = DEFAULT_TRY_ON_TILES.find((d) => d.key === tile.key);
+                    const placeholder = defaultMeta?.placeholder ?? 'Add label...';
+                    const hasImage = Boolean(tile.previewUrl && tile.file);
 
-        return (
-            <div key={tile.key} className="relative">
-                <input
-                    ref={(el) => {
-                        fileInputRefs.current[tile.key] = el;
-                    }}
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
-                    onChange={(e) => {
-                        const picked = e.target.files?.[0] ?? null;
-                        if (picked) {
-                            onSetTileFile(tile.key, picked);
-                        }
-                    }}
-                    className="hidden"
-                />
-
-                {hasImage ? (
-                    <div className="group relative aspect-square overflow-hidden rounded-xl bg-surface-2 shadow-xs ring-1 ring-ink/10">
-                        <img
-                            src={tile.previewUrl ?? ''}
-                            alt={`${tile.label}${tile.sublabel ? ` — ${tile.sublabel}` : ''}`}
-                            onClick={() => fileInputRefs.current[tile.key]?.click()}
-                            className="h-full w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onSetTileFile(tile.key, null);
-                                const input = fileInputRefs.current[tile.key];
-                                if (input) {
-                                    input.value = '';
-                                }
-                            }}
-                            aria-label={`Remove ${tile.label}`}
-                            title={`Remove ${tile.label}`}
-                            className="absolute left-1.5 top-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs transition-all hover:bg-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                        >
-                            <RotateCcw size={11} />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setLightbox({
-                                    url: tile.previewUrl ?? '',
-                                    title: tile.label,
-                                    subtitle: tile.sublabel || tile.file?.name,
-                                });
-                            }}
-                            aria-label={`Preview ${tile.label}`}
-                            title="Preview image"
-                            className="absolute bottom-1.5 right-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs transition-all hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                        >
-                            <Maximize2 size={11} />
-                        </button>
-
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-7 pb-2 pt-8 text-center">
-                            <p className="truncate text-xs font-bold leading-tight text-white">
-                                {tile.label}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingKey(tile.key);
+                    return (
+                        <div key={tile.key} className="relative">
+                            <input
+                                ref={(el) => {
+                                    fileInputRefs.current[tile.key] = el;
                                 }}
-                                className="pointer-events-auto mx-auto mt-0.5 block max-w-full cursor-pointer truncate rounded px-1 text-[11px] font-medium leading-tight text-white/90 hover:bg-white/15"
-                            >
-                                {tile.sublabel || 'add label'}
-                            </button>
-                        </div>
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
+                                onChange={(e) => {
+                                    const picked = e.target.files?.[0] ?? null;
+                                    if (picked) {
+                                        onSetTileFile(tile.key, picked);
+                                    }
+                                }}
+                                className="hidden"
+                            />
 
-                        {editingKey === tile.key && (
-                            <div
-                                className="absolute inset-x-1.5 bottom-1.5 z-20 rounded-lg bg-ink/95 p-1.5 shadow-lg backdrop-blur-sm"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <div className="flex items-center gap-1">
-                                    <input
-                                        type="text"
-                                        autoFocus
-                                        value={tile.sublabel}
-                                        onChange={(e) =>
-                                            onSetTileSublabel(tile.key, e.target.value)
-                                        }
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                setEditingKey(null);
-                                            }
-                                        }}
-                                        placeholder={placeholder}
-                                        className="h-6 w-full rounded bg-white/15 px-1.5 text-[11px] text-white placeholder:text-white/50 focus:outline-none"
+                            {hasImage ? (
+                                <div className="group relative aspect-square overflow-hidden rounded-xl bg-surface-2 shadow-xs ring-1 ring-ink/10">
+                                    <img
+                                        src={tile.previewUrl ?? ''}
+                                        alt={`${tile.label}${tile.sublabel ? ` — ${tile.sublabel}` : ''}`}
+                                        onClick={() => fileInputRefs.current[tile.key]?.click()}
+                                        className="h-full w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-105"
                                     />
+
                                     <button
                                         type="button"
-                                        onClick={() => setEditingKey(null)}
-                                        className="h-6 shrink-0 cursor-pointer rounded bg-primary px-1.5 text-[10px] font-bold text-white"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onSetTileFile(tile.key, null);
+                                            const input = fileInputRefs.current[tile.key];
+                                            if (input) {
+                                                input.value = '';
+                                            }
+                                        }}
+                                        aria-label={`Remove ${tile.label}`}
+                                        title={`Remove ${tile.label}`}
+                                        className="absolute left-1.5 top-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs transition-all hover:bg-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                     >
-                                        OK
+                                        <RotateCcw size={11} />
                                     </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setLightbox({
+                                                url: tile.previewUrl ?? '',
+                                                title: tile.label,
+                                                subtitle: tile.sublabel || tile.file?.name,
+                                            });
+                                        }}
+                                        aria-label={`Preview ${tile.label}`}
+                                        title="Preview image"
+                                        className="absolute bottom-1.5 right-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs transition-all hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                    >
+                                        <Maximize2 size={11} />
+                                    </button>
+
+                                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-7 pb-2 pt-7 text-center">
+                                        <p className="truncate text-xs font-bold leading-tight text-white">
+                                            {tile.label}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setEditingKey(tile.key);
+                                            }}
+                                            className="pointer-events-auto mx-auto mt-0.5 block max-w-full cursor-pointer truncate rounded px-1 text-[11px] font-medium leading-tight text-white/90 hover:bg-white/15"
+                                        >
+                                            {tile.sublabel || '+ add label'}
+                                        </button>
+                                    </div>
+
+                                    {editingKey === tile.key && (
+                                        <div
+                                            className="absolute inset-x-1.5 bottom-1.5 z-20 rounded-lg bg-ink/95 p-1.5 shadow-lg backdrop-blur-sm"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <div className="flex items-center gap-1">
+                                                <input
+                                                    type="text"
+                                                    autoFocus
+                                                    value={tile.sublabel}
+                                                    onChange={(e) =>
+                                                        onSetTileSublabel(tile.key, e.target.value)
+                                                    }
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            setEditingKey(null);
+                                                        }
+                                                    }}
+                                                    placeholder={placeholder}
+                                                    className="h-6 w-full rounded bg-white/15 px-1.5 text-[11px] text-white placeholder:text-white/50 focus:outline-none"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditingKey(null)}
+                                                    className="h-6 shrink-0 cursor-pointer rounded bg-primary px-1.5 text-[10px] font-bold text-white"
+                                                >
+                                                    OK
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-                        )}
-                    </div>
-                ) : (
-                    <div className="relative aspect-square">
-                        <button
-                            type="button"
-                            onClick={() => fileInputRefs.current[tile.key]?.click()}
-                            className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-ink/[0.06] bg-surface-2/60 p-2 text-center transition-all hover:border-ink/15 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                            <Plus size={18} strokeWidth={1.6} className="text-subtle" />
-                            <span className="text-xs font-medium text-ink/80">
-                                {tile.label}
-                            </span>
-                        </button>
-                        {tile.isCustom && (
-                            <button
-                                type="button"
-                                onClick={() => onRemoveCustomTile(tile.key)}
-                                aria-label={`Delete ${tile.label} slot`}
-                                className="absolute right-1.5 top-1.5 grid h-5 w-5 cursor-pointer place-items-center rounded-full bg-surface text-subtle shadow-xs hover:text-danger"
-                            >
-                                <X size={11} />
-                            </button>
-                        )}
-                    </div>
-                )}
-            </div>
-        );
-    };
-
-    const renderModelTile = () => {
-        const hasModel = Boolean(modelTile.twin || modelTile.imageUrl);
-
-        if (!hasModel) {
-            return (
-                <button
-                    key="model-slot"
-                    type="button"
-                    onClick={modelTile.onPickModel}
-                    className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-ink/[0.06] bg-surface-2/60 p-2 text-center transition-all hover:border-primary/40 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                    <Plus size={18} strokeWidth={1.6} className="text-subtle" />
-                    <span className="text-xs font-medium text-ink/80">Model / Face</span>
-                </button>
-            );
-        }
-
-        return (
-            <div
-                key="model-slot"
-                className="group relative aspect-square overflow-hidden rounded-xl bg-surface-2 shadow-xs ring-1 ring-ink/10"
-            >
-                {modelTile.twin ? (
-                    <div
-                        onClick={modelTile.onPickModel}
-                        className="h-full w-full cursor-pointer bg-surface-2"
-                    >
-                        <TwinSpriteCrop
-                            twin={modelTile.twin}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                    </div>
-                ) : (
-                    <img
-                        src={modelTile.imageUrl ?? ''}
-                        alt={modelTile.label}
-                        onClick={modelTile.onPickModel}
-                        className="h-full w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                )}
-
-                {modelTile.canRemove && modelTile.onClearModel && (
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            modelTile.onClearModel?.();
-                        }}
-                        aria-label="Remove model photo"
-                        title="Remove model photo"
-                        className="absolute left-1.5 top-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs transition-all hover:bg-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                        <RotateCcw size={11} />
-                    </button>
-                )}
-
-                {modelTile.imageUrl && (
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setLightbox({
-                                url: modelTile.imageUrl ?? '',
-                                title: modelTile.label,
-                                subtitle: modelTile.sublabel,
-                            });
-                        }}
-                        aria-label="Preview model"
-                        title="Preview model"
-                        className="absolute bottom-1.5 right-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs transition-all hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                        <Maximize2 size={11} />
-                    </button>
-                )}
-
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-7 pb-2 pt-8 text-center">
-                    <p className="truncate text-xs font-bold leading-tight text-white">
-                        {modelTile.label}
-                    </p>
-                    {modelTile.sublabel && (
-                        <p className="truncate text-[10px] font-medium text-white/85">
-                            {modelTile.sublabel}
-                        </p>
-                    )}
-                </div>
-            </div>
-        );
-    };
-
-    const firstTile = tiles[0];
-    const remainingTiles = tiles.slice(1);
-
-    return (
-        <div className="space-y-3">
-            <div className="grid w-full grid-cols-3 gap-2.5">
-                {firstTile && renderGarmentTile(firstTile)}
-                {renderModelTile()}
-                {remainingTiles.map((tile) => renderGarmentTile(tile))}
+                            ) : (
+                                <div className="relative aspect-square">
+                                    <button
+                                        type="button"
+                                        onClick={() => fileInputRefs.current[tile.key]?.click()}
+                                        className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-ink/[0.08] bg-surface-2/65 p-2 text-center transition-all hover:border-primary/40 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                    >
+                                        <Plus size={16} strokeWidth={1.7} className="text-subtle" />
+                                        <span className="text-xs font-semibold text-ink/85">
+                                            {tile.label}
+                                        </span>
+                                    </button>
+                                    {tile.isCustom && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onRemoveCustomTile(tile.key)}
+                                            aria-label={`Delete ${tile.label} slot`}
+                                            className="absolute right-1.5 top-1.5 grid h-5 w-5 cursor-pointer place-items-center rounded-full bg-surface text-subtle shadow-xs hover:text-danger"
+                                        >
+                                            <X size={11} />
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
 
                 {/* + Add reference tile */}
                 {isAddingRef ? (
@@ -361,10 +251,10 @@ export function TryOnGarmentTileGrid({
                     <button
                         type="button"
                         onClick={() => setIsAddingRef(true)}
-                        className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-ink/[0.06] bg-surface-2/60 p-2 text-center transition-all hover:border-ink/15 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-ink/20 bg-surface-2/40 p-2 text-center transition-all hover:border-primary/45 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                        <Plus size={18} strokeWidth={1.6} className="text-subtle" />
-                        <span className="text-xs font-medium text-ink/80">
+                        <Plus size={16} strokeWidth={1.7} className="text-subtle" />
+                        <span className="text-xs font-medium text-subtle">
                             Add reference
                         </span>
                     </button>

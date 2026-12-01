@@ -292,6 +292,7 @@ class OrderController extends Controller
             'extra_garments' => ['nullable', 'array'],
             'extra_garments.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'extra_garment_meta' => ['nullable', 'array'],
+            'variants' => ['nullable', 'integer', 'min:1', 'max:10'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'company' => ['nullable', 'string', 'max:255'],
@@ -396,7 +397,9 @@ class OrderController extends Controller
             ? ($look?->model_name ?? $twin?->name ?? ($validated['selected_look_name'] ?: 'Studio Model'))
             : 'Client Uploaded Model';
 
-        $creditsRequired = 5;
+        $variants = max(1, min(10, (int) ($validated['variants'] ?? 1)));
+        $creditsPerVariant = 5;
+        $creditsRequired = $variants * $creditsPerVariant;
 
         $specifications = [
             'model_source' => $validated['model_source'],
@@ -407,6 +410,8 @@ class OrderController extends Controller
             'selected_model_image' => $look?->runway_image ?? $twin?->sprite_url,
             'labeled_files' => $labeledFiles,
             'garment_items' => $garmentItems,
+            'variants' => $variants,
+            'credits_per_variant' => $creditsPerVariant,
             'estimated_credits' => $creditsRequired,
             'other_description' => $validated['instructions'] ?? null,
         ];
@@ -419,7 +424,8 @@ class OrderController extends Controller
             $modelSummary,
             $allImages,
             $specifications,
-            $creditsRequired
+            $creditsRequired,
+            $variants
         ): Order {
             $user = $request->user();
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
@@ -445,7 +451,7 @@ class OrderController extends Controller
                 'service_name' => "Virtual Try-On — {$modelSummary}",
                 'service_slug' => 'virtual-try-on',
                 'complexity' => $validated['model_source'],
-                'quantity' => max(1, count($allImages)),
+                'quantity' => $variants,
                 'uploaded_count' => count($allImages),
                 'unit_price' => 0.00,
                 'total_price' => 0.00,
