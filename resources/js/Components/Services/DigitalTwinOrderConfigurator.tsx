@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
+    ArrowLeftRight,
     ArrowRight,
     Check,
     ChevronDown,
+    Coins,
     FileUp,
     ImagePlus,
     Loader2,
@@ -28,15 +30,23 @@ import {
     writeOrderDraftFiles,
 } from '@/lib/orderDraft';
 import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
+import { getShortPoseName } from '@/Components/Landing/DigitalTwins/TwinPoseStage';
 import {
     DIGITAL_TWINS,
     DigitalTwinAttributeItem,
     DigitalTwinModel,
 } from '@/Components/Landing/DigitalTwins/twins';
 import {
+    CREDITS_PER_POSE,
     DEFAULT_POSES,
     DigitalTwinPoseReferenceSection,
+    getPoseCreditCost,
 } from './DigitalTwinPoseReferenceSection';
+import {
+    DEFAULT_STUDIO_BACKGROUND,
+    StudioBackgroundSelector,
+    StudioBackgroundValue,
+} from './StudioBackgroundSelector';
 
 export const TWIN_STAGE_BACKGROUND =
     'linear-gradient(90deg, var(--color-page) 0%, var(--color-surface-2) 55%, var(--color-surface) 100%)';
@@ -264,6 +274,12 @@ export function DigitalTwinOrderConfigurator({
               ? initialDraft.selectedTwinId !== null || (initialDraft.selectedTwinIndex ?? null) !== null
               : Boolean(initialTwin)
     );
+    const [isPickingStudioModel, setIsPickingStudioModel] = useState<boolean>(
+        !hasExplicitTwin &&
+            !(initialDraft?.selectedTwinId !== undefined &&
+                (initialDraft.selectedTwinId !== null || (initialDraft.selectedTwinIndex ?? null) !== null)) &&
+            !initialTwin
+    );
 
     useEffect(() => {
         if (externalSelectedTwin) {
@@ -271,6 +287,7 @@ export function DigitalTwinOrderConfigurator({
             setShowStudioModels(true);
             setSelectedTwinId(externalSelectedTwin.id ?? null);
             setSelectedTwinIndex(externalSelectedTwin.index);
+            setIsPickingStudioModel(false);
         }
     }, [externalSelectedTwin, setMode]);
 
@@ -300,6 +317,9 @@ export function DigitalTwinOrderConfigurator({
     }, [mode, activeTwin, twins]);
 
     const [attrValues, setAttrValues] = useState<Record<string, any>>(initialDraft?.attrValues ?? {});
+    const [studioBackground, setStudioBackground] = useState<StudioBackgroundValue>(
+        () => initialDraft?.studioBackground ?? DEFAULT_STUDIO_BACKGROUND
+    );
     const [selectedPoses, setSelectedPoses] = useState<string[]>(() => {
         if (initialDraft?.selectedPoses && initialDraft.selectedPoses.length > 0) {
             const filtered = initialDraft.selectedPoses.filter((p: string) =>
@@ -407,6 +427,7 @@ export function DigitalTwinOrderConfigurator({
             selectedTwinId,
             selectedTwinIndex,
             attrValues,
+            studioBackground,
             selectedPoses,
             name,
             email,
@@ -420,6 +441,7 @@ export function DigitalTwinOrderConfigurator({
         selectedTwinId,
         selectedTwinIndex,
         attrValues,
+        studioBackground,
         selectedPoses,
         name,
         email,
@@ -514,11 +536,6 @@ export function DigitalTwinOrderConfigurator({
 
     const handleSetPoseFile = (pose: string, file: File | null) => {
         setReferenceError(null);
-        if (pose === 'Front' && file && !customModelFile) {
-            setCustomModelFile(file);
-            setCustomModelPreview(URL.createObjectURL(file));
-            setFacePhotoError(null);
-        }
         setPoseFiles((prev) => {
             const next = { ...prev };
             if (!file) {
@@ -627,13 +644,6 @@ export function DigitalTwinOrderConfigurator({
         setFacePhotoError(null);
         setCustomModelFile(picked);
         setCustomModelPreview(picked ? URL.createObjectURL(picked) : null);
-        if (picked) {
-            setPoseFiles((prev) => ({
-                ...prev,
-                Front: picked,
-            }));
-            setSelectedPoses((prev) => (prev.includes('Front') ? prev : ['Front', ...prev]));
-        }
     };
 
     const handleCustomModelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -647,11 +657,6 @@ export function DigitalTwinOrderConfigurator({
         if (customModelInputRef.current) {
             customModelInputRef.current.value = '';
         }
-        setPoseFiles((prev) => {
-            const next = { ...prev };
-            delete next.Front;
-            return next;
-        });
     };
 
     const uploadedPoseEntries = useMemo(
@@ -728,6 +733,7 @@ export function DigitalTwinOrderConfigurator({
                     formattedAttributes[attr.name] = raw;
                 }
             });
+            formattedAttributes['Background'] = studioBackground.label;
         }
 
         const poseReferencesPayload: Record<string, File> = {};
@@ -777,6 +783,7 @@ export function DigitalTwinOrderConfigurator({
                     if (customModelInputRef.current) {
                         customModelInputRef.current.value = '';
                     }
+                    setStudioBackground(DEFAULT_STUDIO_BACKGROUND);
                     clearOrderDraft(DRAFT_KEY);
                     clearOrderDraftFiles(FILES_DRAFT_KEY);
                 },
@@ -836,9 +843,7 @@ export function DigitalTwinOrderConfigurator({
                                     type="button"
                                     onClick={() => {
                                         setShowStudioModels(true);
-                                        if (!activeTwin && twins[0]) {
-                                            handleSelectTwin(twins[0]);
-                                        }
+                                        setIsPickingStudioModel(!activeTwin);
                                     }}
                                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
                                         showStudioModels
@@ -976,16 +981,20 @@ export function DigitalTwinOrderConfigurator({
                                             </span>
                                         )}
                                         <span className="text-xs font-bold text-danger">*</span>
-                                        <span className="rounded-full bg-danger/10 px-2 py-0.5 text-2xs font-bold text-danger">
-                                            Required
-                                        </span>
-                                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-bold text-primary">
-                                            Auto-synced as Front Pose
-                                        </span>
+                                        {customModelFile ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-2xs font-bold text-emerald-700">
+                                                <Check size={10} strokeWidth={3} />
+                                                Face Identity Ready
+                                            </span>
+                                        ) : (
+                                            <span className="rounded-full bg-danger/10 px-2 py-0.5 text-2xs font-bold text-danger">
+                                                Required
+                                            </span>
+                                        )}
                                     </div>
                                     <p className="mt-0.5 text-2xs text-subtle leading-normal">
                                         {customModelFile
-                                            ? 'Facial likeness, skin tone, and front silhouette will be replicated from this photo.'
+                                            ? 'Your model’s facial likeness, skin tone, and hair will be applied across all selected poses below.'
                                             : 'Upload a clear portrait or headshot to replicate facial features, eye color, and hair (Max 25MB • JPG, PNG, WEBP).'}
                                     </p>
                                     {resolvedFacePhotoError && (
@@ -997,8 +1006,28 @@ export function DigitalTwinOrderConfigurator({
                                 </div>
                             </div>
 
-                            {/* Quick Action button */}
-                            {!customModelFile && (
+                            {/* Quick Action buttons */}
+                            {customModelFile ? (
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => customModelInputRef.current?.click()}
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-bold text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                                    >
+                                        <ImagePlus size={12} />
+                                        <span>Replace</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleRemoveCustomModel}
+                                        title="Remove face photo"
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-danger/25 bg-danger/5 px-2.5 py-1.5 text-xs font-bold text-danger transition-colors hover:bg-danger hover:text-white"
+                                    >
+                                        <Trash2 size={12} />
+                                        <span>Remove</span>
+                                    </button>
+                                </div>
+                            ) : (
                                 <button
                                     type="button"
                                     onClick={() => customModelInputRef.current?.click()}
@@ -1016,55 +1045,217 @@ export function DigitalTwinOrderConfigurator({
                     )}
 
                     {(mode !== 'custom' || showStudioModels) && (
-                        <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-                            {twins.map((twin) => {
-                                const [shortName] = twin.name.split(' — ');
-                                const isSelected =
-                                    (activeTwin?.id && activeTwin.id === twin.id) ||
-                                    activeTwin?.lookNumber === twin.lookNumber;
-                                const isDisabled = mode !== 'custom' && twin.isCopyrightSold;
+                        isPickingStudioModel || !activeTwin ? (
+                            <div className="mt-4">
+                                <div className="mb-2.5 flex items-center justify-between text-2xs text-subtle">
+                                    <span>Select a Studio Model (hover any model to preview all poses)</span>
+                                    {activeTwin && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsPickingStudioModel(false)}
+                                            className="cursor-pointer font-bold text-primary hover:underline"
+                                        >
+                                            Back to {activeTwin.name.split(' — ')[0]}
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+                                    {twins.map((twin, idx) => {
+                                        const [shortName] = twin.name.split(' — ');
+                                        const isSelected =
+                                            (activeTwin?.id && activeTwin.id === twin.id) ||
+                                            activeTwin?.lookNumber === twin.lookNumber;
+                                        const isDisabled = mode !== 'custom' && twin.isCopyrightSold;
 
-                                return (
-                                    <button
-                                        key={twin.id ?? twin.lookNumber}
-                                        type="button"
-                                        disabled={isDisabled}
-                                        onClick={() => handleSelectTwin(twin)}
-                                        className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-left transition-all ${
-                                            isSelected
-                                                ? 'border-primary bg-primary/5 ring-2 ring-primary/25'
-                                                : isDisabled
-                                                  ? 'cursor-not-allowed border-ink/10 opacity-45'
-                                                  : 'border-ink/10 bg-surface hover:border-ink/35'
-                                        }`}
-                                    >
+                                        const colPos = idx % 6;
+                                        const hoverAlign =
+                                            colPos <= 1
+                                                ? 'left-0 translate-x-0'
+                                                : colPos >= 4
+                                                  ? 'right-0 left-auto translate-x-0'
+                                                  : 'left-1/2 -translate-x-1/2';
+
+                                        return (
+                                            <div
+                                                key={twin.id ?? twin.lookNumber}
+                                                className="group/twin relative"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    disabled={isDisabled}
+                                                    onClick={() => {
+                                                        handleSelectTwin(twin);
+                                                        setIsPickingStudioModel(false);
+                                                    }}
+                                                    className={`flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border text-left transition-all ${
+                                                        isSelected
+                                                            ? 'border-primary bg-primary/5 ring-2 ring-primary/25'
+                                                            : isDisabled
+                                                              ? 'cursor-not-allowed border-ink/10 opacity-45'
+                                                              : 'border-ink/10 bg-surface hover:border-ink/35'
+                                                    }`}
+                                                >
+                                                    <div
+                                                        className="relative aspect-[4/5] w-full overflow-hidden"
+                                                        style={{ background: TWIN_STAGE_BACKGROUND }}
+                                                    >
+                                                        <TwinSpriteCrop
+                                                            twin={twin}
+                                                            className="h-full w-full object-contain transition-transform duration-300 group-hover/twin:scale-105"
+                                                        />
+                                                        {twin.isCopyrightSold && (
+                                                            <span className="absolute left-1.5 top-1.5 rounded-full bg-danger px-1.5 py-0.5 text-2xs font-bold uppercase text-white">
+                                                                Sold
+                                                            </span>
+                                                        )}
+                                                        {isSelected && (
+                                                            <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                                                                <Check size={11} strokeWidth={3} />
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="px-2 py-1.5">
+                                                        <p className="truncate text-2xs font-bold text-ink">{shortName}</p>
+                                                        <p className="truncate text-2xs text-subtle">{twin.archetype}</p>
+                                                    </div>
+                                                </button>
+
+                                                {/* Hover Popover showing ALL poses of this Studio Model */}
+                                                {twin.poses && twin.poses.length > 0 && (
+                                                    <div
+                                                        className={`pointer-events-none absolute bottom-full z-50 mb-2 w-72 opacity-0 transition-all duration-150 group-hover/twin:opacity-100 ${hoverAlign}`}
+                                                    >
+                                                        <div className="rounded-2xl border border-line bg-surface p-2.5 shadow-2xl ring-1 ring-black/10 backdrop-blur-md">
+                                                            <div className="mb-1.5 flex items-center justify-between px-0.5">
+                                                                <span className="text-xs font-bold text-ink">
+                                                                    {shortName}
+                                                                </span>
+                                                                <span className="text-[10px] font-semibold text-primary">
+                                                                    {twin.poses.length} Poses Available
+                                                                </span>
+                                                            </div>
+                                                            <div className="grid grid-cols-3 gap-1.5">
+                                                                {twin.poses.map((pose) => (
+                                                                    <div
+                                                                        key={pose.id}
+                                                                        className="overflow-hidden rounded-lg border border-line/70"
+                                                                        style={{ background: pose.backdrop }}
+                                                                    >
+                                                                        <div className="aspect-[3/4] w-full overflow-hidden">
+                                                                            <TwinSpriteCrop
+                                                                                twin={twin}
+                                                                                pose={pose}
+                                                                                className="h-full w-full object-contain"
+                                                                            />
+                                                                        </div>
+                                                                        <p className="truncate bg-surface/90 px-1 py-0.5 text-center text-[9px] font-bold text-ink">
+                                                                            {getShortPoseName(pose.id)}
+                                                                        </p>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ) : (
+                            /* Selected Studio Model + All Its Poses (Other Models Hidden) */
+                            <div className="mt-4 space-y-3 rounded-xl border border-primary/25 bg-primary/[0.03] p-3.5">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
+                                    <div className="flex items-center gap-3">
                                         <div
-                                            className="relative aspect-[4/5] w-full overflow-hidden"
+                                            className="h-16 w-12 shrink-0 overflow-hidden rounded-xl border border-ink/10"
                                             style={{ background: TWIN_STAGE_BACKGROUND }}
                                         >
                                             <TwinSpriteCrop
-                                                twin={twin}
-                                                className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                                                twin={activeTwin}
+                                                className="h-full w-full object-contain"
                                             />
-                                            {twin.isCopyrightSold && (
-                                                <span className="absolute left-1.5 top-1.5 rounded-full bg-danger px-1.5 py-0.5 text-2xs font-bold uppercase text-white">
-                                                    Sold
-                                                </span>
-                                            )}
-                                            {isSelected && (
-                                                <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
-                                                    <Check size={11} strokeWidth={3} />
-                                                </span>
-                                            )}
                                         </div>
-                                        <div className="px-2 py-1.5">
-                                            <p className="truncate text-2xs font-bold text-ink">{shortName}</p>
-                                            <p className="truncate text-2xs text-subtle">{twin.archetype}</p>
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-bold text-ink">
+                                                    {activeTwin.name.split(' — ')[0]}
+                                                </span>
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-bold text-primary">
+                                                    <Check size={10} strokeWidth={3} />
+                                                    Selected Model
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 text-2xs text-subtle">
+                                                Look {activeTwin.lookNumber} • {activeTwin.archetype} • {activeTwin.poses.length} Studio Poses
+                                            </p>
                                         </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsPickingStudioModel(true)}
+                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-ink/15 bg-surface px-3 py-1.5 text-xs font-bold text-ink shadow-2xs transition-colors hover:border-primary/40 hover:text-primary"
+                                    >
+                                        <ArrowLeftRight size={13} />
+                                        <span>Change Model</span>
                                     </button>
-                                );
-                            })}
-                        </div>
+                                </div>
+
+                                <div>
+                                    <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-subtle">
+                                        {activeTwin.name.split(' — ')[0]}&apos;s Poses ({activeTwin.poses.length})
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                                        {activeTwin.poses.map((pose) => {
+                                            const poseShort = getShortPoseName(pose.id);
+                                            const isPoseActive = selectedPoses.includes(poseShort);
+                                            return (
+                                                <div
+                                                    key={pose.id}
+                                                    onClick={() => {
+                                                        if (mode === 'custom') {
+                                                            togglePose(poseShort);
+                                                        }
+                                                    }}
+                                                    className={`overflow-hidden rounded-xl border text-left transition-all ${
+                                                        mode === 'custom' ? 'cursor-pointer' : ''
+                                                    } ${
+                                                        isPoseActive
+                                                            ? 'border-primary/60 ring-1 ring-primary/25 shadow-xs'
+                                                            : 'border-ink/10 opacity-75 hover:opacity-100'
+                                                    }`}
+                                                >
+                                                    <div
+                                                        className="relative aspect-[3/4] w-full overflow-hidden"
+                                                        style={{ background: pose.backdrop }}
+                                                    >
+                                                        <TwinSpriteCrop
+                                                            twin={activeTwin}
+                                                            pose={pose}
+                                                            className="h-full w-full object-contain"
+                                                        />
+                                                        {isPoseActive && (
+                                                            <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                                                                <Check size={9} strokeWidth={3} />
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="bg-surface px-2 py-1">
+                                                        <p className="truncate text-2xs font-bold text-ink">
+                                                            {poseShort}
+                                                        </p>
+                                                        <p className="truncate text-[9px] text-subtle">
+                                                            {pose.angle}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        )
                     )}
 
                     {errors?.digital_twin_id && (
@@ -1192,6 +1383,12 @@ export function DigitalTwinOrderConfigurator({
                                 );
                             })}
                         </div>
+
+                        {/* Studio Background Color & Gradient Selector */}
+                        <StudioBackgroundSelector
+                            value={studioBackground}
+                            onChange={setStudioBackground}
+                        />
 
                         {/* Advanced Fine-Tuning Accordion */}
                         {advancedAttributes.length > 0 && (
@@ -1431,23 +1628,54 @@ export function DigitalTwinOrderConfigurator({
                         </div>
                     )}
 
-                    {/* Deliverable Shots Summary Pill */}
+                    {/* Deliverable Shots & Pose-Wise Credit Cost Summary */}
                     {mode === 'custom' && (
-                        <div className="rounded-xl border border-ink/10 bg-surface p-3 text-xs">
+                        <div className="space-y-2 rounded-xl border border-ink/10 bg-surface p-3 text-xs">
                             <div className="flex items-center justify-between">
                                 <span className="font-semibold text-subtle">Deliverable Shots</span>
                                 <span className="font-bold tabular-nums text-ink">
-                                    {selectedPoses.length} Poses Selected
+                                    {selectedPoses.length} {selectedPoses.length === 1 ? 'Pose' : 'Poses'} Selected
                                 </span>
                             </div>
-                            <div className="mt-1 flex items-center justify-between text-2xs">
+                            <div className="flex items-center justify-between text-2xs">
                                 <span className="text-subtle">
                                     {uploadedPoseEntries.length > 0
-                                        ? `${uploadedPoseEntries.length} custom references attached`
-                                        : 'Standard studio catalog poses'}
+                                        ? `${uploadedPoseEntries.length} custom reference${uploadedPoseEntries.length === 1 ? '' : 's'} attached`
+                                        : 'Studio catalog angles'}
                                 </span>
-                                <span className="font-semibold text-emerald-600">Included</span>
+                                <span className="font-semibold text-subtle tabular-nums">
+                                    {CREDITS_PER_POSE} Cr / pose
+                                </span>
                             </div>
+                            {showTraitsStep && (
+                                <div className="flex items-center justify-between gap-2 text-2xs">
+                                    <span className="text-subtle">Background</span>
+                                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                                        <span
+                                            className="h-3 w-3 shrink-0 rounded-full border border-ink/20"
+                                            style={{ background: studioBackground.css }}
+                                        />
+                                        <span className="max-w-[140px] truncate">{studioBackground.label}</span>
+                                    </span>
+                                </div>
+                            )}
+                            <div className="flex items-center justify-between border-t border-ink/10 pt-2">
+                                <span className="inline-flex items-center gap-1 font-bold text-ink">
+                                    <Coins size={13} className="text-primary" />
+                                    Pose Credit Cost
+                                </span>
+                                <span className="font-display text-sm font-bold text-primary tabular-nums">
+                                    {getPoseCreditCost(selectedPoses)} Credits
+                                </span>
+                            </div>
+                            {clientUser && (
+                                <div className="flex items-center justify-between text-2xs text-subtle">
+                                    <span>Your Wallet Balance</span>
+                                    <span className="font-bold text-ink tabular-nums">
+                                        {(clientUser.credits_balance ?? 0).toLocaleString()} Credits
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     )}
 

@@ -173,12 +173,17 @@ class OrderController extends Controller
             default => 0.00,
         };
 
+        $selectedPoses = $validated['selected_poses'] ?? [];
+        $creditsPerPose = 5;
+
         $specifications = [
             'mode' => $mode,
             'reference_twin_id' => $twin?->id,
             'reference_twin_name' => $twin?->name ?? ($validated['reference_twin_name'] ?? 'Build from scratch'),
             'look_number' => $twin?->look_number,
-            'selected_poses' => $validated['selected_poses'] ?? [],
+            'selected_poses' => $selectedPoses,
+            'credits_per_pose' => $creditsPerPose,
+            'estimated_credits' => count($selectedPoses) * $creditsPerPose,
             'pose_reference_images' => $poseReferenceImages,
             'attributes' => $validated['attributes'] ?? [],
         ];

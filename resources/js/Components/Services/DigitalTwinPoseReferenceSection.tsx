@@ -1,20 +1,28 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     AlertCircle,
-    Camera,
     Check,
     ChevronDown,
+    Coins,
     Eye,
+    FileUp,
     Focus,
     Folder,
-    Info,
+    ImagePlus,
     Plus,
     ShoppingBag,
     Sparkles,
+    Trash2,
     X,
 } from 'lucide-react';
 
 export const DEFAULT_POSES = ['Front', 'Side', 'Close-Up', 'Back', 'Detail'] as const;
+
+export const CREDITS_PER_POSE = 5;
+
+export function getPoseCreditCost(poses: readonly string[]): number {
+    return poses.length * CREDITS_PER_POSE;
+}
 
 export const ADDITIONAL_POSES = [
     '3/4 Angle',
@@ -230,26 +238,89 @@ interface DigitalTwinPoseReferenceSectionProps {
 
 interface PoseCardProps {
     pose: string;
-    isSelected: boolean;
+    file?: File;
+    errorMessage?: string | null;
     canRemove: boolean;
-    index?: number;
-    totalCount?: number;
-    onToggle: () => void;
+    index: number;
+    totalCount: number;
+    onSelectFile: (file: File | null) => void;
     onRemove: () => void;
+}
+
+function PoseDemoPopover({
+    meta,
+    popoverPosition,
+    arrowPosition,
+}: {
+    meta: PoseMeta;
+    popoverPosition: string;
+    arrowPosition: string;
+}) {
+    return (
+        <div
+            className={`pointer-events-none absolute bottom-full z-50 mb-2.5 w-60 opacity-0 transition-all duration-150 group-hover/demo:opacity-100 ${popoverPosition}`}
+        >
+            <div className="rounded-2xl border border-line bg-surface p-2.5 text-left text-ink shadow-2xl ring-1 ring-black/10 backdrop-blur-md">
+                <div className="relative h-40 w-full overflow-hidden rounded-xl border border-line/60 bg-surface-2">
+                    <img
+                        src={meta.imagePath}
+                        alt={meta.title}
+                        className="h-full w-full object-cover object-top"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-2 text-white">
+                        <span className="rounded bg-primary/95 px-1.5 py-0.5 text-[8.5px] font-bold text-white">
+                            {meta.angleBadge}
+                        </span>
+                    </div>
+                </div>
+                <div className="mt-2 px-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                            {meta.title}
+                        </span>
+                        <span className="text-[9px] font-medium text-subtle">{meta.lens}</span>
+                    </div>
+                    <p className="mt-1 text-2xs leading-relaxed text-subtle">
+                        {meta.description}
+                    </p>
+                </div>
+                <div
+                    className={`absolute -bottom-1.5 h-3 w-3 rotate-45 border-b border-r border-line bg-surface ${arrowPosition}`}
+                />
+            </div>
+        </div>
+    );
 }
 
 function PoseCard({
     pose,
-    isSelected,
+    file,
+    errorMessage,
     canRemove,
-    index = 1,
-    totalCount = 6,
-    onToggle,
+    index,
+    totalCount,
+    onSelectFile,
     onRemove,
 }: PoseCardProps) {
     const meta = POSE_METADATA[pose] ?? POSE_METADATA['Front'];
+    const inputRef = useRef<HTMLInputElement | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
 
-    // Smart horizontal alignment so edge cards never clip off-screen
+    const previewUrl = useMemo(() => {
+        if (!file || !file.type.startsWith('image/')) {
+            return null;
+        }
+        return URL.createObjectURL(file);
+    }, [file]);
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+        };
+    }, [previewUrl]);
+
     const isFirst = index === 0;
     const isLast = index >= totalCount - 2;
 
@@ -267,126 +338,203 @@ function PoseCard({
 
     return (
         <div
-            onClick={onToggle}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onToggle();
+            onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(true);
+            }}
+            onDragLeave={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(false);
+            }}
+            onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(false);
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) {
+                    onSelectFile(dropped);
                 }
             }}
-            className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border p-2.5 sm:p-3 text-left transition-all duration-150 select-none ${
-                isSelected
-                    ? 'border-primary/60 bg-primary/[0.04] ring-1 ring-primary/25 shadow-xs'
-                    : 'border-ink/10 bg-surface hover:border-ink/30 hover:bg-surface-2/40'
+            className={`relative flex flex-col rounded-xl border p-2 transition-all duration-150 ${
+                errorMessage
+                    ? 'border-danger bg-danger/[0.04]'
+                    : isDragging
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/25'
+                      : file
+                        ? 'border-emerald-500/45 bg-emerald-500/[0.02]'
+                        : 'border-ink/12 bg-surface hover:border-ink/25'
             }`}
         >
-            {/* Top row: Checkbox + Short Full Name (NEVER truncated) + Remove Button */}
-            <div className="flex items-center justify-between gap-1">
-                <div className="flex items-center gap-1.5 min-w-0">
-                    <div
-                        className={`grid h-4 w-4 shrink-0 place-items-center rounded-md transition-all ${
-                            isSelected
-                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'border border-ink/25 bg-surface'
-                        }`}
-                    >
-                        {isSelected && <Check size={10} strokeWidth={3} />}
-                    </div>
-                    {/* The Full Name: Always bold, crisp, never truncated */}
-                    <span className="text-xs font-bold text-ink whitespace-nowrap">
-                        {pose}
-                    </span>
-                </div>
+            <input
+                ref={inputRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
+                onChange={(e) => {
+                    const selected = e.target.files?.[0] ?? null;
+                    if (selected) {
+                        onSelectFile(selected);
+                    }
+                    e.currentTarget.value = '';
+                }}
+                className="hidden"
+            />
 
-                {/* Explicit Remove Button (✕) */}
-                {canRemove ? (
+            {/* Top Row: Clean Pose Name + Remove Button */}
+            <div className="flex items-center justify-between gap-1 px-0.5">
+                <span className="text-xs font-bold text-ink whitespace-nowrap">
+                    {pose}
+                </span>
+
+                {canRemove && (
                     <button
                         type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             onRemove();
                         }}
+                        aria-label={`Remove ${pose}`}
                         title={`Remove ${pose}`}
-                        className="grid h-4.5 w-4.5 shrink-0 place-items-center rounded-full text-subtle hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
+                        className="grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-subtle transition-colors hover:bg-danger/10 hover:text-danger"
                     >
-                        <X size={11} strokeWidth={2.5} />
+                        <X size={12} />
                     </button>
-                ) : (
-                    <span className="h-4.5 w-4.5 shrink-0" />
                 )}
             </div>
 
-            {/* Second row: Angle Badge + Hover Preview Cue */}
-            <div className="mt-2 flex items-center justify-between text-2xs">
-                <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[8.5px] font-semibold text-subtle">
-                    {meta.angleBadge}
-                </span>
-                <span className="inline-flex items-center gap-0.5 font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity text-[10px]">
-                    <Eye size={10} />
-                    <span>Demo</span>
-                </span>
-            </div>
-
-            {/* FLOATING HOVER PREVIEW (POPS UPWARDS ABOVE CARD - NEVER CUT OFF AT BOTTOM) */}
+            {/* Clean 3:4 Reference Upload Surface */}
             <div
-                className={`absolute bottom-full mb-2.5 w-64 pointer-events-none opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-150 z-50 ${popoverPosition}`}
+                onClick={() => inputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        inputRef.current?.click();
+                    }
+                }}
+                title={
+                    file
+                        ? `Reference: ${file.name} (Click to replace)`
+                        : `Upload reference photo for ${pose} (Optional)`
+                }
+                className={`group/upload relative mt-1.5 aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-lg transition-colors ${
+                    file
+                        ? 'bg-surface-2'
+                        : 'bg-surface-2/60 hover:bg-primary/[0.06]'
+                }`}
             >
-                <div className="rounded-2xl border border-line bg-surface p-2.5 shadow-2xl backdrop-blur-md text-ink text-left ring-1 ring-black/10">
-                    {/* Authentic Demo Photo with object-top */}
-                    <div className="relative h-44 w-full overflow-hidden rounded-xl bg-surface-2 border border-line/60">
+                {previewUrl ? (
+                    <>
                         <img
-                            src={meta.imagePath}
-                            alt={meta.title}
+                            src={previewUrl}
+                            alt={`${pose} reference`}
                             className="h-full w-full object-cover object-top"
                         />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2 text-white">
-                            <span className="rounded bg-primary/95 px-1.5 py-0.5 text-[8.5px] font-bold text-white shadow-xs">
-                                {meta.angleBadge}
-                            </span>
+                        <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/45 opacity-0 transition-opacity group-hover/upload:opacity-100">
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    inputRef.current?.click();
+                                }}
+                                aria-label={`Replace ${pose} photo`}
+                                title="Replace photo"
+                                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-white text-ink shadow transition-transform hover:scale-105"
+                            >
+                                <ImagePlus size={13} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelectFile(null);
+                                }}
+                                aria-label={`Remove ${pose} photo`}
+                                title="Remove photo"
+                                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-danger text-white shadow transition-transform hover:scale-105"
+                            >
+                                <Trash2 size={13} />
+                            </button>
                         </div>
+                        <span className="absolute bottom-1.5 left-1.5 rounded bg-emerald-600/95 px-1.5 py-0.5 text-[8.5px] font-bold text-white shadow-xs">
+                            Custom Ref
+                        </span>
+                    </>
+                ) : file ? (
+                    <div className="flex h-full flex-col items-center justify-center p-2 text-center">
+                        <Check size={16} className="text-emerald-600" />
+                        <span className="mt-1 line-clamp-2 text-[10px] font-semibold text-ink">
+                            {file.name}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectFile(null);
+                            }}
+                            className="mt-1 text-[9px] font-bold text-danger hover:underline"
+                        >
+                            Remove
+                        </button>
                     </div>
-
-                    {/* Camera Angle & Output Details */}
-                    <div className="mt-2 px-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-primary font-bold uppercase tracking-wider">
-                                {meta.title}
-                            </span>
-                            <span className="text-[9px] text-subtle font-medium">{meta.lens}</span>
-                        </div>
-                        <p className="mt-1 text-2xs leading-relaxed text-subtle">
-                            {meta.description}
-                        </p>
-                        <div className="mt-2 border-t border-line/60 pt-1.5 flex items-center justify-between text-[10px]">
-                            <span className="text-subtle">Best for:</span>
-                            <span className="font-semibold text-ink truncate max-w-[150px]">
-                                {meta.bestFor}
-                            </span>
-                        </div>
+                ) : (
+                    <div className="flex h-full flex-col items-center justify-center p-2 text-center">
+                        <ImagePlus
+                            size={16}
+                            className="text-subtle transition-transform group-hover/upload:scale-110 group-hover/upload:text-primary"
+                        />
+                        <span className="mt-1.5 text-[11px] font-semibold text-ink">
+                            {isDragging ? 'Drop photo' : 'Add Ref Photo'}
+                        </span>
+                        <span className="text-[10px] text-subtle">Optional</span>
                     </div>
+                )}
+            </div>
 
-                    {/* Tooltip Arrow pointing DOWN to the card */}
-                    <div
-                        className={`absolute -bottom-1.5 h-3 w-3 rotate-45 border-b border-r border-line bg-surface ${arrowPosition}`}
+            {/* Minimal Footer: Hover Demo + Credit Cost */}
+            <div className="mt-1.5 flex items-center justify-between px-0.5">
+                <div className="group/demo relative inline-flex items-center">
+                    <span className="inline-flex cursor-help items-center gap-1 text-[10px] font-medium text-subtle transition-colors hover:text-primary">
+                        <Eye size={11} />
+                        <span>Demo</span>
+                    </span>
+
+                    <PoseDemoPopover
+                        meta={meta}
+                        popoverPosition={popoverPosition}
+                        arrowPosition={arrowPosition}
                     />
                 </div>
+
+                <span className="text-[10px] font-bold text-subtle tabular-nums">
+                    {CREDITS_PER_POSE} Cr
+                </span>
             </div>
+
+            {errorMessage && (
+                <p className="mt-1 text-[10px] font-semibold text-danger leading-tight">
+                    {errorMessage}
+                </p>
+            )}
         </div>
     );
 }
 
 /**
- * 5-Shot Clean Pose Selector for Digital Twin orders.
- * Shows 5 essential core shots (Front, Side, Close-Up, Back, Detail) in a clean single row,
- * with a Categorized "+ Add Angle" dropdown for additional catalog and editorial angles.
+ * Streamlined Deliverable Shots & Reference Upload Section.
+ * Clean header, uncluttered 3:4 pose cards with optional reference photo upload,
+ * upward hover demo previews, categorized "+ Add Angle" menu, and single-line credit summary.
  */
 export function DigitalTwinPoseReferenceSection({
     stepLabel,
     selectedPoses,
     onTogglePose,
-    onSetSelectedPoses,
+    poseFiles = {},
+    poseErrors = {},
+    onSetPoseFile,
+    onBulkAddFiles,
     referenceError,
     cloudLink,
     onCloudLinkChange,
@@ -396,132 +544,113 @@ export function DigitalTwinPoseReferenceSection({
 }: DigitalTwinPoseReferenceSectionProps) {
     const [notesOpen, setNotesOpen] = useState(Boolean(cloudLink || instructions));
     const [addMenuOpen, setAddMenuOpen] = useState(false);
+    const bulkInputRef = useRef<HTMLInputElement | null>(null);
 
-    // Compute which poses are currently not selected and available to be added
     const availablePoses = useMemo(() => {
         return ALL_POSES.filter((p) => !selectedPoses.includes(p));
     }, [selectedPoses]);
 
-    const handleSelectCoreFour = () => {
-        const coreFour = ['Front', 'Side', 'Close-Up', 'Back'];
-        if (onSetSelectedPoses) {
-            onSetSelectedPoses(coreFour);
-        } else {
-            DEFAULT_POSES.forEach((p) => {
-                const shouldBeSelected = coreFour.includes(p);
-                const isCurrentlySelected = selectedPoses.includes(p);
-                if (shouldBeSelected && !isCurrentlySelected) onTogglePose(p);
-                if (!shouldBeSelected && isCurrentlySelected) onTogglePose(p);
-            });
-        }
-    };
-
-    const handleSelectAllFive = () => {
-        const allFive = ['Front', 'Side', 'Close-Up', 'Back', 'Detail'];
-        if (onSetSelectedPoses) {
-            onSetSelectedPoses(allFive);
-        } else {
-            DEFAULT_POSES.forEach((p) => {
-                if (!selectedPoses.includes(p)) onTogglePose(p);
-            });
-        }
-    };
+    const totalCredits = getPoseCreditCost(selectedPoses);
+    const uploadedCount = useMemo(
+        () => selectedPoses.filter((p) => Boolean(poseFiles[p])).length,
+        [selectedPoses, poseFiles]
+    );
 
     return (
         <section
             ref={sectionRef}
             className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5"
         >
-            {/* Header: Title, Subtitle, & Quick Actions */}
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-3">
-                <div>
+            {/* Clean Uncluttered Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
+                <div className="min-w-0 flex-1">
                     <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
                         {stepLabel}
                     </span>
                     <h2 className="mt-0.5 text-base font-bold text-ink sm:text-lg">
-                        Select Deliverable Shots &amp; Camera Angles
+                        Deliverable Shots &amp; Pose References
                     </h2>
-                    <p className="mt-0.5 text-2xs text-subtle leading-relaxed">
-                        Select which angles you want our studio to produce. Hover over any card to view the exact camera angle demo photo.
+                    <p className="mt-0.5 text-xs text-subtle">
+                        Select poses ({CREDITS_PER_POSE} credits each) and optionally attach your own reference photos to match.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    {/* Active Selected Counter Badge */}
-                    <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-2xs font-bold text-emerald-950 tabular-nums">
-                            {selectedPoses.length} {selectedPoses.length === 1 ? 'Shot' : 'Shots'} Selected
-                        </span>
+                {onBulkAddFiles && (
+                    <div>
+                        <input
+                            ref={bulkInputRef}
+                            type="file"
+                            multiple
+                            accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
+                            onChange={(e) => {
+                                const files = Array.from(e.target.files ?? []);
+                                if (files.length > 0) {
+                                    onBulkAddFiles(files);
+                                }
+                                e.currentTarget.value = '';
+                            }}
+                            className="hidden"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => bulkInputRef.current?.click()}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-ink/15 bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                        >
+                            <FileUp size={13} />
+                            <span>Upload Several</span>
+                        </button>
                     </div>
-
-                    {/* Quick Selection Helpers */}
-                    <button
-                        type="button"
-                        onClick={handleSelectCoreFour}
-                        className="cursor-pointer rounded-lg border border-ink/15 bg-surface px-2.5 py-1 text-2xs font-bold text-ink hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-all"
-                    >
-                        Standard 4
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleSelectAllFive}
-                        className="cursor-pointer rounded-lg border border-ink/15 bg-surface px-2.5 py-1 text-2xs font-bold text-ink hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-all"
-                    >
-                        All 5 Shots
-                    </button>
-                </div>
+                )}
             </div>
 
-            {/* Poses Grid: 5 Core Cards + "+ Add Angle" Card in a single clean row on desktop */}
+            {/* Poses Grid */}
             <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 {selectedPoses.map((pose, index) => (
                     <PoseCard
                         key={pose}
                         pose={pose}
-                        isSelected={true}
+                        file={poseFiles[pose]}
+                        errorMessage={poseErrors[pose]}
                         canRemove={selectedPoses.length > 1}
                         index={index}
                         totalCount={selectedPoses.length + (availablePoses.length > 0 ? 1 : 0)}
-                        onToggle={() => onTogglePose(pose)}
+                        onSelectFile={(file) => onSetPoseFile?.(pose, file)}
                         onRemove={() => onTogglePose(pose)}
                     />
                 ))}
 
-                {/* "+ Add Angle" Button Card with Categorized Dropdown */}
+                {/* "+ Add Angle" Card */}
                 {availablePoses.length > 0 && (
                     <div className="relative">
                         <button
                             type="button"
                             onClick={() => setAddMenuOpen((prev) => !prev)}
-                            className="flex h-full min-h-[66px] w-full flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface/50 p-2 text-center hover:border-primary/50 hover:bg-primary/[0.04] transition-all cursor-pointer group select-none"
+                            className="group flex h-full min-h-[168px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-xl border border-dashed border-ink/20 bg-surface-2/30 p-3 text-center transition-colors hover:border-primary/50 hover:bg-primary/[0.04]"
                         >
-                            <div className="grid h-5 w-5 place-items-center rounded-full bg-surface-2 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                                <Plus size={13} className="text-subtle group-hover:text-primary" />
+                            <div className="grid h-7 w-7 place-items-center rounded-full bg-surface text-subtle transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                                <Plus size={15} />
                             </div>
-                            <span className="mt-1 text-2xs font-bold text-ink group-hover:text-primary">
-                                + Add Angle
+                            <span className="mt-1.5 text-xs font-bold text-ink group-hover:text-primary">
+                                Add Angle
                             </span>
-                            <span className="text-[9px] text-subtle">
-                                {availablePoses.length} more
+                            <span className="mt-0.5 text-[10px] text-subtle">
+                                {availablePoses.length} available
                             </span>
                         </button>
 
-                        {/* Categorized Dropdown Menu */}
                         {addMenuOpen && (
                             <>
                                 <div
                                     className="fixed inset-0 z-40"
                                     onClick={() => setAddMenuOpen(false)}
                                 />
-                                <div className="absolute top-full right-0 mt-2 z-50 w-72 max-w-[90vw] rounded-2xl border border-line bg-surface p-2.5 shadow-2xl ring-1 ring-black/10 backdrop-blur-md">
-                                    <div className="flex items-center justify-between border-b border-line/60 pb-2 px-1 text-2xs font-bold text-subtle uppercase tracking-wider">
+                                <div className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[90vw] rounded-2xl border border-line bg-surface p-2.5 shadow-2xl ring-1 ring-black/10 backdrop-blur-md">
+                                    <div className="flex items-center justify-between border-b border-line/60 px-1 pb-2 text-2xs font-bold uppercase tracking-wider text-subtle">
                                         <span>Add Camera Angle</span>
-                                        <span className="text-primary">{availablePoses.length} available</span>
+                                        <span className="text-primary">+{CREDITS_PER_POSE} Cr / pose</span>
                                     </div>
 
-                                    {/* Categorized Poses List */}
-                                    <div className="mt-2 max-h-72 overflow-y-auto space-y-3 pr-1">
+                                    <div className="mt-2 max-h-72 space-y-3 overflow-y-auto pr-1">
                                         {POSE_CATEGORIES.map((cat) => {
                                             const catAvailable = cat.poses.filter((p) =>
                                                 availablePoses.includes(p)
@@ -555,18 +684,18 @@ export function DigitalTwinPoseReferenceSection({
                                                                         onTogglePose(extraPose);
                                                                         setAddMenuOpen(false);
                                                                     }}
-                                                                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left hover:bg-surface-2 transition-colors group"
+                                                                    className="group flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-surface-2"
                                                                 >
                                                                     <div className="min-w-0 pr-2">
-                                                                        <div className="text-xs font-bold text-ink group-hover:text-primary transition-colors truncate">
+                                                                        <div className="truncate text-xs font-bold text-ink transition-colors group-hover:text-primary">
                                                                             {extraPose}
                                                                         </div>
-                                                                        <div className="text-[10px] text-subtle truncate">
+                                                                        <div className="truncate text-[10px] text-subtle">
                                                                             {m.subtitle}
                                                                         </div>
                                                                     </div>
-                                                                    <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[8.5px] font-semibold text-subtle group-hover:bg-primary/10 group-hover:text-primary">
-                                                                        {m.angleBadge}
+                                                                    <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[9px] font-semibold text-subtle group-hover:bg-primary/10 group-hover:text-primary">
+                                                                        +{CREDITS_PER_POSE} Cr
                                                                     </span>
                                                                 </button>
                                                             );
@@ -581,6 +710,29 @@ export function DigitalTwinPoseReferenceSection({
                         )}
                     </div>
                 )}
+            </div>
+
+            {/* Clean Single-Line Pose & Credit Summary Bar */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-surface-2/50 px-3.5 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-subtle">
+                    <span className="font-bold text-ink tabular-nums">
+                        {selectedPoses.length} {selectedPoses.length === 1 ? 'Pose' : 'Poses'} Selected
+                    </span>
+                    <span>•</span>
+                    <span>
+                        {uploadedCount > 0
+                            ? `${uploadedCount} custom reference${uploadedCount === 1 ? '' : 's'} attached`
+                            : 'Hover Demo on any card to preview studio angle'}
+                    </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 font-bold text-ink tabular-nums">
+                    <Coins size={13} className="text-primary" />
+                    <span className="font-normal text-subtle">
+                        {selectedPoses.length} × {CREDITS_PER_POSE} Cr =
+                    </span>
+                    <span className="text-primary">{totalCredits} Credits</span>
+                </div>
             </div>
 
             {referenceError && (
@@ -599,17 +751,17 @@ export function DigitalTwinPoseReferenceSection({
             )}
 
             {/* Optional Reference Moodboard, Folder Link, & Brand Instructions */}
-            <div className="mt-4 border-t border-ink/10 pt-2.5">
+            <div className="mt-3.5 border-t border-ink/10 pt-2.5">
                 <button
                     type="button"
                     onClick={() => setNotesOpen((open) => !open)}
                     aria-expanded={notesOpen}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left text-xs font-bold text-ink hover:text-primary transition-colors"
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left text-xs font-bold text-ink transition-colors hover:text-primary"
                 >
                     <div className="flex items-center gap-1.5">
                         <Folder size={13} className="text-primary" />
                         <span>Have a moodboard or styling notes?</span>
-                        <span className="font-normal text-subtle text-2xs">(Optional)</span>
+                        <span className="text-2xs font-normal text-subtle">(Optional)</span>
                     </div>
                     <ChevronDown
                         size={14}
