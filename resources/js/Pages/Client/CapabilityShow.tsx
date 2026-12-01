@@ -169,6 +169,7 @@ export default function ClientCapabilityShow({
                             initialTwinSlug={initialTwinSlug}
                             initialReference={initialReference}
                             externalSelectedTwin={selectedCatalogTwin}
+                            onBuyCredits={() => setBuyModalOpen(true)}
                             embedded
                         />
                     ) : (

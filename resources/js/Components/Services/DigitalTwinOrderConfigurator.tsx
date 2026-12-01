@@ -159,6 +159,8 @@ export interface DigitalTwinOrderConfiguratorProps {
     onActiveTwinChange?: (twin: DigitalTwinModel | null) => void;
     /** Optional externally selected twin (e.g. chosen from the in-portal Studio Twins modal). */
     externalSelectedTwin?: DigitalTwinModel | null;
+    /** Optional callback to open the Buy Credits modal from Order Summary. */
+    onBuyCredits?: () => void;
 }
 
 /**
@@ -177,6 +179,7 @@ export function DigitalTwinOrderConfigurator({
     onModeChange,
     onActiveTwinChange,
     externalSelectedTwin,
+    onBuyCredits,
 }: DigitalTwinOrderConfiguratorProps) {
     const { auth, flash, errors } = usePage<{
         auth?: {
@@ -696,9 +699,21 @@ export function DigitalTwinOrderConfigurator({
 
         // 3. Ensure at least one deliverable pose is selected
         if (selectedPoses.length === 0) {
-            setReferenceError('Please select at least one deliverable pose angle.');
+            setReferenceError('Please upload a reference photo or select at least one pose.');
             poseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
+        }
+
+        // 4. When "Use My Model" is active, every selected pose requires a reference photo
+        if (mode === 'custom' && !showStudioModels) {
+            const missingRefPoses = selectedPoses.filter((p) => !poseFiles[p]);
+            if (missingRefPoses.length > 0) {
+                setReferenceError(
+                    `Please upload a reference photo for: ${missingRefPoses.join(', ')}`
+                );
+                poseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
         }
 
         if (!clientUser) {
@@ -738,6 +753,9 @@ export function DigitalTwinOrderConfigurator({
                     formattedAttributes[attr.name] = raw;
                 }
             });
+        }
+
+        if (mode === 'custom') {
             formattedAttributes['Background'] = studioBackground.label;
         }
 
@@ -1279,7 +1297,7 @@ export function DigitalTwinOrderConfigurator({
                     onSetPoseFile={handleSetPoseFile}
                     onReassignPoseFile={handleReassignPoseFile}
                     onBulkAddFiles={handleBulkAddFiles}
-                    isReferenceRequired={false}
+                    isReferenceRequired={mode === 'custom' && !showStudioModels}
                     referenceError={resolvedReferenceError}
                     cloudLink={cloudLink}
                     onCloudLinkChange={setCloudLink}
@@ -1556,6 +1574,21 @@ export function DigitalTwinOrderConfigurator({
                         )}
                     </section>
                 )}
+
+                {/* STEP 3 (WHEN "Use Our Model" IS SELECTED IN CUSTOM MODE): Studio Background */}
+                {mode === 'custom' && !showTraitsStep && (
+                    <section className="rounded-2xl border border-ink/10 bg-surface p-3.5 shadow-xs sm:p-4">
+                        <div className="mb-1">
+                            <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
+                                Step 03
+                            </span>
+                        </div>
+                        <StudioBackgroundSelector
+                            value={studioBackground}
+                            onChange={setStudioBackground}
+                        />
+                    </section>
+                )}
             </div>
 
             {/* Right Column: Sticky Order Summary & Client Details */}
@@ -1652,18 +1685,16 @@ export function DigitalTwinOrderConfigurator({
                                     {CREDITS_PER_POSE} Cr / pose
                                 </span>
                             </div>
-                            {showTraitsStep && (
-                                <div className="flex items-center justify-between gap-2 text-2xs">
-                                    <span className="text-subtle">Background</span>
-                                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                                        <span
-                                            className="h-3 w-3 shrink-0 rounded-full border border-ink/20"
-                                            style={{ background: studioBackground.css }}
-                                        />
-                                        <span className="max-w-[140px] truncate">{studioBackground.label}</span>
-                                    </span>
-                                </div>
-                            )}
+                            <div className="flex items-center justify-between gap-2 text-2xs">
+                                <span className="text-subtle">Background</span>
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                                    <span
+                                        className="h-3 w-3 shrink-0 rounded-full border border-ink/20"
+                                        style={{ background: studioBackground.css }}
+                                    />
+                                    <span className="max-w-[140px] truncate">{studioBackground.label}</span>
+                                </span>
+                            </div>
                             <div className="flex items-center justify-between border-t border-ink/10 pt-2">
                                 <span className="inline-flex items-center gap-1 font-bold text-ink">
                                     <Coins size={13} className="text-primary" />
@@ -1674,11 +1705,29 @@ export function DigitalTwinOrderConfigurator({
                                 </span>
                             </div>
                             {clientUser && (
-                                <div className="flex items-center justify-between text-2xs text-subtle">
-                                    <span>Your Wallet Balance</span>
-                                    <span className="font-bold text-ink tabular-nums">
-                                        {(clientUser.credits_balance ?? 0).toLocaleString()} Credits
-                                    </span>
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between text-2xs text-subtle">
+                                        <span>Your Wallet Balance</span>
+                                        <span className="font-bold text-ink tabular-nums">
+                                            {(clientUser.credits_balance ?? 0).toLocaleString()} Credits
+                                        </span>
+                                    </div>
+                                    {getPoseCreditCost(selectedPoses) > (clientUser.credits_balance ?? 0) && (
+                                        <div className="flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px]">
+                                            <span className="font-semibold text-amber-900">
+                                                Need {getPoseCreditCost(selectedPoses) - (clientUser.credits_balance ?? 0)} more credits
+                                            </span>
+                                            {onBuyCredits && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onBuyCredits}
+                                                    className="cursor-pointer font-bold text-primary hover:underline"
+                                                >
+                                                    + Top up
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>

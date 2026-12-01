@@ -262,6 +262,7 @@ interface PoseCardProps {
     pose: string;
     isSelected: boolean;
     isExtraPose: boolean;
+    isReferenceRequired: boolean;
     file?: File;
     errorMessage?: string | null;
     index: number;
@@ -319,6 +320,7 @@ function PoseCard({
     pose,
     isSelected,
     isExtraPose,
+    isReferenceRequired,
     file,
     errorMessage,
     index,
@@ -493,7 +495,7 @@ function PoseCard({
                                 <Trash2 size={13} />
                             </button>
                         </div>
-                        <span className="absolute bottom-1.5 left-1.5 rounded bg-emerald-600/95 px-1.5 py-0.5 text-[8.5px] font-bold text-white shadow-xs">
+                        <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink/80 px-1.5 py-0.5 text-[8.5px] font-bold text-white backdrop-blur-xs shadow-xs">
                             Custom Ref
                         </span>
                     </>
@@ -521,9 +523,31 @@ function PoseCard({
                             className="text-subtle transition-transform group-hover/upload:scale-110 group-hover/upload:text-primary"
                         />
                         <span className="mt-1.5 text-[11px] font-semibold text-ink">
-                            {isDragging ? 'Drop photo' : 'Add Ref Photo'}
+                            {isDragging
+                                ? 'Drop photo'
+                                : isReferenceRequired
+                                  ? isSelected
+                                    ? 'Upload Ref *'
+                                    : 'Add Ref Photo'
+                                  : isSelected
+                                    ? 'Studio Pose'
+                                    : 'Add Ref Photo'}
                         </span>
-                        <span className="text-[10px] text-subtle">Optional</span>
+                        <span
+                            className={`text-[10px] ${
+                                isReferenceRequired && isSelected
+                                    ? 'font-semibold text-danger'
+                                    : 'text-subtle'
+                            }`}
+                        >
+                            {isReferenceRequired
+                                ? isSelected
+                                    ? 'Required'
+                                    : 'Upload to select'
+                                : isSelected
+                                  ? '+ Add Ref (Opt)'
+                                  : 'Optional'}
+                        </span>
                     </div>
                 )}
             </div>
@@ -574,6 +598,7 @@ export function DigitalTwinPoseReferenceSection({
     poseErrors = {},
     onSetPoseFile,
     onBulkAddFiles,
+    isReferenceRequired = false,
     referenceError,
     cloudLink,
     onCloudLinkChange,
@@ -635,7 +660,9 @@ export function DigitalTwinPoseReferenceSection({
                         Deliverable Shots &amp; Pose References
                     </h2>
                     <p className="mt-0.5 text-xs text-subtle">
-                        Select poses or upload reference photos ({CREDITS_PER_POSE} credits per selected pose). Only selected poses are counted.
+                        {isReferenceRequired
+                            ? `Upload a reference photo for each pose you want generated (${CREDITS_PER_POSE} credits per pose).`
+                            : `Select poses or upload reference photos (${CREDITS_PER_POSE} credits per selected pose). Only selected poses are counted.`}
                     </p>
                 </div>
 
@@ -675,6 +702,7 @@ export function DigitalTwinPoseReferenceSection({
                         pose={pose}
                         isSelected={selectedPoses.includes(pose)}
                         isExtraPose={!(DEFAULT_POSES as readonly string[]).includes(pose)}
+                        isReferenceRequired={isReferenceRequired}
                         file={poseFiles[pose]}
                         errorMessage={poseErrors[pose]}
                         index={index}
