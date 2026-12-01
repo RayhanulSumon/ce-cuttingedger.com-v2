@@ -1268,13 +1268,34 @@ export function DigitalTwinOrderConfigurator({
                     )}
                 </section>
 
-                {/* STEP 2 (ONLY WHEN "Use My Model" IS SELECTED): Model Traits & Measurements */}
+                {/* STEP 2: Camera Poses (6 Core + Other Dropdown) & Required Reference Pose Thumbnails */}
+                <DigitalTwinPoseReferenceSection
+                    stepLabel="Step 02"
+                    selectedPoses={selectedPoses}
+                    onTogglePose={togglePose}
+                    onSetSelectedPoses={handleSetSelectedPoses}
+                    poseFiles={poseFiles}
+                    poseErrors={poseErrors}
+                    onSetPoseFile={handleSetPoseFile}
+                    onReassignPoseFile={handleReassignPoseFile}
+                    onBulkAddFiles={handleBulkAddFiles}
+                    isReferenceRequired={false}
+                    referenceError={resolvedReferenceError}
+                    cloudLink={cloudLink}
+                    onCloudLinkChange={setCloudLink}
+                    instructions={instructions}
+                    onInstructionsChange={setInstructions}
+                    sectionRef={poseSectionRef}
+                    demoTwin={activeTwin || twins[0]}
+                />
+
+                {/* STEP 3 (ONLY WHEN "Use My Model" IS SELECTED): Model Traits & Measurements */}
                 {showTraitsStep && (
                     <section className="rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs sm:p-5">
                         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-2.5">
                             <div>
                                 <span className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">
-                                    Step 02
+                                    Step 03
                                 </span>
                                 <h2 className="mt-0.5 text-base font-bold text-ink sm:text-lg">
                                     Model Traits &amp; Build
@@ -1535,27 +1556,6 @@ export function DigitalTwinOrderConfigurator({
                         )}
                     </section>
                 )}
-
-                {/* STEP 2 or 3: Camera Poses (6 Core + Other Dropdown) & Required Reference Pose Thumbnails */}
-                <DigitalTwinPoseReferenceSection
-                    stepLabel={showTraitsStep ? 'Step 03' : 'Step 02'}
-                    selectedPoses={selectedPoses}
-                    onTogglePose={togglePose}
-                    onSetSelectedPoses={handleSetSelectedPoses}
-                    poseFiles={poseFiles}
-                    poseErrors={poseErrors}
-                    onSetPoseFile={handleSetPoseFile}
-                    onReassignPoseFile={handleReassignPoseFile}
-                    onBulkAddFiles={handleBulkAddFiles}
-                    isReferenceRequired={false}
-                    referenceError={resolvedReferenceError}
-                    cloudLink={cloudLink}
-                    onCloudLinkChange={setCloudLink}
-                    instructions={instructions}
-                    onInstructionsChange={setInstructions}
-                    sectionRef={poseSectionRef}
-                    demoTwin={activeTwin || twins[0]}
-                />
             </div>
 
             {/* Right Column: Sticky Order Summary & Client Details */}
