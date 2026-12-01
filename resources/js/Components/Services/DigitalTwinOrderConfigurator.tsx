@@ -40,6 +40,7 @@ import {
     DEFAULT_POSES,
     DigitalTwinPoseReferenceSection,
     getPoseCreditCost,
+    getPoseShotCount,
 } from './DigitalTwinPoseReferenceSection';
 import {
     DEFAULT_STUDIO_BACKGROUND,
@@ -328,7 +329,7 @@ export function DigitalTwinOrderConfigurator({
         }
         return [];
     });
-    const [poseFiles, setPoseFiles] = useState<Record<string, File>>({});
+    const [poseFiles, setPoseFiles] = useState<Record<string, File[]>>({});
     const [referenceError, setReferenceError] = useState<string | null>(null);
     const [facePhotoError, setFacePhotoError] = useState<string | null>(null);
 
@@ -457,15 +458,17 @@ export function DigitalTwinOrderConfigurator({
     useEffect(() => {
         let active = true;
         readOrderDraftFiles<{
-            poseFiles?: Record<string, File>;
+            poseFiles?: Record<string, File[] | File>;
             customModelFile?: File | null;
         }>(FILES_DRAFT_KEY).then((saved) => {
             if (!active) return;
             if (saved?.poseFiles && typeof saved.poseFiles === 'object') {
-                const validPoseFiles: Record<string, File> = {};
-                Object.entries(saved.poseFiles).forEach(([pose, file]) => {
-                    if (file instanceof File) {
-                        validPoseFiles[pose] = file;
+                const validPoseFiles: Record<string, File[]> = {};
+                Object.entries(saved.poseFiles).forEach(([pose, raw]) => {
+                    const list = Array.isArray(raw) ? raw : [raw];
+                    const clean = list.filter((f): f is File => f instanceof File);
+                    if (clean.length > 0) {
+                        validPoseFiles[pose] = clean;
                     }
                 });
                 if (Object.keys(validPoseFiles).length > 0) {
@@ -531,18 +534,18 @@ export function DigitalTwinOrderConfigurator({
         setSelectedPoses(nextPoses);
     };
 
-    const handleSetPoseFile = (pose: string, file: File | null) => {
+    const handleSetPoseFiles = (pose: string, files: File[]) => {
         setReferenceError(null);
         setPoseFiles((prev) => {
             const next = { ...prev };
-            if (!file) {
+            if (files.length === 0) {
                 delete next[pose];
             } else {
-                next[pose] = file;
+                next[pose] = files;
             }
             return next;
         });
-        if (file) {
+        if (files.length > 0) {
             setSelectedPoses((prev) => (prev.includes(pose) ? prev : [...prev, pose]));
         }
     };
@@ -575,15 +578,15 @@ export function DigitalTwinOrderConfigurator({
             let fileIdx = 0;
             for (const pose of slots) {
                 if (fileIdx >= files.length) break;
-                if (!next[pose]) {
-                    next[pose] = files[fileIdx++];
+                if (!next[pose] || next[pose].length === 0) {
+                    next[pose] = [files[fileIdx++]];
                     addedPoses.push(pose);
                 }
             }
             let slotIdx = 0;
             while (fileIdx < files.length && slotIdx < slots.length) {
                 const targetPose = slots[slotIdx++];
-                next[targetPose] = files[fileIdx++];
+                next[targetPose] = [...(next[targetPose] ?? []), files[fileIdx++]];
                 addedPoses.push(targetPose);
             }
             return next;
@@ -670,7 +673,7 @@ export function DigitalTwinOrderConfigurator({
     const uploadedPoseEntries = useMemo(
         () =>
             selectedPoses
-                .filter((pose) => Boolean(poseFiles[pose]))
+                .filter((pose) => (poseFiles[pose]?.length ?? 0) > 0)
                 .map((pose) => [pose, poseFiles[pose]] as const),
         [selectedPoses, poseFiles]
     );
@@ -704,9 +707,9 @@ export function DigitalTwinOrderConfigurator({
             return;
         }
 
-        // 4. When "Use My Model" is active, every selected pose requires a reference photo
+        // 4. When "Use My Model" is active, every selected pose requires at least one reference photo
         if (mode === 'custom' && !showStudioModels) {
-            const missingRefPoses = selectedPoses.filter((p) => !poseFiles[p]);
+            const missingRefPoses = selectedPoses.filter((p) => (poseFiles[p]?.length ?? 0) === 0);
             if (missingRefPoses.length > 0) {
                 setReferenceError(
                     `Please upload a reference photo for: ${missingRefPoses.join(', ')}`
@@ -759,9 +762,9 @@ export function DigitalTwinOrderConfigurator({
             formattedAttributes['Background'] = studioBackground.label;
         }
 
-        const poseReferencesPayload: Record<string, File> = {};
-        uploadedPoseEntries.forEach(([pose, file]) => {
-            poseReferencesPayload[pose] = file;
+        const poseReferencesPayload: Record<string, File[]> = {};
+        uploadedPoseEntries.forEach(([pose, files]) => {
+            poseReferencesPayload[pose] = files;
         });
 
         const attachmentsPayload: File[] = [
@@ -1292,7 +1295,7 @@ export function DigitalTwinOrderConfigurator({
                     onSetSelectedPoses={handleSetSelectedPoses}
                     poseFiles={poseFiles}
                     poseErrors={poseErrors}
-                    onSetPoseFile={handleSetPoseFile}
+                    onSetPoseFiles={handleSetPoseFiles}
                     onReassignPoseFile={handleReassignPoseFile}
                     onBulkAddFiles={handleBulkAddFiles}
                     isReferenceRequired={mode === 'custom' && !showStudioModels}
@@ -1676,11 +1679,11 @@ export function DigitalTwinOrderConfigurator({
                             <div className="flex items-center justify-between text-2xs">
                                 <span className="text-subtle">
                                     {uploadedPoseEntries.length > 0
-                                        ? `${uploadedPoseEntries.length} custom reference${uploadedPoseEntries.length === 1 ? '' : 's'} attached`
+                                        ? `${getPoseShotCount(selectedPoses, poseFiles)} total shot${getPoseShotCount(selectedPoses, poseFiles) === 1 ? '' : 's'} queued`
                                         : 'Studio catalog angles'}
                                 </span>
                                 <span className="font-semibold text-subtle tabular-nums">
-                                    {CREDITS_PER_POSE} Cr / pose
+                                    {CREDITS_PER_POSE} Cr / shot
                                 </span>
                             </div>
                             <div className="flex items-center justify-between gap-2 text-2xs">
@@ -1699,7 +1702,7 @@ export function DigitalTwinOrderConfigurator({
                                     Pose Credit Cost
                                 </span>
                                 <span className="font-display text-sm font-bold text-primary tabular-nums">
-                                    {getPoseCreditCost(selectedPoses)} Credits
+                                    {getPoseCreditCost(selectedPoses, poseFiles)} Credits
                                 </span>
                             </div>
                             {clientUser && (
@@ -1710,11 +1713,11 @@ export function DigitalTwinOrderConfigurator({
                                             {(clientUser.credits_balance ?? 0).toLocaleString()} Credits
                                         </span>
                                     </div>
-                                    {getPoseCreditCost(selectedPoses) > (clientUser.credits_balance ?? 0) && (
+                                    {getPoseCreditCost(selectedPoses, poseFiles) > (clientUser.credits_balance ?? 0) && (
                                         <div className="flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px]">
                                             <span className="font-semibold text-amber-900">
                                                 Balance after order:{' '}
-                                                {((clientUser.credits_balance ?? 0) - getPoseCreditCost(selectedPoses)).toLocaleString()}{' '}
+                                                {((clientUser.credits_balance ?? 0) - getPoseCreditCost(selectedPoses, poseFiles)).toLocaleString()}{' '}
                                                 Credits
                                             </span>
                                             {onBuyCredits && (
@@ -1913,8 +1916,8 @@ export function DigitalTwinOrderConfigurator({
                                     {!clientUser
                                         ? 'Sign in & Submit Order'
                                         : mode === 'custom'
-                                          ? getPoseCreditCost(selectedPoses) > 0
-                                              ? `Confirm Order (${getPoseCreditCost(selectedPoses)} Credits)`
+                                          ? getPoseCreditCost(selectedPoses, poseFiles) > 0
+                                              ? `Confirm Order (${getPoseCreditCost(selectedPoses, poseFiles)} Credits)`
                                               : 'Confirm Order'
                                           : mode === 'preset'
                                             ? `Order Pose Preset (${activeTwin?.presetPrice ?? '$149'})`

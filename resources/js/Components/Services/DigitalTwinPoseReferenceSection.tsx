@@ -23,8 +23,21 @@ export const DEFAULT_POSES = ['Front', 'Side', 'Close-Up', 'Back', 'Detail'] as 
 
 export const CREDITS_PER_POSE = 5;
 
-export function getPoseCreditCost(poses: readonly string[]): number {
-    return poses.length * CREDITS_PER_POSE;
+export function getPoseShotCount(
+    poses: readonly string[],
+    poseFiles?: Record<string, File[]>
+): number {
+    return poses.reduce((sum, pose) => {
+        const count = poseFiles?.[pose]?.length ?? 0;
+        return sum + Math.max(1, count);
+    }, 0);
+}
+
+export function getPoseCreditCost(
+    poses: readonly string[],
+    poseFiles?: Record<string, File[]>
+): number {
+    return getPoseShotCount(poses, poseFiles) * CREDITS_PER_POSE;
 }
 
 export const ADDITIONAL_POSES = [
@@ -246,9 +259,9 @@ interface DigitalTwinPoseReferenceSectionProps {
     selectedPoses: string[];
     onTogglePose: (pose: string) => void;
     onSetSelectedPoses?: (poses: string[]) => void;
-    poseFiles?: Record<string, File>;
+    poseFiles?: Record<string, File[]>;
     poseErrors?: Record<string, string>;
-    onSetPoseFile?: (pose: string, file: File | null) => void;
+    onSetPoseFiles?: (pose: string, files: File[]) => void;
     onReassignPoseFile?: (fromPose: string, toPose: string) => void;
     onBulkAddFiles?: (files: File[]) => void;
     isReferenceRequired?: boolean;
@@ -267,12 +280,13 @@ interface PoseCardProps {
     isExtraPose: boolean;
     isReferenceRequired: boolean;
     demoTwin?: DigitalTwinModel | null;
-    file?: File;
+    files?: File[];
     errorMessage?: string | null;
     index: number;
     totalCount: number;
     onToggle: () => void;
-    onSelectFile: (file: File | null) => void;
+    onSelectFiles: (files: File[]) => void;
+    onOpenPreview: () => void;
 }
 
 function PoseDemoPopover({
@@ -326,12 +340,13 @@ function PoseCard({
     isExtraPose,
     isReferenceRequired,
     demoTwin,
-    file,
+    files = [],
     errorMessage,
     index,
     totalCount,
     onToggle,
-    onSelectFile,
+    onSelectFiles,
+    onOpenPreview,
 }: PoseCardProps) {
     const meta = POSE_METADATA[pose] ?? POSE_METADATA['Front'];
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -344,20 +359,33 @@ function PoseCard({
         return demoTwin.poses.find((p) => getShortPoseName(p.id) === pose) ?? null;
     }, [isReferenceRequired, isSelected, demoTwin, pose]);
 
-    const previewUrl = useMemo(() => {
-        if (!file || !file.type.startsWith('image/')) {
-            return null;
-        }
-        return URL.createObjectURL(file);
-    }, [file]);
+    const previewUrls = useMemo(() => {
+        return files
+            .filter((f) => f.type.startsWith('image/'))
+            .map((f) => URL.createObjectURL(f));
+    }, [files]);
 
     useEffect(() => {
         return () => {
-            if (previewUrl) {
-                URL.revokeObjectURL(previewUrl);
-            }
+            previewUrls.forEach((url) => URL.revokeObjectURL(url));
         };
-    }, [previewUrl]);
+    }, [previewUrls]);
+
+    const primaryPreviewUrl = previewUrls[0] ?? null;
+
+    const appendFiles = (incoming: File[]) => {
+        if (incoming.length === 0) return;
+        const merged = [...files];
+        incoming.forEach((nextFile) => {
+            const exists = merged.some(
+                (f) => f.name === nextFile.name && f.size === nextFile.size
+            );
+            if (!exists) {
+                merged.push(nextFile);
+            }
+        });
+        onSelectFiles(merged);
+    };
 
     const isFirst = index === 0;
     const isLast = index >= totalCount - 2;
@@ -390,9 +418,9 @@ function PoseCard({
                 e.preventDefault();
                 e.stopPropagation();
                 setIsDragging(false);
-                const dropped = e.dataTransfer.files?.[0];
-                if (dropped) {
-                    onSelectFile(dropped);
+                const dropped = Array.from(e.dataTransfer.files ?? []);
+                if (dropped.length > 0) {
+                    appendFiles(dropped);
                 }
             }}
             className={`relative flex flex-col rounded-xl border p-1.5 transition-all duration-150 ${
@@ -408,11 +436,12 @@ function PoseCard({
             <input
                 ref={inputRef}
                 type="file"
+                multiple
                 accept=".jpg,.jpeg,.png,.webp,.tiff,.psd"
                 onChange={(e) => {
-                    const selected = e.target.files?.[0] ?? null;
-                    if (selected) {
-                        onSelectFile(selected);
+                    const selected = Array.from(e.target.files ?? []);
+                    if (selected.length > 0) {
+                        appendFiles(selected);
                     }
                     e.currentTarget.value = '';
                 }}
@@ -464,20 +493,20 @@ function PoseCard({
                     }
                 }}
                 title={
-                    file
-                        ? `Reference: ${file.name} (Click to replace)`
-                        : `Upload reference photo for ${pose} (auto-selects pose)`
+                    files.length > 0
+                        ? `${files.length} reference photo(s) attached (Click to add more)`
+                        : `Upload one or more reference photos for ${pose} (auto-selects pose)`
                 }
                 className={`group/upload relative mt-1.5 h-28 w-full cursor-pointer overflow-hidden rounded-lg transition-colors sm:h-32 ${
-                    file
+                    files.length > 0
                         ? 'bg-surface-2'
                         : 'bg-surface-2/60 hover:bg-primary/[0.06]'
                 }`}
             >
-                {previewUrl ? (
+                {primaryPreviewUrl ? (
                     <>
                         <img
-                            src={previewUrl}
+                            src={primaryPreviewUrl}
                             alt={`${pose} reference`}
                             className="h-full w-full object-cover object-top"
                         />
@@ -486,10 +515,22 @@ function PoseCard({
                                 type="button"
                                 onClick={(e) => {
                                     e.stopPropagation();
+                                    onOpenPreview();
+                                }}
+                                aria-label={`Preview ${pose} photos`}
+                                title={`Preview all (${files.length})`}
+                                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-white text-ink shadow transition-transform hover:scale-105"
+                            >
+                                <Eye size={13} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
                                     inputRef.current?.click();
                                 }}
-                                aria-label={`Replace ${pose} photo`}
-                                title="Replace photo"
+                                aria-label={`Add more ${pose} photos`}
+                                title="Add more reference photos"
                                 className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-white text-ink shadow transition-transform hover:scale-105"
                             >
                                 <ImagePlus size={13} />
@@ -498,30 +539,38 @@ function PoseCard({
                                 type="button"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    onSelectFile(null);
+                                    onSelectFiles([]);
                                 }}
-                                aria-label={`Remove ${pose} photo`}
-                                title="Remove photo"
+                                aria-label={`Remove ${pose} photos`}
+                                title="Clear all photos"
                                 className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-danger text-white shadow transition-transform hover:scale-105"
                             >
                                 <Trash2 size={13} />
                             </button>
                         </div>
-                        <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink/80 px-1.5 py-0.5 text-[8.5px] font-bold text-white backdrop-blur-xs shadow-xs">
-                            Custom Ref
-                        </span>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenPreview();
+                            }}
+                            className="absolute bottom-1.5 left-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md bg-ink/85 px-1.5 py-0.5 text-[8.5px] font-bold text-white backdrop-blur-xs shadow-xs hover:bg-primary"
+                        >
+                            <Eye size={9} />
+                            <span>{files.length > 1 ? `${files.length} Photos` : '1 Photo'}</span>
+                        </button>
                     </>
-                ) : file ? (
+                ) : files.length > 0 ? (
                     <div className="flex h-full flex-col items-center justify-center p-2 text-center">
                         <Check size={16} className="text-emerald-600" />
                         <span className="mt-1 line-clamp-2 text-[10px] font-semibold text-ink">
-                            {file.name}
+                            {files.length} file(s)
                         </span>
                         <button
                             type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                onSelectFile(null);
+                                onSelectFiles([]);
                             }}
                             className="mt-1 text-[9px] font-bold text-danger hover:underline"
                         >
@@ -604,7 +653,7 @@ function PoseCard({
                         isSelected ? 'text-primary' : 'text-subtle'
                     }`}
                 >
-                    {CREDITS_PER_POSE} Cr
+                    {Math.max(1, files.length) * CREDITS_PER_POSE} Cr
                 </span>
             </div>
 
@@ -628,7 +677,7 @@ export function DigitalTwinPoseReferenceSection({
     onTogglePose,
     poseFiles = {},
     poseErrors = {},
-    onSetPoseFile,
+    onSetPoseFiles,
     onBulkAddFiles,
     isReferenceRequired = false,
     referenceError,
@@ -641,6 +690,7 @@ export function DigitalTwinPoseReferenceSection({
 }: DigitalTwinPoseReferenceSectionProps) {
     const [notesOpen, setNotesOpen] = useState(Boolean(cloudLink || instructions));
     const [addMenuOpen, setAddMenuOpen] = useState(false);
+    const [previewModalPose, setPreviewModalPose] = useState<string | null>(null);
     const [menuPlacement, setMenuPlacement] = useState<{
         vertical: 'up' | 'down';
         horizontal: 'left' | 'right';
@@ -660,9 +710,14 @@ export function DigitalTwinPoseReferenceSection({
         return ALL_POSES.filter((p) => !visiblePoses.includes(p));
     }, [visiblePoses]);
 
-    const totalCredits = getPoseCreditCost(selectedPoses);
+    const totalShots = getPoseShotCount(selectedPoses, poseFiles);
+    const totalCredits = getPoseCreditCost(selectedPoses, poseFiles);
     const uploadedCount = useMemo(
-        () => selectedPoses.filter((p) => Boolean(poseFiles[p])).length,
+        () =>
+            selectedPoses.reduce(
+                (sum, p) => sum + (poseFiles[p]?.length ?? 0),
+                0
+            ),
         [selectedPoses, poseFiles]
     );
 
@@ -737,12 +792,13 @@ export function DigitalTwinPoseReferenceSection({
                         isExtraPose={!(DEFAULT_POSES as readonly string[]).includes(pose)}
                         isReferenceRequired={isReferenceRequired}
                         demoTwin={demoTwin}
-                        file={poseFiles[pose]}
+                        files={poseFiles[pose] ?? []}
                         errorMessage={poseErrors[pose]}
                         index={index}
                         totalCount={visiblePoses.length + (availablePoses.length > 0 ? 1 : 0)}
                         onToggle={() => onTogglePose(pose)}
-                        onSelectFile={(file) => onSetPoseFile?.(pose, file)}
+                        onSelectFiles={(files) => onSetPoseFiles?.(pose, files)}
+                        onOpenPreview={() => setPreviewModalPose(pose)}
                     />
                 ))}
 
@@ -869,7 +925,7 @@ export function DigitalTwinPoseReferenceSection({
                 <div className="flex items-center gap-1.5 font-bold text-ink tabular-nums">
                     <Coins size={13} className="text-primary" />
                     <span className="font-normal text-subtle">
-                        {selectedPoses.length} × {CREDITS_PER_POSE} Cr =
+                        {totalShots} × {CREDITS_PER_POSE} Cr =
                     </span>
                     <span className="text-primary">{totalCredits} Credits</span>
                 </div>
@@ -945,6 +1001,102 @@ export function DigitalTwinPoseReferenceSection({
                     </div>
                 )}
             </div>
+
+            {previewModalPose && (
+                <div
+                    className="fixed inset-0 z-[600] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+                    onClick={() => setPreviewModalPose(null)}
+                >
+                    <div
+                        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+                            <div>
+                                <span className="text-2xs font-bold uppercase tracking-wider text-primary">
+                                    Pose Reference Photos
+                                </span>
+                                <h3 className="text-base font-bold text-ink">
+                                    {previewModalPose} ({(poseFiles[previewModalPose] ?? []).length}{' '}
+                                    {(poseFiles[previewModalPose] ?? []).length === 1
+                                        ? 'Photo'
+                                        : 'Photos'}{' '}
+                                    · {Math.max(1, (poseFiles[previewModalPose] ?? []).length) * CREDITS_PER_POSE}{' '}
+                                    Credits)
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPreviewModalPose(null)}
+                                aria-label="Close pose preview"
+                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-surface-2 text-ink hover:bg-surface-3"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-5">
+                            {(poseFiles[previewModalPose] ?? []).length > 0 ? (
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {(poseFiles[previewModalPose] ?? []).map((f, idx) => {
+                                        const thumb = f.type.startsWith('image/')
+                                            ? URL.createObjectURL(f)
+                                            : null;
+                                        return (
+                                            <div
+                                                key={`${f.name}-${idx}`}
+                                                className="overflow-hidden rounded-2xl border border-line bg-surface-2"
+                                            >
+                                                <div className="relative aspect-[3/4] w-full bg-surface">
+                                                    {thumb ? (
+                                                        <img
+                                                            src={thumb}
+                                                            alt={`${previewModalPose} #${idx + 1}`}
+                                                            className="h-full w-full object-cover object-top"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex h-full items-center justify-center text-xs text-subtle">
+                                                            {f.name}
+                                                        </div>
+                                                    )}
+                                                    <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-bold text-white">
+                                                        #{idx + 1}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center justify-between gap-2 px-2.5 py-2 text-2xs">
+                                                    <span className="truncate font-semibold text-ink">
+                                                        {f.name}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const next = (
+                                                                poseFiles[previewModalPose] ?? []
+                                                            ).filter((_, i) => i !== idx);
+                                                            onSetPoseFiles?.(previewModalPose, next);
+                                                            if (next.length === 0) {
+                                                                setPreviewModalPose(null);
+                                                            }
+                                                        }}
+                                                        className="shrink-0 cursor-pointer text-danger hover:text-danger-hover"
+                                                        title="Remove photo"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <p className="py-8 text-center text-xs text-subtle">
+                                    No reference photos attached to this pose yet.
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

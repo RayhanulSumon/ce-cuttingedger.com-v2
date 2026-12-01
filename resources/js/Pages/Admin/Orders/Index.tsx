@@ -939,27 +939,34 @@ export default function OrdersIndex({
                                                                 {Object.entries(
                                                                     selectedOrder.specifications
                                                                         .pose_reference_images
-                                                                ).map(([poseLabel, imgUrl]) => (
-                                                                    <button
-                                                                        key={poseLabel}
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            setPreviewImage(
-                                                                                String(imgUrl)
-                                                                            )
-                                                                        }
-                                                                        className="group relative overflow-hidden rounded-lg border border-line bg-surface text-left hover:border-primary/40"
-                                                                    >
-                                                                        <img
-                                                                            src={String(imgUrl)}
-                                                                            alt={poseLabel}
-                                                                            className="h-16 w-full object-cover"
-                                                                        />
-                                                                        <span className="block truncate px-1.5 py-0.5 text-2xs font-semibold text-ink">
-                                                                            {poseLabel}
-                                                                        </span>
-                                                                    </button>
-                                                                ))}
+                                                                ).flatMap(([poseLabel, rawUrls]) => {
+                                                                    const urls = Array.isArray(rawUrls)
+                                                                        ? rawUrls
+                                                                        : [rawUrls];
+                                                                    return urls.map((imgUrl, idx) => (
+                                                                        <button
+                                                                            key={`${poseLabel}-${idx}`}
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setPreviewImage(
+                                                                                    String(imgUrl)
+                                                                                )
+                                                                            }
+                                                                            className="group relative overflow-hidden rounded-lg border border-line bg-surface text-left hover:border-primary/40"
+                                                                        >
+                                                                            <img
+                                                                                src={String(imgUrl)}
+                                                                                alt={poseLabel}
+                                                                                className="h-16 w-full object-cover"
+                                                                            />
+                                                                            <span className="block truncate px-1.5 py-0.5 text-2xs font-semibold text-ink">
+                                                                                {urls.length > 1
+                                                                                    ? `${poseLabel} #${idx + 1}`
+                                                                                    : poseLabel}
+                                                                            </span>
+                                                                        </button>
+                                                                    ));
+                                                                })}
                                                             </div>
                                                         </div>
                                                     )}

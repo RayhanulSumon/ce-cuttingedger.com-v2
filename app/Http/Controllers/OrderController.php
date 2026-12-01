@@ -97,7 +97,8 @@ class OrderController extends Controller
             'cloud_link' => ['nullable', 'string', 'max:1000'],
             'custom_model_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'pose_references' => ['nullable', 'array'],
-            'pose_references.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
+            'pose_references.*' => ['nullable'],
+            'pose_references.*.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'attachments.*' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd,zip,pdf'],
             'landing_page_url' => ['nullable', 'string', 'max:1000'],
             'submission_page_url' => ['nullable', 'string', 'max:1000'],
@@ -131,12 +132,21 @@ class OrderController extends Controller
         }
 
         if ($request->hasFile('pose_references')) {
-            foreach ($request->file('pose_references') as $poseName => $file) {
-                if ($file && $file->isValid()) {
-                    $path = $file->store('orders/digital-twins', 'public');
-                    $url = '/storage/'.$path;
-                    $poseReferenceImages[(string) $poseName] = $url;
-                    $uploadedUrls[] = $url;
+            foreach ($request->file('pose_references') as $poseName => $poseFiles) {
+                $files = is_array($poseFiles) ? $poseFiles : [$poseFiles];
+                $urlsForPose = [];
+                foreach ($files as $file) {
+                    if ($file && $file->isValid()) {
+                        $path = $file->store('orders/digital-twins', 'public');
+                        $url = '/storage/'.$path;
+                        $urlsForPose[] = $url;
+                        $uploadedUrls[] = $url;
+                    }
+                }
+                if ($urlsForPose !== []) {
+                    $poseReferenceImages[(string) $poseName] = count($urlsForPose) === 1
+                        ? $urlsForPose[0]
+                        : $urlsForPose;
                 }
             }
         }
@@ -185,7 +195,13 @@ class OrderController extends Controller
         }
 
         $creditsPerPose = 5;
-        $creditsRequired = $mode === 'custom' ? count($selectedPoses) * $creditsPerPose : 0;
+        $totalShots = 0;
+        foreach ($selectedPoses as $poseName) {
+            $refs = $poseReferenceImages[$poseName] ?? null;
+            $refCount = is_array($refs) ? count($refs) : ($refs ? 1 : 0);
+            $totalShots += max(1, $refCount);
+        }
+        $creditsRequired = $mode === 'custom' ? $totalShots * $creditsPerPose : 0;
 
         $specifications = [
             'mode' => $mode,
@@ -193,6 +209,7 @@ class OrderController extends Controller
             'reference_twin_name' => $twin?->name ?? ($validated['reference_twin_name'] ?? 'Build from scratch'),
             'look_number' => $twin?->look_number,
             'selected_poses' => $selectedPoses,
+            'total_shots' => $totalShots,
             'credits_per_pose' => $creditsPerPose,
             'estimated_credits' => $creditsRequired,
             'pose_reference_images' => $poseReferenceImages,
