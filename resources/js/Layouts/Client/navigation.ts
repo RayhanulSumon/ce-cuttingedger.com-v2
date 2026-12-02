@@ -1,4 +1,15 @@
-import { Coins, LucideIcon, Scissors, Settings, Shirt, ShoppingBag, Users } from 'lucide-react';
+import {
+    ArrowLeftRight,
+    Coins,
+    FileDown,
+    LucideIcon,
+    Maximize2,
+    Scissors,
+    Settings,
+    Shirt,
+    ShoppingBag,
+    Users,
+} from 'lucide-react';
 
 export interface CapabilityNavItem {
     name: string;
@@ -7,9 +18,15 @@ export interface CapabilityNavItem {
 }
 
 export const CAPABILITY_SERVICES: readonly CapabilityNavItem[] = [
-    { name: 'Background Removal', href: '/portal/capabilities/background-removal', icon: Scissors },
     { name: 'AI fashion models', href: '/portal/capabilities/ai-fashion-models', icon: Users },
     { name: 'Virtual Try-On', href: '/portal/capabilities/virtual-try-on', icon: Shirt },
+];
+
+export const USEFUL_TOOLS: readonly CapabilityNavItem[] = [
+    { name: 'Background Removal', href: '/portal/capabilities/background-removal', icon: Scissors },
+    { name: 'Image Resizer', href: '/portal/tools/image-resizer', icon: Maximize2 },
+    { name: 'Image Compressor', href: '/portal/tools/image-compressor', icon: FileDown },
+    { name: 'Image Converter', href: '/portal/tools/image-converter', icon: ArrowLeftRight },
 ];
 
 export interface PrimaryNavItem {

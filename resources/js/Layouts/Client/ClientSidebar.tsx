@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, ChevronDown, Coins, Layers, LayoutDashboard } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Coins, Layers, LayoutDashboard, Wrench } from 'lucide-react';
 import { ClientUserMenu } from '@/Components/Client/ClientUserMenu';
 import {
     Sidebar,
@@ -13,7 +13,7 @@ import {
     SidebarMenuItem,
 } from '@/Components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { CAPABILITY_SERVICES, PrimaryNavItem } from './navigation';
+import { CAPABILITY_SERVICES, PrimaryNavItem, USEFUL_TOOLS } from './navigation';
 
 interface ClientSidebarProps {
     pathname: string;
@@ -29,8 +29,10 @@ const IDLE_ITEM = 'font-medium text-muted hover:bg-surface-2 hover:text-ink';
 /** Client portal sidebar: brand, overview, capabilities group, primary links and account footer. */
 export function ClientSidebar({ pathname, url, primaryNav, availableCredits, user }: ClientSidebarProps) {
     const contentRef = useRef<HTMLDivElement>(null);
-    const isCapabilitiesActive = pathname.startsWith('/portal/capabilities');
+    const isCapabilitiesActive = CAPABILITY_SERVICES.some((service) => pathname === service.href);
+    const isToolsActive = USEFUL_TOOLS.some((tool) => pathname === tool.href);
     const [capabilitiesOpen, setCapabilitiesOpen] = useState<boolean>(true);
+    const [toolsOpen, setToolsOpen] = useState<boolean>(true);
     const isOverview = pathname === '/portal';
 
     useEffect(() => {
@@ -38,6 +40,12 @@ export function ClientSidebar({ pathname, url, primaryNav, availableCredits, use
             setCapabilitiesOpen(true);
         }
     }, [isCapabilitiesActive]);
+
+    useEffect(() => {
+        if (isToolsActive) {
+            setToolsOpen(true);
+        }
+    }, [isToolsActive]);
 
     useLayoutEffect(() => {
         const saved = sessionStorage.getItem('client_sidebar_scroll');
@@ -132,6 +140,55 @@ export function ClientSidebar({ pathname, url, primaryNav, availableCredits, use
                                                     className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-primary-foreground' : 'text-faint')}
                                                 />
                                                 <span className="flex-1 truncate">{service.name}</span>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </SidebarMenuItem>
+
+                        <SidebarMenuItem>
+                            <button
+                                type="button"
+                                onClick={() => setToolsOpen((open) => !open)}
+                                aria-expanded={toolsOpen}
+                                className={cn(
+                                    'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors',
+                                    isToolsActive
+                                        ? 'bg-primary-soft font-semibold text-primary-ink'
+                                        : 'text-muted hover:bg-surface-2 hover:text-ink'
+                                )}
+                            >
+                                <Wrench className={cn('h-4 w-4 shrink-0', isToolsActive ? 'text-primary' : 'text-faint')} />
+                                <span className="flex-1 truncate text-left">Useful Tools</span>
+                                <ChevronDown
+                                    className={cn('h-3.5 w-3.5 text-faint transition-transform duration-200', toolsOpen && 'rotate-180')}
+                                />
+                            </button>
+
+                            {toolsOpen && (
+                                <div className="ml-4 mt-1 space-y-0.5 border-l border-line pl-3">
+                                    {USEFUL_TOOLS.map((tool) => {
+                                        const ToolIcon = tool.icon;
+                                        const isActive = pathname === tool.href;
+                                        return (
+                                            <Link
+                                                key={tool.href}
+                                                href={tool.href}
+                                                preserveScroll
+                                                prefetch
+                                                cacheFor="1m"
+                                                className={cn(
+                                                    'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors',
+                                                    isActive
+                                                        ? 'bg-primary font-semibold text-primary-foreground shadow-xs'
+                                                        : 'text-muted hover:bg-surface-2 hover:text-ink'
+                                                )}
+                                            >
+                                                <ToolIcon
+                                                    className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-primary-foreground' : 'text-faint')}
+                                                />
+                                                <span className="flex-1 truncate">{tool.name}</span>
                                             </Link>
                                         );
                                     })}

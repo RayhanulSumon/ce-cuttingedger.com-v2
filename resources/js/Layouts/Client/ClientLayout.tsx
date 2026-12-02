@@ -39,6 +39,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
 
         schedule(() => {
             if (!pathname.startsWith('/portal/capabilities')) import('@/Pages/Client/CapabilityShow');
+            if (!pathname.startsWith('/portal/tools')) import('@/Pages/Client/ToolShow');
             if (pathname !== '/portal/orders') import('@/Pages/Client/Orders');
             if (pathname !== '/portal/credits') import('@/Pages/Client/Credits');
             if (pathname !== '/portal/settings') import('@/Pages/Client/Settings');

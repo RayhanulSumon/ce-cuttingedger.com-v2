@@ -37,6 +37,7 @@ use App\Http\Controllers\CareerController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Client\ClientCapabilityController;
 use App\Http\Controllers\Client\ClientPortalController;
+use App\Http\Controllers\Client\ClientToolController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CreditPurchaseController;
 use App\Http\Controllers\HomeController;
@@ -256,6 +257,9 @@ Route::middleware(['auth', 'verified', EnsureClientAccount::class])->group(funct
     Route::get('/portal/capabilities/{service}', [ClientCapabilityController::class, 'show'])
         ->whereIn('service', ['background-removal', 'ai-fashion-models', 'virtual-try-on'])
         ->name('client.portal.capabilities.show');
+    Route::get('/portal/tools/{tool}', [ClientToolController::class, 'show'])
+        ->whereIn('tool', ['image-resizer', 'image-compressor', 'image-converter'])
+        ->name('client.portal.tools.show');
     Route::get('/portal/orders', [ClientPortalController::class, 'orders'])->name('client.portal.orders');
     Route::post('/portal/orders/{order}/cancel', [ClientPortalController::class, 'cancelOrder'])->name('client.portal.orders.cancel');
     Route::get('/portal/orders/{order}/download-deliverables', [ClientPortalController::class, 'downloadOrderDeliverablesZip'])->name('client.portal.orders.download-deliverables');
