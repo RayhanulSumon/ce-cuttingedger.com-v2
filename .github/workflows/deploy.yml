@@ -147,4 +147,10 @@ jobs:
             & $nssm start CuttingEdger-Queue
           }
 
+          $rembg = Get-Service -Name "CuttingEdger-Rembg" -ErrorAction SilentlyContinue
+          if ($rembg -and $rembg.Status -ne 'Running') {
+            Write-Host "--> Starting CuttingEdger-Rembg service..." -ForegroundColor Green
+            & $nssm start CuttingEdger-Rembg
+          }
+
           Write-Host "[SUCCESS] Deployment completed successfully!" -ForegroundColor Green

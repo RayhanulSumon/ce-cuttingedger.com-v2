@@ -37,6 +37,7 @@ interface ClientCapabilityShowProps {
     initialReference?: string;
     initialLook?: string;
     initialModelImage?: string;
+    rembgServerEnabled?: boolean;
     myBuiltModels?: Array<{
         url: string;
         order_number: string;
@@ -57,6 +58,7 @@ export default function ClientCapabilityShow({
     initialReference = '',
     initialLook = '',
     initialModelImage = '',
+    rembgServerEnabled = false,
     myBuiltModels = [],
 }: ClientCapabilityShowProps) {
     const { auth } = usePage<PageProps>().props;
@@ -132,7 +134,9 @@ export default function ClientCapabilityShow({
             </div>
 
             <div className="space-y-2.5">
-                {capability.slug === 'background-removal' && <AiBgRemoveWorkspace />}
+                {capability.slug === 'background-removal' && (
+                    <AiBgRemoveWorkspace rembgServerEnabled={rembgServerEnabled} />
+                )}
 
                 {capability.slug === 'ai-fashion-models' && (
                     twinTab === 'customize' ? (

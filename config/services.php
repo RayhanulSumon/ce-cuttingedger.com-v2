@@ -73,4 +73,8 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
+    'rembg' => [
+        'url' => env('REMBG_SERVICE_URL'),
+    ],
+
 ];

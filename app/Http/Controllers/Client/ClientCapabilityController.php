@@ -54,6 +54,7 @@ class ClientCapabilityController extends Controller
         $props = [
             'capability' => $capability,
             'creditPacks' => $stripeService->packs(),
+            'rembgServerEnabled' => filled(config('services.rembg.url')),
         ];
 
         if ($service === 'ai-fashion-models') {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Download, Eraser, Loader2, RotateCcw, Sparkles, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { toast } from '@/Components/ui/sonner';
+import { getCsrfToken } from './aiStudioApi';
 import type { BgRemoveWorkerMessage, BgRemoveWorkerRequest } from './Tools/bgRemoveWorker';
 import { ImageDropzone } from './Tools/ImageDropzone';
 import {
@@ -30,8 +31,12 @@ const CHECKERBOARD_STYLE: React.CSSProperties = {
     backgroundColor: '#ffffff',
 };
 
-/** 100% free browser-side AI background remover powered by ONNX Runtime Web (@imgly/background-removal). */
-export function AiBgRemoveWorkspace() {
+interface AiBgRemoveWorkspaceProps {
+    rembgServerEnabled?: boolean;
+}
+
+/** 100% free background remover: uses local server rembg (~1-2s) when enabled, with browser Web Worker fallback. */
+export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWorkspaceProps) {
     const [source, setSource] = useState<LoadedImage | null>(null);
     const [sourceUrl, setSourceUrl] = useState<string | null>(null);
     const [resultBlob, setResultBlob] = useState<Blob | null>(null);
@@ -45,11 +50,14 @@ export function AiBgRemoveWorkspace() {
     const [progressText, setProgressText] = useState<string>('');
     const [progressPercent, setProgressPercent] = useState<number>(0);
     const workerRef = useRef<Worker | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
 
     useEffect(() => {
         return () => {
             workerRef.current?.terminate();
             workerRef.current = null;
+            abortRef.current?.abort();
+            abortRef.current = null;
         };
     }, []);
 
@@ -86,6 +94,8 @@ export function AiBgRemoveWorkspace() {
     };
 
     const handleCancelProcessing = () => {
+        abortRef.current?.abort();
+        abortRef.current = null;
         workerRef.current?.terminate();
         workerRef.current = null;
         setProcessing(false);
@@ -94,13 +104,11 @@ export function AiBgRemoveWorkspace() {
         toast.info('Background removal cancelled.');
     };
 
-    const handleRemoveBackground = () => {
-        if (!source) return;
-
+    const runBrowserWorker = (file: File) => {
         workerRef.current?.terminate();
         setProcessing(true);
         setProgressPercent(5);
-        setProgressText('Starting background worker...');
+        setProgressText('Starting local browser worker...');
 
         const worker = new Worker(new URL('./Tools/bgRemoveWorker.ts', import.meta.url), {
             type: 'module',
@@ -115,8 +123,8 @@ export function AiBgRemoveWorkspace() {
                     setProgressPercent(pct);
                     setProgressText(
                         msg.key.startsWith('fetch:')
-                            ? `Downloading AI model (cached after first use)... ${pct}%`
-                            : `Removing background in background thread... ${pct}%`
+                            ? `Downloading model (cached after first use)... ${pct}%`
+                            : `Removing background in browser... ${pct}%`
                     );
                 }
                 return;
@@ -150,8 +158,68 @@ export function AiBgRemoveWorkspace() {
             setProgressText('');
         };
 
-        const payload: BgRemoveWorkerRequest = { file: source.file, model };
+        const payload: BgRemoveWorkerRequest = { file, model };
         worker.postMessage(payload);
+    };
+
+    const handleRemoveBackground = async () => {
+        if (!source) return;
+
+        if (!rembgServerEnabled) {
+            runBrowserWorker(source.file);
+            return;
+        }
+
+        abortRef.current?.abort();
+        const controller = new AbortController();
+        abortRef.current = controller;
+
+        setProcessing(true);
+        setProgressPercent(45);
+        setProgressText('Removing background on studio server...');
+
+        try {
+            const formData = new FormData();
+            formData.append('file', source.file);
+            formData.append('mode', model === 'isnet_fp16' ? 'precision' : 'fast');
+
+            const res = await fetch('/portal/tools/bg-remove', {
+                method: 'POST',
+                headers: {
+                    Accept: 'image/png, application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                body: formData,
+                signal: controller.signal,
+            });
+
+            if (res.status === 503) {
+                runBrowserWorker(source.file);
+                return;
+            }
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || 'Background removal failed.');
+            }
+
+            const blob = await res.blob();
+            setResultBlob(blob);
+            setViewMode('cutout');
+            toast.success('Background removed cleanly!');
+        } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+                return;
+            }
+            toast.error(err instanceof Error ? err.message : 'Background removal failed.');
+        } finally {
+            if (abortRef.current === controller) {
+                abortRef.current = null;
+                setProcessing(false);
+                setProgressPercent(0);
+                setProgressText('');
+            }
+        }
     };
 
     const handleDownload = async () => {
