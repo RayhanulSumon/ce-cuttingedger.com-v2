@@ -52,7 +52,7 @@ export default function BookDemo() {
     const [selectedTime, setSelectedTime] = useState(TIME_SLOTS[1]);
     const [submitted, setSubmitted] = useState(false);
 
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, transform } = useForm({
         name: auth?.user?.name || '',
         email: auth?.user?.email || '',
         company: auth?.user?.company || '',
@@ -73,13 +73,14 @@ export default function BookDemo() {
             .filter(Boolean)
             .join('\n');
 
+        transform((formData) => ({
+            ...formData,
+            service_interest: '30-Min Live Demo (Google Meet)',
+            message: formattedMessage,
+        }));
+
         post(route('contact.store'), {
             preserveScroll: true,
-            data: {
-                ...data,
-                service_interest: '30-Min Live Demo (Google Meet)',
-                message: formattedMessage,
-            },
             onSuccess: () => {
                 setSubmitted(true);
             },

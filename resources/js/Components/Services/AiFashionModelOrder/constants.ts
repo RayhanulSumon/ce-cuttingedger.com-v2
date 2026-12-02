@@ -1,0 +1,103 @@
+import type { AiFashionModelAttributeItem } from '@/Components/Landing/AiFashionModels/twins';
+
+export const TWIN_STAGE_BACKGROUND =
+    'linear-gradient(90deg, var(--color-page) 0%, var(--color-surface-2) 55%, var(--color-surface) 100%)';
+
+export const DRAFT_KEY = 'ce_draft_ai_fashion_model_order';
+export const FILES_DRAFT_KEY = 'ce_draft_ai_fashion_model_order_files';
+
+export const CORE_ATTR_SLUGS: readonly string[] = ['height', 'body_structure', 'skin_tone'];
+
+export const DEFAULT_ATTRIBUTES: AiFashionModelAttributeItem[] = [
+    {
+        id: 1,
+        name: 'Height',
+        slug: 'height',
+        inputType: 'unit_input',
+        options: ['ft', 'in'],
+        allowCustom: false,
+        customLabel: 'Custom',
+        placeholder: 'Enter height (e.g. 5\'9" or 69)',
+        isRequired: true,
+        isActive: true,
+        sortOrder: 1,
+    },
+    {
+        id: 2,
+        name: 'Body Structure',
+        slug: 'body_structure',
+        inputType: 'select',
+        options: ['Slim', 'Toned', 'Curvy', 'Plus Size'],
+        allowCustom: true,
+        customLabel: 'Other',
+        placeholder: 'Describe custom body structure...',
+        isRequired: true,
+        isActive: true,
+        sortOrder: 2,
+    },
+    {
+        id: 3,
+        name: 'Skin Tone',
+        slug: 'skin_tone',
+        inputType: 'select',
+        options: ['Fair', 'Blonde', 'Brown', 'White', 'Dark'],
+        allowCustom: true,
+        customLabel: 'Custom',
+        placeholder: 'Describe custom skin tone or undertone...',
+        isRequired: true,
+        isActive: true,
+        sortOrder: 3,
+    },
+    {
+        id: 4,
+        name: 'Body Measurement',
+        slug: 'body_measurement',
+        inputType: 'multi_input',
+        options: ['Shoulder', 'Chest', 'Hip'],
+        allowCustom: false,
+        customLabel: 'Custom',
+        placeholder: 'in / cm',
+        isRequired: false,
+        isActive: true,
+        sortOrder: 4,
+    },
+    {
+        id: 5,
+        name: 'Forehead',
+        slug: 'forehead',
+        inputType: 'select',
+        options: ['Triangle', 'Round', 'Square', 'Diamond'],
+        allowCustom: true,
+        customLabel: 'Custom',
+        placeholder: 'Describe custom forehead shape...',
+        isRequired: false,
+        isActive: true,
+        sortOrder: 5,
+    },
+    {
+        id: 6,
+        name: 'Eye Shapes',
+        slug: 'eye_shapes',
+        inputType: 'select',
+        options: ['Round', 'Almond', 'Upturned', 'Hooded'],
+        allowCustom: true,
+        customLabel: 'Custom',
+        placeholder: 'Describe custom eye shape...',
+        isRequired: false,
+        isActive: true,
+        sortOrder: 6,
+    },
+    {
+        id: 7,
+        name: 'Lip',
+        slug: 'lip',
+        inputType: 'select',
+        options: ['Wide', 'Thin', 'Round', 'Full'],
+        allowCustom: true,
+        customLabel: 'Custom',
+        placeholder: 'Describe custom lip shape...',
+        isRequired: false,
+        isActive: true,
+        sortOrder: 7,
+    },
+];

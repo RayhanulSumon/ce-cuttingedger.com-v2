@@ -220,7 +220,7 @@ export const TryOnSection = memo(function TryOnSection({
                         selectedPiece={lookOpen ? selectedPiece : null}
                         cardRefs={cardRefs}
                         onHotPinChange={setHotPin}
-                        onSelectPiece={selectPiece}
+                        onSelect={selectPiece}
                     />
                 </Reveal>
             </aside>

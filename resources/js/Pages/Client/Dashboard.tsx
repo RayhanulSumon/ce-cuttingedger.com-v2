@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { CheckCircle2, Clock, Coins, Plus, ShoppingBag } from 'lucide-react';
-import { AdminPageHeader } from '@/Components/Admin/UI/AdminPageHeader';
+import { PageHeader } from '@/Components/Common/PageHeader';
 import { ClientOrderDetailModal } from '@/Components/Client/ClientOrderDetailModal';
 import { CreditWalletCard } from '@/Components/Client/Dashboard/CreditWalletCard';
 import { DashboardStatCard } from '@/Components/Client/Dashboard/DashboardStatCard';
@@ -58,7 +58,7 @@ export default function ClientDashboard({ orders = [], stats, creditSummary }: C
                 description="Track your CuttingEdger studio orders, credits, and deliverables."
             />
 
-            <AdminPageHeader
+            <PageHeader
                 title={`Welcome, ${user?.name || 'Client'}`}
                 description="Track your active orders, studio credits, and deliverables."
             >
@@ -68,7 +68,7 @@ export default function ClientDashboard({ orders = [], stats, creditSummary }: C
                         New Order
                     </Button>
                 </Link>
-            </AdminPageHeader>
+            </PageHeader>
 
             <div className="space-y-6">
                 <CreditWalletCard summary={summary} />

@@ -1,295 +1,37 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import { router } from "@inertiajs/react";
 import { AdminLayout } from "@/Layouts/Admin/AdminLayout";
 import { AdminPageHeader } from "@/Components/Admin/UI/AdminPageHeader";
-import { AdminDataTable, Column } from "@/Components/Admin/UI/AdminDataTable";
+import { AdminDataTable } from "@/Components/Admin/UI/AdminDataTable";
 import { Button } from "@/Components/ui/button";
-import { Badge } from "@/Components/ui/badge";
+import { CheckCircle2, Sparkles, Trash2 } from "lucide-react";
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-} from "@/Components/ui/dialog";
+    BulkDeleteType,
+    ChatSessionItem,
+    ChatSessionsIndexProps,
+} from "@/Components/Admin/ChatSessions/types";
+import { useChatTranscript } from "@/Components/Admin/ChatSessions/useChatTranscript";
+import { buildChatSessionColumns } from "@/Components/Admin/ChatSessions/chatSessionColumns";
+import { ChatSessionStatsCards } from "@/Components/Admin/ChatSessions/ChatSessionStatsCards";
+import { ChatTranscriptDialog } from "@/Components/Admin/ChatSessions/ChatTranscriptDialog";
 import {
-    AlertDialog,
-    AlertDialogContent,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogCancel,
-    AlertDialogAction,
-} from "@/Components/ui/alert-dialog";
-import {
-    MessageSquareText,
-    Eye,
-    Trash2,
-    User,
-    Mail,
-    Phone,
-    Calendar,
-    Tag,
-    Clock,
-    Sparkles,
-    Bot,
-    ExternalLink,
-    Paperclip,
-    Shield,
-    Loader2,
-    CheckCircle2,
-    Radio,
-    Send,
-    UserCheck,
-    AlertTriangle,
-} from "lucide-react";
+    BulkDeleteSessionsDialog,
+    DeleteSessionDialog,
+} from "@/Components/Admin/ChatSessions/ChatDeleteDialogs";
 
-interface ChatSessionItem {
-    id: string;
-    lead_name: string;
-    lead_email?: string;
-    lead_phone?: string;
-    company?: string;
-    service_interest?: string;
-    status: "active" | "idle" | "converted" | "abandoned";
-    mode?: "bot" | "operator";
-    needs_human?: boolean;
-    operator_name?: string;
-    ip_address?: string;
-    messages_count: number;
-    last_active_at?: string;
-    last_active_formatted: string;
-    created_at: string;
-}
-
-interface TranscriptMessage {
-    id: number;
-    sender: "user" | "assistant" | "system" | "operator";
-    content: string;
-    attachments: string[];
-    tool_results?: any[];
-    created_at_formatted: string;
-}
-
-interface ChatSessionsIndexProps {
-    sessions: {
-        data: ChatSessionItem[];
-        current_page: number;
-        last_page: number;
-    };
-    stats: {
-        total_sessions: number;
-        captured_leads: number;
-        converted: number;
-        active_recent: number;
-        needs_human?: number;
-        operator_active?: number;
-    };
-    currentStatus?: string;
-}
-
-export default function ChatSessionsIndex({
-    sessions,
-    stats,
-    currentStatus,
-}: ChatSessionsIndexProps) {
-    const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-    const [transcript, setTranscript] = useState<{
-        session: any;
-        messages: TranscriptMessage[];
-    } | null>(null);
-    const [isLoadingTranscript, setIsLoadingTranscript] = useState(false);
-    const [replyText, setReplyText] = useState("");
-    const [isSendingReply, setIsSendingReply] = useState(false);
-    const [isTogglingTakeover, setIsTogglingTakeover] = useState(false);
+export default function ChatSessionsIndex({ sessions, stats }: ChatSessionsIndexProps) {
     const [sessionToDelete, setSessionToDelete] = useState<ChatSessionItem | null>(null);
-    const [bulkDeleteType, setBulkDeleteType] = useState<"empty" | "all" | null>(null);
+    const [bulkDeleteType, setBulkDeleteType] = useState<BulkDeleteType | null>(null);
+    const chat = useChatTranscript();
 
-    // Synthesized Web Audio chime for live incoming visitor messages
-    const playAdminChime = () => {
-        try {
-            const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-            if (!AudioContextClass) return;
-            const ctx = new AudioContextClass();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-            osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.12); // G5
-            gain.gain.setValueAtTime(0.12, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.35);
-        } catch {
-            // Audio context not allowed or supported
-        }
-    };
-
-    // Live Polling while transcript modal is open
-    useEffect(() => {
-        if (!activeSessionId) return;
-
-        const interval = setInterval(async () => {
-            try {
-                const highestId = transcript?.messages?.reduce((max, m) => (m.id > max ? m.id : max), 0) || 0;
-                const res = await fetch(`/admin/chat-sessions/${activeSessionId}/poll?after_id=${highestId}`, {
-                    headers: { Accept: "application/json" },
-                });
-                const data = await res.json();
-
-                if (data.session) {
-                    setTranscript((prev) => {
-                        if (!prev) return prev;
-                        return {
-                            ...prev,
-                            session: {
-                                ...prev.session,
-                                ...data.session,
-                            },
-                        };
-                    });
-                }
-
-                if (data.messages && data.messages.length > 0) {
-                    playAdminChime();
-                    setTranscript((prev) => {
-                        if (!prev) return prev;
-                        const existingIds = new Set(prev.messages.map((m) => m.id));
-                        const newOnes = data.messages.filter((m: any) => !existingIds.has(m.id));
-                        if (newOnes.length === 0) return prev;
-                        return {
-                            ...prev,
-                            messages: [...prev.messages, ...newOnes],
-                        };
-                    });
-                }
-            } catch {
-                // Background poll silent fallback
-            }
-        }, 2500);
-
-        return () => clearInterval(interval);
-    }, [activeSessionId, transcript]);
-
-    const openTranscript = async (session: ChatSessionItem) => {
-        setActiveSessionId(session.id);
-        setIsLoadingTranscript(true);
-        setReplyText("");
-        try {
-            const res = await fetch(route("admin.chat-sessions.show", session.id), {
-                headers: {
-                    Accept: "application/json",
-                },
-            });
-            const data = await res.json();
-            setTranscript(data);
-        } catch (err) {
-            console.error("Error loading transcript:", err);
-        } finally {
-            setIsLoadingTranscript(false);
-        }
-    };
-
-    const handleTakeover = async () => {
-        if (!activeSessionId || isTogglingTakeover) return;
-        setIsTogglingTakeover(true);
-        try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || "";
-            const res = await fetch(`/admin/chat-sessions/${activeSessionId}/takeover`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": csrfToken,
-                    Accept: "application/json",
-                },
-            });
-            const data = await res.json();
-            if (data.session) {
-                setTranscript((prev) => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        session: { ...prev.session, ...data.session },
-                        messages: data.announcement ? [...prev.messages, data.announcement] : prev.messages,
-                    };
-                });
-            }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setIsTogglingTakeover(false);
-        }
-    };
-
-    const handleRelease = async () => {
-        if (!activeSessionId || isTogglingTakeover) return;
-        setIsTogglingTakeover(true);
-        try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || "";
-            const res = await fetch(`/admin/chat-sessions/${activeSessionId}/release`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": csrfToken,
-                    Accept: "application/json",
-                },
-            });
-            const data = await res.json();
-            if (data.session) {
-                setTranscript((prev) => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        session: { ...prev.session, ...data.session },
-                        messages: data.announcement ? [...prev.messages, data.announcement] : prev.messages,
-                    };
-                });
-            }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setIsTogglingTakeover(false);
-        }
-    };
-
-    const handleSendReply = async () => {
-        if (!activeSessionId || !replyText.trim() || isSendingReply) return;
-        setIsSendingReply(true);
-        try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || "";
-            const res = await fetch(`/admin/chat-sessions/${activeSessionId}/reply`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": csrfToken,
-                    Accept: "application/json",
-                },
-                body: JSON.stringify({ content: replyText.trim() }),
-            });
-            const data = await res.json();
-            if (data.message) {
-                setTranscript((prev) => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        session: {
-                            ...prev.session,
-                            mode: "operator",
-                        },
-                        messages: [...prev.messages, data.message],
-                    };
-                });
-                setReplyText("");
-            }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setIsSendingReply(false);
-        }
-    };
+    const columns = useMemo(
+        () =>
+            buildChatSessionColumns({
+                onOpenTranscript: chat.openTranscript,
+                onDelete: setSessionToDelete,
+            }),
+        []
+    );
 
     const handleDelete = () => {
         if (!sessionToDelete) return;
@@ -308,131 +50,6 @@ export default function ChatSessionsIndex({
         });
     };
 
-    const getStatusBadge = (status: string) => {
-        switch (status) {
-            case "converted":
-                return <Badge variant="accent" className="">LEAD CONVERTED</Badge>;
-            case "active":
-                return <Badge variant="success" className="">ACTIVE</Badge>;
-            case "idle":
-                return <Badge variant="secondary" className="">IDLE</Badge>;
-            case "abandoned":
-                return <Badge variant="destructive" className="">ABANDONED</Badge>;
-            default:
-                return <Badge variant="outline">{status}</Badge>;
-        }
-    };
-
-    const columns: Column<ChatSessionItem>[] = [
-        {
-            header: "Client / Visitor",
-            accessorKey: "lead_name",
-            cell: (row) => (
-                <div className="space-y-0.5">
-                    <div className="font-semibold text-ink flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-primary-ink" />
-                        <span>{row.lead_name}</span>
-                    </div>
-                    <div className="text-xs text-subtle flex items-center gap-1.5">
-                        <Mail className="w-3 h-3 text-subtle" />
-                        <span>{row.lead_email || "Not shared yet"}</span>
-                    </div>
-                </div>
-            ),
-        },
-        {
-            header: "Phone / WhatsApp",
-            accessorKey: "lead_phone",
-            cell: (row) => (
-                <span className="text-xs text-ink-2">
-                    {row.lead_phone || <span className="text-muted">—</span>}
-                </span>
-            ),
-        },
-        {
-            header: "Messages",
-            accessorKey: "messages_count",
-            cell: (row) => (
-                <span className="text-xs text-ink-2">
-                    {row.messages_count} msgs
-                </span>
-            ),
-        },
-        {
-            header: "Mode & Status",
-            accessorKey: "status",
-            cell: (row) => (
-                <div className="flex flex-col gap-1 items-start">
-                    {row.needs_human && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-bold bg-danger-soft text-danger border border-danger/25 animate-pulse">
-                            <AlertTriangle className="w-2.5 h-2.5" />
-                            NEEDS HUMAN
-                        </span>
-                    )}
-                    {row.mode === "operator" ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-bold bg-info-soft text-info border border-info/25">
-                            <Radio className="w-2.5 h-2.5 animate-pulse" />
-                            OPERATOR LIVE
-                        </span>
-                    ) : (
-                        getStatusBadge(row.status)
-                    )}
-                </div>
-            ),
-        },
-        {
-            header: "Last Active",
-            accessorKey: "last_active_at",
-            cell: (row) => (
-                <div className="text-xs text-subtle">
-                    {row.last_active_formatted}
-                </div>
-            ),
-        },
-        {
-            header: "Actions",
-            id: "actions",
-            cell: (row) => (
-                <div className="flex items-center justify-end gap-1">
-                    <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => openTranscript(row)}
-                        className={`h-8 px-2.5 text-xs font-mono gap-1.5 transition-all cursor-pointer ${
-                            row.needs_human
-                                ? "bg-danger text-white hover:bg-danger-hover animate-pulse font-bold"
-                                : row.mode === "operator"
-                                ? "bg-info text-white hover:bg-info/90 font-bold"
-                                : "bg-surface-2 hover:bg-primary hover:text-primary-foreground text-primary-foreground"
-                        }`}
-                        title="Open Live Chat Console & Take Over"
-                    >
-                        {row.needs_human ? (
-                            <>
-                                <Radio className="w-3.5 h-3.5" />
-                                <span>Join Live</span>
-                            </>
-                        ) : (
-                            <>
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>{row.mode === "operator" ? "Live Chat" : "Transcript"}</span>
-                            </>
-                        )}
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSessionToDelete(row)}
-                        className="h-8 w-8 p-0 text-subtle hover:text-danger cursor-pointer"
-                        title="Delete transcript"
-                    >
-                        <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                </div>
-            ),
-        },
-    ];
-
     return (
         <AdminLayout>
             <div className="space-y-6">
@@ -444,7 +61,13 @@ export default function ChatSessionsIndex({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => router.post(route("admin.chat-sessions.mark-all-read"), {}, { preserveScroll: true })}
+                            onClick={() =>
+                                router.post(
+                                    route("admin.chat-sessions.mark-all-read"),
+                                    {},
+                                    { preserveScroll: true }
+                                )
+                            }
                             className="border-success/25 bg-success-soft hover:bg-success-soft text-success text-xs gap-1.5 h-9"
                             title="Mark all new chat leads as acknowledged / read"
                         >
@@ -474,48 +97,8 @@ export default function ChatSessionsIndex({
                     </div>
                 </AdminPageHeader>
 
-                {/* KPI Metrics */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-surface border border-line rounded-2xl p-4">
-                        <span className="text-2xs uppercase tracking-wider text-subtle block mb-1">
-                            Total Visitor Chats
-                        </span>
-                        <div className="text-2xl font-bold text-ink">
-                            {stats.total_sessions}
-                        </div>
-                    </div>
-                    <div className="bg-surface border border-primary/30 rounded-2xl p-4">
-                        <span className="text-2xs uppercase tracking-wider text-primary-ink block mb-1">
-                            Captured Leads
-                        </span>
-                        <div className="text-2xl font-bold text-primary-ink">
-                            {stats.captured_leads}
-                        </div>
-                    </div>
-                    <div className={`rounded-2xl p-4 border transition-all ${
-                        (stats.needs_human ?? 0) > 0
-                            ? "bg-danger-soft border-danger/40 shadow-lg shadow-danger/10"
-                            : "bg-surface border-line"
-                    }`}>
-                        <span className="text-2xs uppercase tracking-wider text-danger block mb-1 flex items-center gap-1.5">
-                            {(stats.needs_human ?? 0) > 0 && <span className="w-2 h-2 rounded-full bg-danger animate-ping" />}
-                            Needs Human Specialist
-                        </span>
-                        <div className={`text-2xl font-bold ${(stats.needs_human ?? 0) > 0 ? "text-danger" : "text-subtle"}`}>
-                            {stats.needs_human ?? 0}
-                        </div>
-                    </div>
-                    <div className="bg-surface border border-info/25 rounded-2xl p-4">
-                        <span className="text-2xs uppercase tracking-wider text-info block mb-1">
-                            Live Operator Active
-                        </span>
-                        <div className="text-2xl font-bold text-info">
-                            {stats.operator_active ?? 0}
-                        </div>
-                    </div>
-                </div>
+                <ChatSessionStatsCards stats={stats} />
 
-                {/* Main Table */}
                 <AdminDataTable
                     data={sessions.data}
                     columns={columns}
@@ -523,271 +106,31 @@ export default function ChatSessionsIndex({
                     searchKey="lead_name"
                 />
 
-                {/* Full Live Operator Console Modal */}
-                <Dialog
-                    open={!!activeSessionId}
-                    onOpenChange={(open) => {
-                        if (!open) {
-                            setActiveSessionId(null);
-                            setTranscript(null);
-                            setReplyText("");
-                        }
-                    }}
-                >
-                    <DialogContent className="max-w-3xl bg-surface border border-line text-ink max-h-[90vh] flex flex-col p-0 overflow-hidden shadow-2xl">
-                        {/* Header with Live Takeover Controls */}
-                        <div className="p-4 border-b border-line bg-surface flex flex-wrap items-center justify-between gap-3 shrink-0">
-                            <div>
-                                <DialogTitle className="flex items-center gap-2 text-sm">
-                                    <MessageSquareText className="w-4 h-4 text-primary-ink" />
-                                    <span>Live Client Chat Console</span>
-                                    {transcript?.session?.needs_human && (
-                                        <Badge variant="destructive" className="text-2xs animate-pulse">
-                                            NEEDS OPERATOR
-                                        </Badge>
-                                    )}
-                                    {transcript?.session?.mode === "operator" && (
-                                        <Badge variant="accent" className="text-2xs bg-info-soft text-info border-info/25">
-                                            OPERATOR ACTIVE ({transcript.session.operator_name || 'You'})
-                                        </Badge>
-                                    )}
-                                </DialogTitle>
-                                <DialogDescription className="text-xs text-subtle mt-0.5">
-                                    {transcript?.session?.lead_email
-                                        ? `Lead: ${transcript.session.lead_email} (${transcript.session.lead_name || 'Visitor'})`
-                                        : `Anonymous Visitor • IP: ${transcript?.session?.ip_address || 'Unknown'}`}
-                                </DialogDescription>
-                            </div>
+                <ChatTranscriptDialog
+                    open={!!chat.activeSessionId}
+                    onClose={chat.closeTranscript}
+                    transcript={chat.transcript}
+                    isLoading={chat.isLoadingTranscript}
+                    replyText={chat.replyText}
+                    onReplyTextChange={chat.setReplyText}
+                    isSendingReply={chat.isSendingReply}
+                    isTogglingTakeover={chat.isTogglingTakeover}
+                    onTakeover={chat.handleTakeover}
+                    onRelease={chat.handleRelease}
+                    onSendReply={chat.handleSendReply}
+                />
 
-                            {/* Takeover Control Buttons */}
-                            <div className="flex items-center gap-2">
-                                {transcript?.session?.mode === "operator" ? (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={handleRelease}
-                                        disabled={isTogglingTakeover}
-                                        className="h-8 px-3 text-xs border-line text-ink-2 hover:text-ink hover:bg-surface-2 cursor-pointer"
-                                        title="Hand chat back to automated assistant"
-                                    >
-                                        <Bot className="w-3.5 h-3.5 mr-1 text-primary-ink" />
-                                        <span>Release to Bot</span>
-                                    </Button>
-                                ) : (
-                                    <Button
-                                        variant="default"
-                                        size="sm"
-                                        onClick={handleTakeover}
-                                        disabled={isTogglingTakeover}
-                                        className="h-8 px-3 text-xs bg-primary hover:bg-primary-hover text-primary-foreground font-bold cursor-pointer"
-                                        title="Take over this conversation and chat live"
-                                    >
-                                        <Radio className="w-3.5 h-3.5 mr-1" />
-                                        <span>Take Over Chat</span>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+                <DeleteSessionDialog
+                    session={sessionToDelete}
+                    onClose={() => setSessionToDelete(null)}
+                    onConfirm={handleDelete}
+                />
 
-                        {/* Transcript Dialogue Scroll Container */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-thin scrollbar-thumb-white/10 min-h-[340px]">
-                            {isLoadingTranscript ? (
-                                <div className="flex items-center justify-center py-20 text-subtle gap-2 text-xs">
-                                    <Loader2 className="w-4 h-4 animate-spin text-primary-ink" />
-                                    <span>Loading conversation stream...</span>
-                                </div>
-                            ) : transcript?.messages && transcript.messages.length > 0 ? (
-                                transcript.messages.map((m) => {
-                                    const isUser = m.sender === "user";
-                                    const isOperator = m.sender === "operator";
-
-                                    return (
-                                        <div
-                                            key={m.id}
-                                            className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
-                                        >
-                                            <div className="flex items-center gap-1.5 mb-1 text-2xs text-subtle">
-                                                {isUser ? (
-                                                    <>
-                                                        <span>{m.created_at_formatted}</span>
-                                                        <span className="text-ink font-semibold">Client</span>
-                                                    </>
-                                                ) : isOperator ? (
-                                                    <>
-                                                        <span className="text-info font-semibold flex items-center gap-1">
-                                                            <UserCheck className="w-3 h-3 text-info" />
-                                                            Operator ({transcript.session?.operator_name || 'You'})
-                                                        </span>
-                                                        <span>{m.created_at_formatted}</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <span className="text-primary-ink font-semibold">Assistant Bot</span>
-                                                        <span>{m.created_at_formatted}</span>
-                                                    </>
-                                                )}
-                                            </div>
-
-                                            <div
-                                                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
-                                                    isUser
-                                                        ? "bg-primary text-primary-foreground font-medium rounded-br-xs"
-                                                        : isOperator
-                                                        ? "bg-info-soft text-ink border border-info/40 rounded-bl-xs shadow-md shadow-info/5"
-                                                        : "bg-surface-2 text-ink-2 border border-line rounded-bl-xs"
-                                                }`}
-                                            >
-                                                {/* Attachments */}
-                                                {m.attachments && m.attachments.length > 0 && (
-                                                    <div className="mb-2 flex flex-wrap gap-1.5">
-                                                        {m.attachments.map((url, i) => (
-                                                            <a
-                                                                key={i}
-                                                                href={url}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="relative group/att block"
-                                                            >
-                                                                <img
-                                                                    src={url}
-                                                                    alt="Uploaded attachment"
-                                                                    className="w-16 h-16 object-cover rounded-lg border border-line"
-                                                                />
-                                                                <span className="absolute inset-0 bg-surface-2 flex items-center justify-center opacity-0 group-hover/att:opacity-100 transition-opacity rounded-lg">
-                                                                    <ExternalLink className="w-3.5 h-3.5 text-ink" />
-                                                                </span>
-                                                            </a>
-                                                        ))}
-                                                    </div>
-                                                )}
-
-                                                <p className="whitespace-pre-wrap">{m.content}</p>
-
-                                                {/* Tool results / Quote details */}
-                                                {m.tool_results && m.tool_results.length > 0 && (
-                                                    <div className="mt-2 pt-2 border-t border-line space-y-1 text-2xs">
-                                                        {m.tool_results.map((res: any, rIdx: number) => (
-                                                            <div key={rIdx} className="bg-surface-2 p-2 rounded-lg border border-line">
-                                                                <span className="text-primary-ink block text-2xs uppercase font-bold">
-                                                                    Tool Executed: {res.type}
-                                                                </span>
-                                                                {res.service_name && (
-                                                                    <div>Service: {res.service_name} • {res.quantity} imgs • ${res.total_price} USD</div>
-                                                                )}
-                                                                {res.datetime_formatted && (
-                                                                    <div>Booked for: {res.datetime_formatted}</div>
-                                                                )}
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    );
-                                })
-                            ) : (
-                                <p className="text-center text-subtle py-12 text-xs">
-                                    No transcript messages recorded for this session.
-                                </p>
-                            )}
-                        </div>
-
-                        {/* Live Operator Reply Input Bar */}
-                        <div className="p-3 border-t border-line bg-surface shrink-0">
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    handleSendReply();
-                                }}
-                                className="flex flex-wrap sm:flex-nowrap items-center gap-2"
-                            >
-                                <input
-                                    type="text"
-                                    value={replyText}
-                                    onChange={(e) => setReplyText(e.target.value)}
-                                    placeholder={
-                                        transcript?.session?.mode === "operator"
-                                            ? "Type live message to client... (Press Enter to send)"
-                                            : "Type message to take over and reply directly..."
-                                    }
-                                    disabled={isSendingReply}
-                                    className="min-w-0 flex-1 bg-surface-2 border border-line rounded-xl px-4 py-2.5 text-xs text-ink placeholder:text-faint focus:outline-none focus:border-ring transition-colors"
-                                />
-                                <Button
-                                    type="submit"
-                                    disabled={!replyText.trim() || isSendingReply}
-                                    className="min-h-10 px-4 bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs gap-1.5 cursor-pointer disabled:opacity-40"
-                                >
-                                    {isSendingReply ? (
-                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                    ) : (
-                                        <>
-                                            <Send className="w-3.5 h-3.5" />
-                                            <span>Send</span>
-                                        </>
-                                    )}
-                                </Button>
-                            </form>
-                        </div>
-                    </DialogContent>
-                </Dialog>
-
-                {/* Delete Confirmation Alert */}
-                <AlertDialog
-                    open={!!sessionToDelete}
-                    onOpenChange={(open) => !open && setSessionToDelete(null)}
-                >
-                    <AlertDialogContent className="bg-surface border border-line text-ink">
-                        <AlertDialogHeader>
-                            <AlertDialogTitle className="text-ink">Delete Chat Transcript?</AlertDialogTitle>
-                            <AlertDialogDescription className="text-subtle">
-                                This will permanently remove this visitor session and all conversation logs.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel className="bg-surface-2 border-line text-ink hover:bg-surface-2">
-                                Cancel
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                                onClick={handleDelete}
-                                className="bg-danger hover:bg-danger-hover text-white"
-                            >
-                                Delete Transcript
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-
-                {/* Bulk Delete Confirmation Alert */}
-                <AlertDialog
-                    open={!!bulkDeleteType}
-                    onOpenChange={(open) => !open && setBulkDeleteType(null)}
-                >
-                    <AlertDialogContent className="bg-surface border border-line text-ink">
-                        <AlertDialogHeader>
-                            <AlertDialogTitle className="text-ink flex items-center gap-2">
-                                <Trash2 className="w-5 h-5 text-danger" />
-                                {bulkDeleteType === "empty" ? "Clear Empty Visitor Sessions?" : "Delete All Chat Transcripts?"}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription className="text-subtle">
-                                {bulkDeleteType === "empty"
-                                    ? "This will delete all visitor chat sessions that have 0 messages and no captured email leads, cleaning up phantom rows."
-                                    : "Are you sure you want to delete ALL chat sessions? All visitor conversations, leads, and transcripts will be permanently purged."}
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel className="bg-surface-2 border-line text-ink hover:bg-surface-2">
-                                Cancel
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                                onClick={handleBulkDelete}
-                                className="bg-danger hover:bg-danger-hover text-white font-bold"
-                            >
-                                {bulkDeleteType === "empty" ? "Clear Empty Sessions" : "Yes, Delete All"}
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+                <BulkDeleteSessionsDialog
+                    type={bulkDeleteType}
+                    onClose={() => setBulkDeleteType(null)}
+                    onConfirm={handleBulkDelete}
+                />
             </div>
         </AdminLayout>
     );
