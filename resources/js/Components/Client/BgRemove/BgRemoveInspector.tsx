@@ -25,6 +25,7 @@ interface BgRemoveInspectorProps {
     hasResult: boolean;
     composedSize: number | null;
     completedCount: number;
+    exporting: boolean;
     zipping: boolean;
 }
 
@@ -49,6 +50,7 @@ export function BgRemoveInspector({
     hasResult,
     composedSize,
     completedCount,
+    exporting,
     zipping,
 }: BgRemoveInspectorProps) {
     const bgFileInputRef = useRef<HTMLInputElement>(null);
@@ -395,12 +397,12 @@ export function BgRemoveInspector({
 
                 <Button
                     type="button"
-                    disabled={!hasResult || isProcessing}
+                    disabled={!hasResult || isProcessing || exporting}
                     onClick={onDownloadCurrent}
                     className="h-10 w-full cursor-pointer gap-2 bg-primary text-xs font-bold text-primary-foreground hover:bg-primary-hover"
                 >
-                    <Download className="h-4 w-4" />
-                    Download {activeFormat.label}
+                    {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                    {exporting ? `Exporting Full-Res ${activeFormat.label}...` : `Download ${activeFormat.label}`}
                 </Button>
 
                 {completedCount > 1 && (

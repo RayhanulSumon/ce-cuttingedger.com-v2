@@ -1,5 +1,11 @@
 import { AspectPreset, ExportFormat, STUDIO_GRADIENTS, StudioSettings } from './types';
 
+export interface CachedImageSource {
+    canvas: HTMLCanvasElement;
+    width: number;
+    height: number;
+}
+
 function loadImgFromUrl(url: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const img = new Image();
@@ -7,6 +13,35 @@ function loadImgFromUrl(url: string): Promise<HTMLImageElement> {
         img.onerror = () => reject(new Error('Failed to decode image.'));
         img.src = url;
     });
+}
+
+/** Decodes a blob once into an offscreen canvas, optionally downscaled to maxDim for ultra-fast live previews. */
+export async function createCachedCanvas(blob: Blob, maxDim?: number): Promise<CachedImageSource> {
+    const url = URL.createObjectURL(blob);
+    try {
+        const img = await loadImgFromUrl(url);
+        let width = img.naturalWidth;
+        let height = img.naturalHeight;
+
+        if (maxDim && Math.max(width, height) > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.max(1, Math.round(width * scale));
+            height = Math.max(1, Math.round(height * scale));
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable.');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+
+        return { canvas, width, height };
+    } finally {
+        URL.revokeObjectURL(url);
+    }
 }
 
 function getAlphaBounds(canvas: HTMLCanvasElement): { x: number; y: number; w: number; h: number } {
@@ -38,6 +73,7 @@ function getAlphaBounds(canvas: HTMLCanvasElement): { x: number; y: number; w: n
     return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }
 
+/** Fast separable 2-pass (horizontal + vertical) alpha erosion + optional feather blur. */
 function applyEdgeRefinement(source: HTMLCanvasElement, contractPx: number, featherPx: number): HTMLCanvasElement {
     if (contractPx <= 0 && featherPx <= 0) {
         return source;
@@ -54,33 +90,44 @@ function applyEdgeRefinement(source: HTMLCanvasElement, contractPx: number, feat
 
     if (contractPx > 0) {
         const imgData = ctx.getImageData(0, 0, width, height);
-        const srcAlpha = new Uint8ClampedArray(width * height);
-        for (let i = 0; i < srcAlpha.length; i++) {
-            srcAlpha[i] = imgData.data[i * 4 + 3];
+        const total = width * height;
+        const alpha = new Uint8ClampedArray(total);
+        const horiz = new Uint8ClampedArray(total);
+
+        for (let i = 0; i < total; i++) {
+            alpha[i] = imgData.data[i * 4 + 3];
         }
-        const radius = Math.min(3, Math.round(contractPx));
+
+        const r = Math.min(3, Math.round(contractPx));
+
+        // Horizontal pass
         for (let y = 0; y < height; y++) {
+            const row = y * width;
             for (let x = 0; x < width; x++) {
                 let minA = 255;
-                for (let dy = -radius; dy <= radius; dy++) {
-                    const ny = y + dy;
-                    if (ny < 0 || ny >= height) {
-                        minA = 0;
-                        break;
-                    }
-                    for (let dx = -radius; dx <= radius; dx++) {
-                        const nx = x + dx;
-                        if (nx < 0 || nx >= width) {
-                            minA = 0;
-                            break;
-                        }
-                        const a = srcAlpha[ny * width + nx];
-                        if (a < minA) minA = a;
-                    }
+                for (let dx = -r; dx <= r; dx++) {
+                    const nx = x + dx;
+                    const a = nx < 0 || nx >= width ? 0 : alpha[row + nx];
+                    if (a < minA) minA = a;
                 }
-                imgData.data[(y * width + x) * 4 + 3] = minA;
+                horiz[row + x] = minA;
             }
         }
+
+        // Vertical pass
+        for (let y = 0; y < height; y++) {
+            const row = y * width;
+            for (let x = 0; x < width; x++) {
+                let minA = 255;
+                for (let dy = -r; dy <= r; dy++) {
+                    const ny = y + dy;
+                    const a = ny < 0 || ny >= height ? 0 : horiz[ny * width + x];
+                    if (a < minA) minA = a;
+                }
+                imgData.data[(row + x) * 4 + 3] = minA;
+            }
+        }
+
         ctx.putImageData(imgData, 0, 0);
     }
 
@@ -122,97 +169,117 @@ function resolveTargetDimensions(
     return { width: Math.round(baseH * ratio), height: baseH };
 }
 
-/** Composites cutout blob with edge refinement, auto-trim, padding, aspect ratio, backdrop, and drop shadow. */
+async function renderCompositeCanvas(
+    sourceCanvas: HTMLCanvasElement,
+    settings: StudioSettings,
+    format: ExportFormat,
+    scaleFactor = 1
+): Promise<HTMLCanvasElement> {
+    const refined = applyEdgeRefinement(
+        sourceCanvas,
+        settings.edgeContract > 0 ? Math.max(1, Math.round(settings.edgeContract * scaleFactor)) : 0,
+        settings.edgeFeather * scaleFactor
+    );
+
+    const bounds = settings.autoTrim
+        ? getAlphaBounds(refined)
+        : { x: 0, y: 0, w: refined.width, h: refined.height };
+
+    const subjectCanvas = document.createElement('canvas');
+    subjectCanvas.width = bounds.w;
+    subjectCanvas.height = bounds.h;
+    const sCtx = subjectCanvas.getContext('2d');
+    if (!sCtx) throw new Error('Canvas unavailable.');
+    sCtx.drawImage(refined, bounds.x, bounds.y, bounds.w, bounds.h, 0, 0, bounds.w, bounds.h);
+
+    const { width, height } = resolveTargetDimensions(
+        bounds.w,
+        bounds.h,
+        settings.autoTrim || settings.aspectPreset !== 'original' ? settings.paddingPercent : 0,
+        settings.aspectPreset
+    );
+
+    const finalCanvas = document.createElement('canvas');
+    finalCanvas.width = width;
+    finalCanvas.height = height;
+    const ctx = finalCanvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable.');
+
+    if (settings.backdropMode === 'solid') {
+        ctx.fillStyle = settings.solidColor;
+        ctx.fillRect(0, 0, width, height);
+    } else if (settings.backdropMode === 'gradient') {
+        const preset = STUDIO_GRADIENTS.find((g) => g.id === settings.gradientId) ?? STUDIO_GRADIENTS[0];
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, preset.from);
+        grad.addColorStop(1, preset.to);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+    } else if (settings.backdropMode === 'image' && settings.bgImageUrl) {
+        const bgImg = await loadImgFromUrl(settings.bgImageUrl);
+        const scale = Math.max(width / bgImg.naturalWidth, height / bgImg.naturalHeight);
+        const drawW = bgImg.naturalWidth * scale;
+        const drawH = bgImg.naturalHeight * scale;
+        ctx.drawImage(bgImg, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+    } else if (format === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    const drawX = Math.round((width - bounds.w) / 2);
+    const drawY = Math.round((height - bounds.h) / 2);
+
+    if (settings.shadowEnabled) {
+        ctx.save();
+        ctx.shadowColor = `rgba(15, 23, 42, ${(settings.shadowOpacity / 100).toFixed(2)})`;
+        ctx.shadowBlur = settings.shadowBlur * scaleFactor;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = settings.shadowOffsetY * scaleFactor;
+        ctx.drawImage(subjectCanvas, drawX, drawY);
+        ctx.restore();
+    } else {
+        ctx.drawImage(subjectCanvas, drawX, drawY);
+    }
+
+    return finalCanvas;
+}
+
+/** Ultra-fast preview render on a cached ~900px proxy canvas (avoids encoding 17MB PNGs on slider drag). */
+export async function renderFastPreviewBlob(
+    proxy: CachedImageSource,
+    originalMaxDim: number,
+    settings: StudioSettings
+): Promise<Blob> {
+    const scaleFactor = originalMaxDim > 0 ? Math.max(proxy.width, proxy.height) / originalMaxDim : 1;
+    const canvas = await renderCompositeCanvas(proxy.canvas, settings, settings.exportFormat, scaleFactor);
+    const previewMime = settings.exportFormat === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+
+    return new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error('Preview render failed.'))),
+            previewMime,
+            0.88
+        );
+    });
+}
+
+/** Full-resolution composite export (runs only on Download / Batch ZIP). */
 export async function composeCutoutBlob(
     cutoutBlob: Blob,
     settings: StudioSettings,
     overrideFormat?: ExportFormat
 ): Promise<Blob> {
-    const cutoutUrl = URL.createObjectURL(cutoutBlob);
-    try {
-        const img = await loadImgFromUrl(cutoutUrl);
-        const raw = document.createElement('canvas');
-        raw.width = img.naturalWidth;
-        raw.height = img.naturalHeight;
-        const rawCtx = raw.getContext('2d');
-        if (!rawCtx) throw new Error('Canvas unavailable.');
-        rawCtx.drawImage(img, 0, 0);
+    const full = await createCachedCanvas(cutoutBlob);
+    const format = overrideFormat ?? settings.exportFormat;
+    const canvas = await renderCompositeCanvas(full.canvas, settings, format, 1);
 
-        const refined = applyEdgeRefinement(raw, settings.edgeContract, settings.edgeFeather);
-        const bounds = settings.autoTrim
-            ? getAlphaBounds(refined)
-            : { x: 0, y: 0, w: refined.width, h: refined.height };
-
-        const subjectCanvas = document.createElement('canvas');
-        subjectCanvas.width = bounds.w;
-        subjectCanvas.height = bounds.h;
-        const sCtx = subjectCanvas.getContext('2d');
-        if (!sCtx) throw new Error('Canvas unavailable.');
-        sCtx.drawImage(refined, bounds.x, bounds.y, bounds.w, bounds.h, 0, 0, bounds.w, bounds.h);
-
-        const { width, height } = resolveTargetDimensions(
-            bounds.w,
-            bounds.h,
-            settings.autoTrim || settings.aspectPreset !== 'original' ? settings.paddingPercent : 0,
-            settings.aspectPreset
+    return new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error('Failed to export image.'))),
+            format,
+            format === 'image/png' ? undefined : settings.exportQuality / 100
         );
-
-        const finalCanvas = document.createElement('canvas');
-        finalCanvas.width = width;
-        finalCanvas.height = height;
-        const ctx = finalCanvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas unavailable.');
-
-        const format = overrideFormat ?? settings.exportFormat;
-
-        // 1. Draw backdrop
-        if (settings.backdropMode === 'solid') {
-            ctx.fillStyle = settings.solidColor;
-            ctx.fillRect(0, 0, width, height);
-        } else if (settings.backdropMode === 'gradient') {
-            const preset = STUDIO_GRADIENTS.find((g) => g.id === settings.gradientId) ?? STUDIO_GRADIENTS[0];
-            const grad = ctx.createLinearGradient(0, 0, width, height);
-            grad.addColorStop(0, preset.from);
-            grad.addColorStop(1, preset.to);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, width, height);
-        } else if (settings.backdropMode === 'image' && settings.bgImageUrl) {
-            const bgImg = await loadImgFromUrl(settings.bgImageUrl);
-            const scale = Math.max(width / bgImg.naturalWidth, height / bgImg.naturalHeight);
-            const drawW = bgImg.naturalWidth * scale;
-            const drawH = bgImg.naturalHeight * scale;
-            ctx.drawImage(bgImg, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
-        } else if (format === 'image/jpeg') {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, width, height);
-        }
-
-        // 2. Draw subject (with optional studio drop shadow)
-        const drawX = Math.round((width - bounds.w) / 2);
-        const drawY = Math.round((height - bounds.h) / 2);
-
-        if (settings.shadowEnabled) {
-            ctx.save();
-            ctx.shadowColor = `rgba(15, 23, 42, ${(settings.shadowOpacity / 100).toFixed(2)})`;
-            ctx.shadowBlur = settings.shadowBlur;
-            ctx.shadowOffsetX = 0;
-            ctx.shadowOffsetY = settings.shadowOffsetY;
-            ctx.drawImage(subjectCanvas, drawX, drawY);
-            ctx.restore();
-        } else {
-            ctx.drawImage(subjectCanvas, drawX, drawY);
-        }
-
-        return await new Promise<Blob>((resolve, reject) => {
-            finalCanvas.toBlob(
-                (b) => (b ? resolve(b) : reject(new Error('Failed to export image.'))),
-                format,
-                format === 'image/png' ? undefined : settings.exportQuality / 100
-            );
-        });
-    } finally {
-        URL.revokeObjectURL(cutoutUrl);
-    }
+    });
 }
 
 const CRC_TABLE = (() => {

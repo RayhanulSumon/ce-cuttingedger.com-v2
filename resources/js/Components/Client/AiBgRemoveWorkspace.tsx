@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, ImagePlus, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Download, ImagePlus, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { toast } from '@/Components/ui/sonner';
 import { BgRemoveCanvas } from './BgRemove/BgRemoveCanvas';
 import { BgRemoveInspector } from './BgRemove/BgRemoveInspector';
-import { buildZipBlob, composeCutoutBlob } from './BgRemove/canvasComposer';
+import {
+    CachedImageSource,
+    buildZipBlob,
+    composeCutoutBlob,
+    createCachedCanvas,
+    renderFastPreviewBlob,
+} from './BgRemove/canvasComposer';
 import {
     DEFAULT_STUDIO_SETTINGS,
     EXPORT_FORMATS,
@@ -25,8 +31,10 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
     const [viewMode, setViewMode] = useState<ViewMode>('cutout');
     const [settings, setSettings] = useState<StudioSettings>(DEFAULT_STUDIO_SETTINGS);
     const [sourceUrl, setSourceUrl] = useState<string | null>(null);
-    const [composedBlob, setComposedBlob] = useState<Blob | null>(null);
+    const [previewProxy, setPreviewProxy] = useState<CachedImageSource | null>(null);
+    const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
     const [composedUrl, setComposedUrl] = useState<string | null>(null);
+    const [exporting, setExporting] = useState<boolean>(false);
     const [zipping, setZipping] = useState<boolean>(false);
     const [draggingDrop, setDraggingDrop] = useState<boolean>(false);
 
@@ -57,50 +65,81 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
         return () => URL.revokeObjectURL(url);
     }, [activeItem?.id, activeItem?.file]);
 
-    // Re-compose preview whenever active cutout or studio settings change
+    // Build a fast 900px proxy canvas ONCE per cutout so slider drags stay instant (<15ms)
     useEffect(() => {
         const resultBlob = activeItem?.resultBlob ?? null;
         if (!resultBlob) {
-            setComposedBlob(null);
+            setPreviewProxy(null);
+            setPreviewBlob(null);
             return;
         }
 
         let cancelled = false;
+        createCachedCanvas(resultBlob, 900)
+            .then((proxy) => {
+                if (!cancelled) setPreviewProxy(proxy);
+            })
+            .catch(() => {
+                if (!cancelled) setPreviewProxy(null);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [activeItem?.resultBlob]);
+
+    // Re-compose fast preview on proxy canvas whenever settings change
+    useEffect(() => {
+        if (!previewProxy || !activeItem) {
+            setPreviewBlob(null);
+            return;
+        }
+
+        let cancelled = false;
+        const origMax = Math.max(activeItem.width, activeItem.height);
         const timer = window.setTimeout(async () => {
             try {
-                const next = await composeCutoutBlob(resultBlob, settings);
-                if (!cancelled) setComposedBlob(next);
+                const next = await renderFastPreviewBlob(previewProxy, origMax, settings);
+                if (!cancelled) setPreviewBlob(next);
             } catch {
-                if (!cancelled) setComposedBlob(resultBlob);
+                if (!cancelled) setPreviewBlob(activeItem.resultBlob);
             }
-        }, 60);
+        }, 24);
 
         return () => {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [activeItem?.resultBlob, settings]);
+    }, [previewProxy, activeItem?.width, activeItem?.height, settings]);
 
     // Manage composed preview object URL safely
     useEffect(() => {
-        if (!composedBlob) {
+        if (!previewBlob) {
             setComposedUrl(null);
             return;
         }
-        const url = URL.createObjectURL(composedBlob);
+        const url = URL.createObjectURL(previewBlob);
         setComposedUrl(url);
         return () => URL.revokeObjectURL(url);
-    }, [composedBlob]);
+    }, [previewBlob]);
 
     const patchSettings = (patch: Partial<StudioSettings>) => {
         setSettings((prev) => ({ ...prev, ...patch }));
     };
 
-    const handleDownloadCurrent = () => {
-        if (!activeItem || !composedBlob) return;
-        const ext = EXPORT_FORMATS.find((f) => f.value === settings.exportFormat)?.ext ?? 'png';
-        downloadBlob(composedBlob, `${getBaseFilename(activeItem.name)}-cutout.${ext}`);
-        toast.success(`Downloaded ${ext.toUpperCase()} cutout.`);
+    const handleDownloadCurrent = async () => {
+        if (!activeItem?.resultBlob) return;
+        setExporting(true);
+        try {
+            const ext = EXPORT_FORMATS.find((f) => f.value === settings.exportFormat)?.ext ?? 'png';
+            const fullResBlob = await composeCutoutBlob(activeItem.resultBlob, settings);
+            downloadBlob(fullResBlob, `${getBaseFilename(activeItem.name)}-cutout.${ext}`);
+            toast.success(`Downloaded full-resolution ${ext.toUpperCase()}.`);
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Export failed.');
+        } finally {
+            setExporting(false);
+        }
     };
 
     const handleDownloadBatchZip = async () => {
@@ -266,11 +305,11 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
                     <Button
                         type="button"
                         size="sm"
-                        disabled={!composedBlob || isProcessingActive}
+                        disabled={!activeItem.resultBlob || isProcessingActive || exporting}
                         onClick={handleDownloadCurrent}
                         className="h-8 cursor-pointer gap-1.5 bg-primary px-3 text-2xs font-bold text-primary-foreground hover:bg-primary-hover"
                     >
-                        <Download className="h-3.5 w-3.5" />
+                        {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                         Download
                     </Button>
                 </div>
@@ -305,9 +344,10 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
                     onDownloadCurrent={handleDownloadCurrent}
                     onDownloadBatchZip={handleDownloadBatchZip}
                     isProcessing={isProcessingActive}
-                    hasResult={Boolean(composedBlob)}
-                    composedSize={composedBlob?.size ?? null}
+                    hasResult={Boolean(activeItem.resultBlob)}
+                    composedSize={activeItem.resultBlob?.size ?? null}
                     completedCount={completedCount}
+                    exporting={exporting}
                     zipping={zipping}
                 />
             </div>

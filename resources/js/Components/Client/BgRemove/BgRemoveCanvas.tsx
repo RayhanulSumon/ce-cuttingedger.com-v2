@@ -233,8 +233,12 @@ export function BgRemoveCanvas({
                             <div className="mx-1 h-4 w-px bg-line" />
                             <button
                                 type="button"
-                                onPointerDown={() => setPeekingOriginal(true)}
+                                onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                    setPeekingOriginal(true);
+                                }}
                                 onPointerUp={() => setPeekingOriginal(false)}
+                                onPointerCancel={() => setPeekingOriginal(false)}
                                 onPointerLeave={() => setPeekingOriginal(false)}
                                 aria-label="Hold to peek original image"
                                 title="Hold (or Spacebar) to peek original"
