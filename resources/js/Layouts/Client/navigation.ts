@@ -12,16 +12,6 @@ export const CAPABILITY_SERVICES: readonly CapabilityNavItem[] = [
     { name: 'Virtual Try-On', href: '/portal/capabilities/virtual-try-on', icon: Shirt },
 ];
 
-export const PAGE_TITLES: Record<string, string> = {
-    '/portal': 'Overview',
-    '/portal/capabilities/background-removal': 'Background Removal',
-    '/portal/capabilities/ai-fashion-models': 'AI fashion models',
-    '/portal/capabilities/virtual-try-on': 'Virtual Try-On',
-    '/portal/orders': 'Orders',
-    '/portal/credits': 'Credits & Plans',
-    '/portal/settings': 'Profile & Settings',
-};
-
 export interface PrimaryNavItem {
     name: string;
     href: string;

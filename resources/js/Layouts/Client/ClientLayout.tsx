@@ -1,26 +1,23 @@
 import React, { useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Toaster, toast } from '@/Components/ui/sonner';
-import { SidebarInset, SidebarProvider } from '@/Components/ui/sidebar';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/Components/ui/sidebar';
 import { TooltipProvider } from '@/Components/ui/tooltip';
 import { PageProps } from '@/types';
 import { ClientSidebar } from './ClientSidebar';
-import { ClientTopbar } from './ClientTopbar';
-import { PAGE_TITLES, buildPrimaryNav } from './navigation';
+import { buildPrimaryNav } from './navigation';
 
 interface ClientLayoutProps {
     children: React.ReactNode;
-    title?: string;
 }
 
 /** Persistent workspace shell shared across all Client Portal Inertia pages. */
-export function ClientLayout({ children, title }: ClientLayoutProps) {
+export function ClientLayout({ children }: ClientLayoutProps) {
     const { url, props } = usePage<PageProps>();
     const { auth, flash, client_badges } = props;
     const user = auth?.user ?? null;
     const pathname = url.split('?')[0];
 
-    const activeTitle = title || PAGE_TITLES[pathname] || 'Overview';
     const availableCredits = client_badges?.available_credits ?? user?.credits_balance ?? 0;
     const ordersCount = client_badges?.orders_count ?? 0;
 
@@ -57,13 +54,18 @@ export function ClientLayout({ children, title }: ClientLayoutProps) {
                         pathname={pathname}
                         url={url}
                         primaryNav={buildPrimaryNav(pathname, ordersCount, availableCredits)}
+                        availableCredits={availableCredits}
                         user={user}
                     />
 
                     <SidebarInset className="flex min-w-0 flex-1 flex-col bg-page text-ink">
-                        <ClientTopbar title={activeTitle} availableCredits={availableCredits} user={user} />
                         <Toaster />
-                        <div className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
+                        <div className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:p-8">
+                            <div className="mb-3 flex items-center md:hidden">
+                                <SidebarTrigger className="border border-line bg-surface text-subtle shadow-xs hover:bg-surface-2 hover:text-ink" />
+                            </div>
+                            {children}
+                        </div>
                     </SidebarInset>
                 </div>
             </SidebarProvider>

@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { ChevronDown, Layers, LayoutDashboard, LogOut } from 'lucide-react';
-import { ClientAvatar } from '@/Components/Client/ClientAvatar';
+import { ArrowUpRight, ChevronDown, Coins, Layers, LayoutDashboard } from 'lucide-react';
+import { ClientUserMenu } from '@/Components/Client/ClientUserMenu';
 import {
     Sidebar,
     SidebarContent,
@@ -19,6 +19,7 @@ interface ClientSidebarProps {
     pathname: string;
     url: string;
     primaryNav: PrimaryNavItem[];
+    availableCredits: number;
     user: { name?: string | null; email?: string | null; company?: string | null; avatar?: string | null } | null;
 }
 
@@ -26,7 +27,7 @@ const ACTIVE_ITEM = 'bg-primary font-semibold text-primary-foreground shadow-xs 
 const IDLE_ITEM = 'font-medium text-muted hover:bg-surface-2 hover:text-ink';
 
 /** Client portal sidebar: brand, overview, capabilities group, primary links and account footer. */
-export function ClientSidebar({ pathname, url, primaryNav, user }: ClientSidebarProps) {
+export function ClientSidebar({ pathname, url, primaryNav, availableCredits, user }: ClientSidebarProps) {
     const contentRef = useRef<HTMLDivElement>(null);
     const isCapabilitiesActive = pathname.startsWith('/portal/capabilities');
     const [capabilitiesOpen, setCapabilitiesOpen] = useState<boolean>(true);
@@ -48,20 +49,19 @@ export function ClientSidebar({ pathname, url, primaryNav, user }: ClientSidebar
     return (
         <Sidebar className="border-r border-line bg-surface text-ink">
             <SidebarHeader className="border-b border-line bg-surface px-5 py-4">
-                <Link
-                    href="/portal"
-                    preserveScroll
-                    prefetch
+                <a
+                    href="/"
                     className="group flex w-full cursor-pointer items-center gap-2.5 text-left"
+                    title="Go to CuttingEdger Home"
                 >
                     <img src="/images/ce/ce_icon.png" alt="CuttingEdger" className="h-7 w-7 shrink-0 object-contain" />
                     <div className="group-data-[collapsible=icon]:hidden">
-                        <span className="block text-sm font-extrabold leading-none tracking-tight text-ink">
+                        <span className="block text-sm font-extrabold leading-none tracking-tight text-ink transition-colors group-hover:text-primary">
                             CuttingEdger
                         </span>
                         <span className="mt-0.5 block text-2xs font-medium text-subtle">Client Workspace</span>
                     </div>
-                </Link>
+                </a>
             </SidebarHeader>
 
             <SidebarContent
@@ -176,30 +176,29 @@ export function ClientSidebar({ pathname, url, primaryNav, user }: ClientSidebar
                 </SidebarGroup>
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-line bg-surface-2 p-3.5">
-                <div className="flex min-w-0 items-center justify-between gap-2 group-data-[collapsible=icon]:hidden">
-                    <Link
-                        href="/portal/settings"
-                        preserveScroll
-                        prefetch
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl p-1 text-left transition-colors hover:bg-surface-3"
-                    >
-                        <ClientAvatar src={user?.avatar} name={user?.name} size="sm" />
-                        <div className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-xs font-bold text-ink">{user?.name || 'Client'}</span>
-                            <span className="truncate text-2xs text-subtle">{user?.company || user?.email}</span>
+            <SidebarFooter className="space-y-2 border-t border-line bg-surface-2 p-3">
+                <Link
+                    href="/portal/credits"
+                    preserveScroll
+                    prefetch
+                    className="group flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-surface px-3 py-2.5 shadow-2xs transition-colors hover:border-primary/40 hover:bg-primary-soft/40 group-data-[collapsible=icon]:hidden"
+                >
+                    <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                            <Coins className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                            <span className="block text-2xs font-medium text-subtle">Available Credits</span>
+                            <span className="block truncate text-sm font-extrabold tabular-nums text-ink">
+                                {availableCredits.toLocaleString()}
+                            </span>
                         </div>
-                    </Link>
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        title="Sign Out"
-                        aria-label="Sign Out"
-                        className="shrink-0 cursor-pointer rounded-lg p-2 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
-                    >
-                        <LogOut className="h-4 w-4" />
-                    </Link>
+                    </div>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-faint transition-colors group-hover:text-primary" />
+                </Link>
+
+                <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+                    <ClientUserMenu user={user} availableCredits={availableCredits} />
                 </div>
             </SidebarFooter>
         </Sidebar>

@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
-import { CheckCircle2, Clock, Coins, Plus, ShoppingBag } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import { CheckCircle2, Clock, Coins, ShoppingBag } from 'lucide-react';
 import { PageHeader } from '@/Components/Common/PageHeader';
 import { ClientOrderDetailModal } from '@/Components/Client/ClientOrderDetailModal';
-import { CreditWalletCard } from '@/Components/Client/Dashboard/CreditWalletCard';
+import { CapabilityOverviewGrid } from '@/Components/Client/Dashboard/CapabilityOverviewGrid';
 import { DashboardStatCard } from '@/Components/Client/Dashboard/DashboardStatCard';
 import { RecentOrdersCard } from '@/Components/Client/Dashboard/RecentOrdersCard';
 import { ClientOrderItem, CreditSummary, formatCreditExpiryText } from '@/Components/Client/types';
 import { SeoHead } from '@/Components/Common/SeoHead';
-import { Button } from '@/Components/ui/button';
 import { getClientLayout } from '@/Layouts/Client/ClientLayout';
 import { PageProps } from '@/types';
 
@@ -60,18 +59,11 @@ export default function ClientDashboard({ orders = [], stats, creditSummary }: C
 
             <PageHeader
                 title={`Welcome, ${user?.name || 'Client'}`}
-                description="Track your active orders, studio credits, and deliverables."
-            >
-                <Link href="/capabilities">
-                    <Button className="cursor-pointer gap-2 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
-                        <Plus className="h-4 w-4" />
-                        New Order
-                    </Button>
-                </Link>
-            </PageHeader>
+                description="Manage your core studio capabilities, active orders, and deliverables."
+            />
 
             <div className="space-y-6">
-                <CreditWalletCard summary={summary} />
+                <CapabilityOverviewGrid stats={stats} />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <DashboardStatCard
