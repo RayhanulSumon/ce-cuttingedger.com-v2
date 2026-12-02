@@ -118,24 +118,21 @@ export default function ClientCapabilityShow({
                     </div>
                 )}
 
-                <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => setBuyModalOpen(true)}
-                    className="cursor-pointer gap-1.5 bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
-                >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Buy Credits</span>
-                </Button>
+                {capability.slug !== 'background-removal' && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setBuyModalOpen(true)}
+                        className="cursor-pointer gap-1.5 bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+                    >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Buy Credits</span>
+                    </Button>
+                )}
             </div>
 
             <div className="space-y-2.5">
-                {capability.slug === 'background-removal' && (
-                    <AiBgRemoveWorkspace
-                        initialJobs={initialJobs}
-                        onBalanceUpdate={setCreditBalance}
-                    />
-                )}
+                {capability.slug === 'background-removal' && <AiBgRemoveWorkspace />}
 
                 {capability.slug === 'ai-fashion-models' && (
                     twinTab === 'customize' ? (

@@ -22,6 +22,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@imgly/background-removal": "^1.7.0",
         "@inertiajs/react": "^3.9.1",
         "@laravel/echo-react": "^2.6.1",
         "@radix-ui/react-alert-dialog": "^1.2.1",
