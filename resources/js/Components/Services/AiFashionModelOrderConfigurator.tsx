@@ -28,20 +28,20 @@ import {
     writeOrderDraft,
     writeOrderDraftFiles,
 } from '@/lib/orderDraft';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
-import { getShortPoseName } from '@/Components/Landing/DigitalTwins/TwinPoseStage';
+import { TwinSpriteCrop } from '@/Components/Landing/AiFashionModels/TwinSpriteCrop';
+import { getShortPoseName } from '@/Components/Landing/AiFashionModels/TwinPoseStage';
 import {
-    DIGITAL_TWINS,
-    DigitalTwinAttributeItem,
-    DigitalTwinModel,
-} from '@/Components/Landing/DigitalTwins/twins';
+    AI_FASHION_MODELS,
+    AiFashionModelAttributeItem,
+    AiFashionModel,
+} from '@/Components/Landing/AiFashionModels/twins';
 import {
     CREDITS_PER_POSE,
     DEFAULT_POSES,
-    DigitalTwinPoseReferenceSection,
+    AiFashionModelPoseReferenceSection,
     getPoseCreditCost,
     getPoseShotCount,
-} from './DigitalTwinPoseReferenceSection';
+} from './AiFashionModelPoseReferenceSection';
 import {
     DEFAULT_STUDIO_BACKGROUND,
     StudioBackgroundSelector,
@@ -51,7 +51,7 @@ import {
 export const TWIN_STAGE_BACKGROUND =
     'linear-gradient(90deg, var(--color-page) 0%, var(--color-surface-2) 55%, var(--color-surface) 100%)';
 
-const DEFAULT_ATTRIBUTES: DigitalTwinAttributeItem[] = [
+const DEFAULT_ATTRIBUTES: AiFashionModelAttributeItem[] = [
     {
         id: 1,
         name: 'Height',
@@ -145,9 +145,9 @@ const DEFAULT_ATTRIBUTES: DigitalTwinAttributeItem[] = [
     },
 ];
 
-export interface DigitalTwinOrderConfiguratorProps {
-    digitalTwins?: DigitalTwinModel[];
-    attributes?: DigitalTwinAttributeItem[];
+export interface AiFashionModelOrderConfiguratorProps {
+    aiFashionModels?: AiFashionModel[];
+    attributes?: AiFashionModelAttributeItem[];
     initialMode?: 'custom' | 'preset' | 'lifetime';
     initialTwinSlug?: string;
     initialReference?: string;
@@ -157,20 +157,20 @@ export interface DigitalTwinOrderConfiguratorProps {
     mode?: 'custom' | 'preset' | 'lifetime';
     onModeChange?: (mode: 'custom' | 'preset' | 'lifetime') => void;
     /** Optional callback reporting the currently selected twin to a parent header. */
-    onActiveTwinChange?: (twin: DigitalTwinModel | null) => void;
+    onActiveTwinChange?: (twin: AiFashionModel | null) => void;
     /** Optional externally selected twin (e.g. chosen from the in-portal Studio Twins modal). */
-    externalSelectedTwin?: DigitalTwinModel | null;
+    externalSelectedTwin?: AiFashionModel | null;
     /** Optional callback to open the Buy Credits modal from Order Summary. */
     onBuyCredits?: () => void;
 }
 
 /**
- * Shared Customize Your Digital Twin & Licensing configurator component.
- * Rendered identically on both the public frontend (/digital-twins/order)
- * and inside the Client Portal (/portal/capabilities/digital-twins).
+ * Shared Customize Your AI fashion model & Licensing configurator component.
+ * Rendered identically on both the public frontend (/ai-fashion-models/order)
+ * and inside the Client Portal (/portal/capabilities/ai-fashion-models).
  */
-export function DigitalTwinOrderConfigurator({
-    digitalTwins,
+export function AiFashionModelOrderConfigurator({
+    aiFashionModels,
     attributes,
     initialMode = 'custom',
     initialTwinSlug = '',
@@ -181,7 +181,7 @@ export function DigitalTwinOrderConfigurator({
     onActiveTwinChange,
     externalSelectedTwin,
     onBuyCredits,
-}: DigitalTwinOrderConfiguratorProps) {
+}: AiFashionModelOrderConfiguratorProps) {
     const { auth, flash, errors } = usePage<{
         auth?: {
             user?: {
@@ -198,7 +198,7 @@ export function DigitalTwinOrderConfigurator({
     }>().props;
     const clientUser = isClientUser(auth?.user) ? (auth?.user ?? null) : null;
 
-    const twins = digitalTwins && digitalTwins.length > 0 ? digitalTwins : DIGITAL_TWINS;
+    const twins = aiFashionModels && aiFashionModels.length > 0 ? aiFashionModels : AI_FASHION_MODELS;
     const twinAttributes = attributes && attributes.length > 0 ? attributes : DEFAULT_ATTRIBUTES;
 
     const initialTwin = useMemo(() => {
@@ -219,8 +219,8 @@ export function DigitalTwinOrderConfigurator({
         );
     }, [initialTwinSlug, initialReference, initialMode, twins]);
 
-    const DRAFT_KEY = 'ce_draft_digital_twin_order';
-    const FILES_DRAFT_KEY = 'ce_draft_digital_twin_order_files';
+    const DRAFT_KEY = 'ce_draft_ai_fashion_model_order';
+    const FILES_DRAFT_KEY = 'ce_draft_ai_fashion_model_order_files';
     const filesHydratedRef = useRef(false);
     const initialDraft = useMemo(
         () =>
@@ -504,7 +504,7 @@ export function DigitalTwinOrderConfigurator({
         }
     }, [embedded, clientUser?.email_verified_at]);
 
-    const handleSelectTwin = (twin: DigitalTwinModel | null) => {
+    const handleSelectTwin = (twin: AiFashionModel | null) => {
         if (!twin) {
             setSelectedTwinId(null);
             setSelectedTwinIndex(null);
@@ -722,7 +722,7 @@ export function DigitalTwinOrderConfigurator({
         if (!clientUser) {
             saveDraft();
             markAuthReturn();
-            router.visit(`/login?redirect=${encodeURIComponent(currentRedirectUrl('/digital-twins/order'))}`);
+            router.visit(`/login?redirect=${encodeURIComponent(currentRedirectUrl('/ai-fashion-models/order'))}`);
             return;
         }
 
@@ -770,10 +770,10 @@ export function DigitalTwinOrderConfigurator({
         const attachmentsPayload: File[] = [];
 
         router.post(
-            '/digital-twins/order',
+            '/ai-fashion-models/order',
             {
                 mode,
-                digital_twin_id: showStudioModels || mode !== 'custom' ? (activeTwin?.id ?? null) : null,
+                ai_fashion_model_id: showStudioModels || mode !== 'custom' ? (activeTwin?.id ?? null) : null,
                 reference_twin_name:
                     showStudioModels && activeTwin
                         ? activeTwin.name
@@ -819,10 +819,10 @@ export function DigitalTwinOrderConfigurator({
     if (successMessage) {
         return (
             <OrderSuccessCard
-                title="Digital Twin Order Submitted"
+                title="AI fashion model Order Submitted"
                 message={successMessage}
                 onReset={() => setSuccessMessage(null)}
-                resetLabel="Submit Another Digital Twin Order"
+                resetLabel="Submit Another AI fashion model Order"
                 inPortal={embedded}
             />
         );
@@ -842,7 +842,7 @@ export function DigitalTwinOrderConfigurator({
                             <h2 className="mt-0.5 text-base font-bold text-ink sm:text-lg">
                                 {mode === 'custom'
                                     ? 'Choose Model Starting Point'
-                                    : 'Select Digital Twin Model'}
+                                    : 'Select AI fashion model Model'}
                             </h2>
                         </div>
 
@@ -1280,13 +1280,13 @@ export function DigitalTwinOrderConfigurator({
                         )
                     )}
 
-                    {errors?.digital_twin_id && (
-                        <p className="mt-3 text-xs font-semibold text-danger">{errors.digital_twin_id}</p>
+                    {errors?.ai_fashion_model_id && (
+                        <p className="mt-3 text-xs font-semibold text-danger">{errors.ai_fashion_model_id}</p>
                     )}
                 </section>
 
                 {/* STEP 2: Camera Poses (6 Core + Other Dropdown) & Required Reference Pose Thumbnails */}
-                <DigitalTwinPoseReferenceSection
+                <AiFashionModelPoseReferenceSection
                     stepLabel="Step 02"
                     selectedPoses={selectedPoses}
                     onTogglePose={togglePose}
@@ -1603,15 +1603,15 @@ export function DigitalTwinOrderConfigurator({
                             Order Summary
                         </p>
                         <h3 className="mt-0.5 text-base font-bold text-ink">
-                            {mode === 'custom' && 'Custom Brand Digital Twin'}
+                            {mode === 'custom' && 'Custom Brand AI fashion model'}
                             {mode === 'preset' && '6-Pose Preset License'}
                             {mode === 'lifetime' && 'Lifetime Exclusive Copyright'}
                         </h3>
                         <p className="mt-0.5 text-2xs text-subtle">
                             {mode === 'custom' &&
-                                'Submit your pose references and specifications to generate your custom Digital Twin.'}
+                                'Submit your pose references and specifications to generate your custom AI fashion model.'}
                             {mode === 'preset' &&
-                                'Ready-to-shoot 6-pose Digital Twin pack for commercial catalog & lookbook usage.'}
+                                'Ready-to-shoot 6-pose AI fashion model pack for commercial catalog & lookbook usage.'}
                             {mode === 'lifetime' &&
                                 'Full exclusive copyright buyout. Model is immediately retired and marked Sold Out for all other brands.'}
                         </p>
@@ -1650,7 +1650,7 @@ export function DigitalTwinOrderConfigurator({
                                     Your Uploaded Model
                                 </p>
                                 <p className="truncate text-xs font-bold text-ink">{customModelFile.name}</p>
-                                <p className="text-2xs text-subtle">Custom Digital Twin</p>
+                                <p className="text-2xs text-subtle">Custom AI fashion model</p>
                             </div>
                         </div>
                     ) : (
@@ -1887,7 +1887,7 @@ export function DigitalTwinOrderConfigurator({
                     {!embedded && (
                         <OrderAuthNotice
                             user={auth?.user}
-                            fallbackPath="/digital-twins/order"
+                            fallbackPath="/ai-fashion-models/order"
                             onBeforeNavigate={saveDraft}
                         />
                     )}

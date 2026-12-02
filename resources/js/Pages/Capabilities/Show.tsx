@@ -3,17 +3,17 @@ import {
     CapabilityVisualStudio,
 } from '@/Components/Capabilities/CapabilityVisualStudio';
 import { pathForCapability } from '@/Components/Capabilities/CapabilityShared';
-import { DigitalTwinsShowcase } from '@/Components/Capabilities/DigitalTwinsShowcase';
+import { AiFashionModelsShowcase } from '@/Components/Capabilities/AiFashionModelsShowcase';
 import { VirtualTryOnFittingRoom } from '@/Components/Capabilities/VirtualTryOnFittingRoom';
 import { SeoHead } from '@/Components/Common/SeoHead';
-import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
+import { AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
 import { Look } from '@/Components/Landing/TryOn/looks';
 import { Capability } from '@/types/models';
 
 interface CapabilityShowProps {
     capability: Capability;
     related: Capability[];
-    digitalTwins?: DigitalTwinModel[];
+    aiFashionModels?: AiFashionModel[];
     tryOnLooks?: Look[];
 }
 
@@ -21,7 +21,7 @@ interface CapabilityShowProps {
  * Every capability and sub-capability page renders a dedicated visual studio layout
  * while receiving only SEO and routing metadata from the backend API.
  */
-export default function Show({ capability, related = [], digitalTwins }: CapabilityShowProps) {
+export default function Show({ capability, related = [], aiFashionModels }: CapabilityShowProps) {
     const parent = (capability.parent as Capability | null) ?? null;
     const seoTitle = capability.meta_title || `${capability.title} | CuttingEdger`;
     const seoDescription = capability.meta_description || capability.subtitle;
@@ -48,8 +48,8 @@ export default function Show({ capability, related = [], digitalTwins }: Capabil
 
             {capability.slug === 'virtual-try-on' ? (
                 <VirtualTryOnFittingRoom capability={capability} parent={parent} />
-            ) : capability.slug === 'digital-twins' ? (
-                <DigitalTwinsShowcase capability={capability} parent={parent} digitalTwins={digitalTwins} />
+            ) : capability.slug === 'ai-fashion-models' ? (
+                <AiFashionModelsShowcase capability={capability} parent={parent} aiFashionModels={aiFashionModels} />
             ) : (
                 <CapabilityVisualStudio capability={capability} parent={parent} related={related} />
             )}

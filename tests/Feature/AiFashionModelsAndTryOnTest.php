@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\OrderCompletedMail;
-use App\Models\DigitalTwin;
+use App\Models\AiFashionModel;
 use App\Models\Order;
 use App\Models\Role;
 use App\Models\TryOnLook;
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-class DigitalTwinsAndTryOnTest extends TestCase
+class AiFashionModelsAndTryOnTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -60,44 +60,44 @@ class DigitalTwinsAndTryOnTest extends TestCase
         );
     }
 
-    public function test_homepage_and_catalog_receive_seeded_digital_twins_and_try_on_looks(): void
+    public function test_homepage_and_catalog_receive_seeded_ai_fashion_models_and_try_on_looks(): void
     {
         $this->get('/')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Home')
-                ->has('digitalTwins', 6)
+                ->has('aiFashionModels', 6)
                 ->has('tryOnLooks', 6)
             );
 
-        $this->get('/capabilities/2d/digital-twins')
+        $this->get('/capabilities/2d/ai-fashion-models')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Capabilities/Show')
-                ->has('digitalTwins', 24)
-                ->where('digitalTwins.0.name', 'Laura')
-                ->where('digitalTwins.0.archetype', 'Female')
-                ->where('digitalTwins.11.name', 'John')
-                ->where('digitalTwins.11.archetype', 'Male')
-                ->where('digitalTwins.23.name', 'Upcoming Model')
-                ->where('digitalTwins.23.archetype', 'Upcoming')
+                ->has('aiFashionModels', 24)
+                ->where('aiFashionModels.0.name', 'Laura')
+                ->where('aiFashionModels.0.archetype', 'Female')
+                ->where('aiFashionModels.11.name', 'John')
+                ->where('aiFashionModels.11.archetype', 'Male')
+                ->where('aiFashionModels.23.name', 'Upcoming Model')
+                ->where('aiFashionModels.23.archetype', 'Upcoming')
             );
 
-        $this->get('/digital-twins')
-            ->assertRedirect('/capabilities/2d/digital-twins')
+        $this->get('/ai-fashion-models')
+            ->assertRedirect('/capabilities/2d/ai-fashion-models')
             ->assertStatus(301);
     }
 
     public function test_catalog_json_apis_return_etag_and_304_when_unchanged(): void
     {
-        $twinsResponse = $this->getJson('/api/catalog/digital-twins');
+        $twinsResponse = $this->getJson('/api/catalog/ai-fashion-models');
         $twinsResponse->assertOk()
             ->assertJsonCount(24, 'data')
             ->assertJsonCount(7, 'attributes');
 
         foreach ($twinsResponse->json('data') as $twinItem) {
-            $this->assertStringStartsWith('/images/digital-twins/', (string) ($twinItem['runwayImage'] ?? ''));
-            $this->assertStringStartsWith('/images/digital-twins/', (string) ($twinItem['hiResImage'] ?? ''));
+            $this->assertStringStartsWith('/images/ai-fashion-models/', (string) ($twinItem['runwayImage'] ?? ''));
+            $this->assertStringStartsWith('/images/ai-fashion-models/', (string) ($twinItem['hiResImage'] ?? ''));
             $this->assertStringNotContainsString('http', (string) ($twinItem['runwayImage'] ?? ''));
         }
 
@@ -105,7 +105,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
         $this->assertNotEmpty($etag);
 
         $this->withHeaders(['If-None-Match' => $etag])
-            ->getJson('/api/catalog/digital-twins')
+            ->getJson('/api/catalog/ai-fashion-models')
             ->assertStatus(304);
 
         $looksResponse = $this->getJson('/api/catalog/try-on-looks');
@@ -128,12 +128,12 @@ class DigitalTwinsAndTryOnTest extends TestCase
     {
         Notification::fake();
 
-        $this->get('/digital-twins/order')->assertOk();
+        $this->get('/ai-fashion-models/order')->assertOk();
         $this->get('/virtual-try-on/order')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('TryOn/Order'));
 
-        $this->post('/digital-twins/order', [])->assertRedirect(route('login'));
+        $this->post('/ai-fashion-models/order', [])->assertRedirect(route('login'));
         $this->post('/virtual-try-on/order', [])->assertRedirect(route('login'));
 
         $this->post('/register', [
@@ -149,8 +149,8 @@ class DigitalTwinsAndTryOnTest extends TestCase
         $this->assertNull($newUser->email_verified_at);
         Notification::assertSentTo($newUser, VerifyEmail::class);
 
-        $this->actingAs($newUser)->get('/digital-twins/order')->assertOk();
-        $this->actingAs($newUser)->post('/digital-twins/order', [])->assertRedirect(route('verification.notice'));
+        $this->actingAs($newUser)->get('/ai-fashion-models/order')->assertOk();
+        $this->actingAs($newUser)->post('/ai-fashion-models/order', [])->assertRedirect(route('verification.notice'));
 
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
@@ -158,23 +158,23 @@ class DigitalTwinsAndTryOnTest extends TestCase
             ['id' => $newUser->id, 'hash' => sha1($newUser->getEmailForVerification())]
         );
 
-        $this->actingAs($newUser)->get($verificationUrl)->assertRedirect(route('digital-twins.order'));
+        $this->actingAs($newUser)->get($verificationUrl)->assertRedirect(route('ai-fashion-models.order'));
         $this->assertNotNull($newUser->fresh()->email_verified_at);
 
-        $this->actingAs($newUser->fresh())->get('/digital-twins/order')->assertOk();
+        $this->actingAs($newUser->fresh())->get('/ai-fashion-models/order')->assertOk();
         $this->actingAs($newUser->fresh())->get('/portal')->assertOk();
     }
 
-    public function test_client_can_submit_custom_digital_twin_order_with_7_dynamic_attributes(): void
+    public function test_client_can_submit_custom_ai_fashion_model_order_with_7_dynamic_attributes(): void
     {
         Mail::fake();
         Storage::fake('public');
 
-        $twin = DigitalTwin::firstOrFail();
+        $twin = AiFashionModel::firstOrFail();
 
-        $response = $this->actingAs($this->client)->post('/digital-twins/order', [
+        $response = $this->actingAs($this->client)->post('/ai-fashion-models/order', [
             'mode' => 'custom',
-            'digital_twin_id' => $twin->id,
+            'ai_fashion_model_id' => $twin->id,
             'name' => 'Clara Vance',
             'email' => 'clara@atelier.com',
             'company' => 'Vance Atelier',
@@ -204,8 +204,8 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         $order = Order::latest('id')->firstOrFail();
         $this->assertSame($this->client->id, $order->user_id);
-        $this->assertSame('digital_twin_custom', $order->order_type);
-        $this->assertSame($twin->id, $order->digital_twin_id);
+        $this->assertSame('ai_fashion_model_custom', $order->order_type);
+        $this->assertSame($twin->id, $order->ai_fashion_model_id);
         $this->assertSame(0.0, (float) $order->total_price);
         $this->assertSame('5\'9" ft', $order->specifications['attributes']['Height']);
         $this->assertSame('16 in', $order->specifications['attributes']['Body Measurement']['Shoulder']);
@@ -221,16 +221,16 @@ class DigitalTwinsAndTryOnTest extends TestCase
             );
     }
 
-    public function test_custom_digital_twin_order_requires_pose_reference_files_and_maps_pose_labels(): void
+    public function test_custom_ai_fashion_model_order_requires_pose_reference_files_and_maps_pose_labels(): void
     {
         Mail::fake();
         Storage::fake('public');
 
-        $twin = DigitalTwin::firstOrFail();
+        $twin = AiFashionModel::firstOrFail();
 
         // Missing face photo / reference files is rejected for custom mode
         $this->actingAs($this->client)
-            ->post('/digital-twins/order', [
+            ->post('/ai-fashion-models/order', [
                 'mode' => 'custom',
                 'name' => 'Clara Vance',
                 'email' => 'clara@atelier.com',
@@ -240,9 +240,9 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         // Submitting labeled pose_references stores per-pose image URLs in specifications
         $this->actingAs($this->client)
-            ->post('/digital-twins/order', [
+            ->post('/ai-fashion-models/order', [
                 'mode' => 'custom',
-                'digital_twin_id' => $twin->id,
+                'ai_fashion_model_id' => $twin->id,
                 'name' => 'Clara Vance',
                 'email' => 'clara@atelier.com',
                 'selected_poses' => ['Front', '3/4 Angle'],
@@ -264,16 +264,16 @@ class DigitalTwinsAndTryOnTest extends TestCase
     {
         Mail::fake();
 
-        $twin = DigitalTwin::where('is_copyright_sold', false)->firstOrFail();
+        $twin = AiFashionModel::where('is_copyright_sold', false)->firstOrFail();
 
-        $this->actingAs($this->client)->post('/digital-twins/order', [
+        $this->actingAs($this->client)->post('/ai-fashion-models/order', [
             'mode' => 'lifetime',
-            'digital_twin_id' => $twin->id,
+            'ai_fashion_model_id' => $twin->id,
             'name' => 'Marcus Sterling',
             'email' => 'marcus@luxurybrand.com',
         ])->assertRedirect();
 
-        $order = Order::where('order_type', 'digital_twin_lifetime')->latest('id')->firstOrFail();
+        $order = Order::where('order_type', 'ai_fashion_model_lifetime')->latest('id')->firstOrFail();
         $this->assertSame(490.0, (float) $order->total_price);
 
         $this->actingAs($this->admin)->put("/admin/orders/{$order->id}", [
@@ -342,21 +342,21 @@ class DigitalTwinsAndTryOnTest extends TestCase
         $this->assertArrayHasKey('top', $order->specifications['labeled_files']);
     }
 
-    public function test_admin_can_manage_digital_twins_attributes_and_try_on_looks(): void
+    public function test_admin_can_manage_ai_fashion_models_attributes_and_try_on_looks(): void
     {
         Storage::fake('public');
 
         $this->actingAs($this->admin)
-            ->get('/admin/digital-twins')
+            ->get('/admin/ai-fashion-models')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/DigitalTwins/Index')
+                ->component('Admin/AiFashionModels/Index')
                 ->has('twins', 24)
                 ->has('attributes', 7)
             );
 
         $this->actingAs($this->admin)
-            ->post('/admin/digital-twins/attributes', [
+            ->post('/admin/ai-fashion-models/attributes', [
                 'name' => 'Hair Style',
                 'input_type' => 'select',
                 'options' => ['Straight', 'Wavy', 'Curly', 'Braided'],
@@ -366,7 +366,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('digital_twin_attributes', [
+        $this->assertDatabaseHas('ai_fashion_model_attributes', [
             'name' => 'Hair Style',
             'slug' => 'hair_style',
         ]);
@@ -532,7 +532,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
         $this->assertLessThanOrEqual(800, $pieceSize[1]);
     }
 
-    public function test_admin_digital_twin_validates_transparent_format_and_required_dimensions(): void
+    public function test_admin_ai_fashion_model_validates_transparent_format_and_required_dimensions(): void
     {
         Storage::fake('public');
 
@@ -551,21 +551,21 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         // Reject JPG model upload
         $this->actingAs($this->admin)
-            ->post('/admin/digital-twins', array_merge($basePayload, [
+            ->post('/admin/ai-fashion-models', array_merge($basePayload, [
                 'model_image' => UploadedFile::fake()->image('twin.jpg', 1080, 1920),
             ]))
             ->assertSessionHasErrors('model_image');
 
         // Reject landscape PNG model upload
         $this->actingAs($this->admin)
-            ->post('/admin/digital-twins', array_merge($basePayload, [
+            ->post('/admin/ai-fashion-models', array_merge($basePayload, [
                 'model_image' => UploadedFile::fake()->image('twin-landscape.png', 1200, 800),
             ]))
             ->assertSessionHasErrors('model_image');
 
         // Reject landscape pose image upload
         $this->actingAs($this->admin)
-            ->post('/admin/digital-twins', array_merge($basePayload, [
+            ->post('/admin/ai-fashion-models', array_merge($basePayload, [
                 'model_image' => UploadedFile::fake()->image('twin-valid.png', 1080, 1920),
                 'pose_images' => [
                     0 => UploadedFile::fake()->image('pose-landscape.png', 1200, 800),
@@ -575,7 +575,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         // Accept valid 9:16 PNG model and 3:4 PNG pose
         $this->actingAs($this->admin)
-            ->post('/admin/digital-twins', array_merge($basePayload, [
+            ->post('/admin/ai-fashion-models', array_merge($basePayload, [
                 'model_image' => UploadedFile::fake()->image('twin-valid.png', 1080, 1920),
                 'pose_images' => [
                     0 => UploadedFile::fake()->image('pose-front.png', 900, 1200),
@@ -584,13 +584,13 @@ class DigitalTwinsAndTryOnTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('digital_twins', [
+        $this->assertDatabaseHas('ai_fashion_models', [
             'name' => 'Studio Twin Alpha',
             'look_number' => 99,
         ]);
     }
 
-    public function test_digital_twin_private_source_zip_upload_and_paid_client_download(): void
+    public function test_ai_fashion_model_private_source_zip_upload_and_paid_client_download(): void
     {
         Storage::fake('public');
         Storage::fake('local');
@@ -605,7 +605,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
         @unlink($tmpZip);
 
         $this->actingAs($this->admin)
-            ->post('/admin/digital-twins', [
+            ->post('/admin/ai-fashion-models', [
                 'name' => 'Laura Raw',
                 'look_number' => 101,
                 'archetype' => 'Female',
@@ -622,7 +622,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $twin = DigitalTwin::where('name', 'Laura Raw')->firstOrFail();
+        $twin = AiFashionModel::where('name', 'Laura Raw')->firstOrFail();
 
         $this->assertNotNull($twin->source_zip_path);
         $this->assertSame('laura-raw-pack.zip', $twin->source_zip_name);
@@ -635,7 +635,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
         Storage::disk('public')->assertMissing($twin->source_zip_path);
 
         // Public catalog JSON never leaks private source_zip_path
-        $catalog = $this->getJson('/api/catalog/digital-twins')->assertOk();
+        $catalog = $this->getJson('/api/catalog/ai-fashion-models')->assertOk();
         $catalogItem = collect($catalog->json('data'))->firstWhere('id', $twin->id);
         $this->assertNotNull($catalogItem);
         $this->assertArrayNotHasKey('source_zip_path', $catalogItem);
@@ -643,20 +643,20 @@ class DigitalTwinsAndTryOnTest extends TestCase
 
         // Admin can download the private raw ZIP
         $this->actingAs($this->admin)
-            ->get("/admin/digital-twins/{$twin->id}/download-package")
+            ->get("/admin/ai-fashion-models/{$twin->id}/download-package")
             ->assertOk();
 
         // Client submits a preset purchase order (initially unpaid/pending)
         $this->actingAs($this->client)
-            ->post('/digital-twins/order', [
+            ->post('/ai-fashion-models/order', [
                 'mode' => 'preset',
-                'digital_twin_id' => $twin->id,
+                'ai_fashion_model_id' => $twin->id,
                 'name' => $this->client->name,
                 'email' => $this->client->email,
             ])
             ->assertRedirect();
 
-        $order = Order::where('digital_twin_id', $twin->id)->latest('id')->firstOrFail();
+        $order = Order::where('ai_fashion_model_id', $twin->id)->latest('id')->firstOrFail();
 
         // Unpaid order cannot download the raw ZIP
         $this->actingAs($this->client)
@@ -687,8 +687,8 @@ class DigitalTwinsAndTryOnTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Client/Orders')
                 ->where('orders.0.id', $order->id)
-                ->where('orders.0.digital_twin_download_name', 'laura-raw-pack.zip')
-                ->where('orders.0.digital_twin_download_url', fn (?string $url) => ! empty($url))
+                ->where('orders.0.ai_fashion_model_download_name', 'laura-raw-pack.zip')
+                ->where('orders.0.ai_fashion_model_download_url', fn (?string $url) => ! empty($url))
             );
 
         $downloadResponse = $this->actingAs($this->client)
@@ -701,16 +701,16 @@ class DigitalTwinsAndTryOnTest extends TestCase
         );
     }
 
-    public function test_digital_twin_credit_deduction_admin_deliverables_email_zip_and_try_on_reuse(): void
+    public function test_ai_fashion_model_credit_deduction_admin_deliverables_email_zip_and_try_on_reuse(): void
     {
         Mail::fake();
         Storage::fake('public');
 
-        // 1. Custom Digital Twin order is allowed even if wallet goes negative (5 - 10 = -5)
+        // 1. Custom AI fashion model order is allowed even if wallet goes negative (5 - 10 = -5)
         $this->client->update(['credits_balance' => 5]);
 
         $this->actingAs($this->client)
-            ->post('/digital-twins/order', [
+            ->post('/ai-fashion-models/order', [
                 'mode' => 'custom',
                 'name' => 'Clara Vance',
                 'email' => 'clara@atelier.com',
@@ -726,7 +726,7 @@ class DigitalTwinsAndTryOnTest extends TestCase
         $this->client->update(['credits_balance' => 25]);
 
         $this->actingAs($this->client)
-            ->post('/digital-twins/order', [
+            ->post('/ai-fashion-models/order', [
                 'mode' => 'custom',
                 'name' => 'Clara Vance',
                 'email' => 'clara@atelier.com',

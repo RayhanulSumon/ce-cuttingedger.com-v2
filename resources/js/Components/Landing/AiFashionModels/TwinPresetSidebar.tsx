@@ -1,11 +1,11 @@
 import React from 'react';
 import { Calendar, Copyright, Download, ShoppingBag, SlidersHorizontal } from 'lucide-react';
-import { DigitalTwinModel, formatDownloadCount, formatTwinAge, TwinPosePreset } from './twins';
+import { AiFashionModel, formatDownloadCount, formatTwinAge, TwinPosePreset } from './twins';
 
 export type PresetAction = 'buy' | 'lifetime' | 'custom';
 
 interface TwinPresetSidebarProps {
-    twin: DigitalTwinModel;
+    twin: AiFashionModel;
     pose: TwinPosePreset;
     pendingAction: PresetAction | null;
     onAction: (action: PresetAction) => void;

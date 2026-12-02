@@ -8,14 +8,14 @@ import {
 import { AiBgRemoveWorkspace } from '@/Components/Client/AiBgRemoveWorkspace';
 import { AiJobItem } from '@/Components/Client/aiStudioApi';
 import { BuyCreditsModal, CreditPack } from '@/Components/Client/BuyCreditsModal';
-import { PortalDigitalTwinsCatalog } from '@/Components/Client/PortalDigitalTwinsCatalog';
+import { PortalAiFashionModelsCatalog } from '@/Components/Client/PortalAiFashionModelsCatalog';
 import { SeoHead } from '@/Components/Common/SeoHead';
 import {
-    DigitalTwinAttributeItem,
-    DigitalTwinModel,
-} from '@/Components/Landing/DigitalTwins/twins';
+    AiFashionModelAttributeItem,
+    AiFashionModel,
+} from '@/Components/Landing/AiFashionModels/twins';
 import { Look } from '@/Components/Landing/TryOn/looks';
-import { DigitalTwinOrderConfigurator } from '@/Components/Services/DigitalTwinOrderConfigurator';
+import { AiFashionModelOrderConfigurator } from '@/Components/Services/AiFashionModelOrderConfigurator';
 import { TryOnOrderConfigurator } from '@/Components/Services/TryOnOrderConfigurator';
 import { Button } from '@/Components/ui/button';
 import { getClientLayout } from '@/Layouts/Client/ClientLayout';
@@ -23,13 +23,13 @@ import { PageProps } from '@/types';
 
 interface ClientCapabilityShowProps {
     capability: {
-        slug: 'background-removal' | 'digital-twins' | 'virtual-try-on';
+        slug: 'background-removal' | 'ai-fashion-models' | 'virtual-try-on';
         title: string;
         subtitle: string;
     };
     creditPacks: CreditPack[];
-    digitalTwins?: DigitalTwinModel[];
-    attributes?: DigitalTwinAttributeItem[];
+    aiFashionModels?: AiFashionModel[];
+    attributes?: AiFashionModelAttributeItem[];
     tryOnLooks?: Look[];
     initialJobs?: AiJobItem[];
     initialMode?: 'custom' | 'preset' | 'lifetime';
@@ -48,7 +48,7 @@ interface ClientCapabilityShowProps {
 export default function ClientCapabilityShow({
     capability,
     creditPacks = [],
-    digitalTwins = [],
+    aiFashionModels = [],
     attributes = [],
     tryOnLooks = [],
     initialJobs = [],
@@ -64,7 +64,7 @@ export default function ClientCapabilityShow({
     const [buyModalOpen, setBuyModalOpen] = useState(false);
 
     const [twinTab, setTwinTab] = useState<'customize' | 'catalog'>('customize');
-    const [selectedCatalogTwin, setSelectedCatalogTwin] = useState<DigitalTwinModel | null>(null);
+    const [selectedCatalogTwin, setSelectedCatalogTwin] = useState<AiFashionModel | null>(null);
 
     useEffect(() => {
         setCreditBalance(auth?.user?.credits_balance ?? 0);
@@ -84,7 +84,7 @@ export default function ClientCapabilityShow({
 
             {/* Compact Single-Row Workspace Toolbar */}
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-                {capability.slug === 'digital-twins' ? (
+                {capability.slug === 'ai-fashion-models' ? (
                     <div className="inline-flex rounded-xl border border-line bg-surface p-0.5 shadow-xs">
                         <button
                             type="button"
@@ -96,7 +96,7 @@ export default function ClientCapabilityShow({
                             }`}
                         >
                             <SlidersHorizontal className="h-3.5 w-3.5" />
-                            <span>Customize Digital Twin</span>
+                            <span>Customize AI fashion model</span>
                         </button>
                         <button
                             type="button"
@@ -137,10 +137,10 @@ export default function ClientCapabilityShow({
                     />
                 )}
 
-                {capability.slug === 'digital-twins' && (
+                {capability.slug === 'ai-fashion-models' && (
                     twinTab === 'customize' ? (
-                        <DigitalTwinOrderConfigurator
-                            digitalTwins={digitalTwins}
+                        <AiFashionModelOrderConfigurator
+                            aiFashionModels={aiFashionModels}
                             attributes={attributes}
                             initialMode={initialMode}
                             initialTwinSlug={initialTwinSlug}
@@ -150,8 +150,8 @@ export default function ClientCapabilityShow({
                             embedded
                         />
                     ) : (
-                        <PortalDigitalTwinsCatalog
-                            digitalTwins={digitalTwins}
+                        <PortalAiFashionModelsCatalog
+                            aiFashionModels={aiFashionModels}
                             onCustomizeTwin={(twin) => {
                                 setSelectedCatalogTwin(twin);
                                 setTwinTab('customize');
@@ -163,7 +163,7 @@ export default function ClientCapabilityShow({
                 {capability.slug === 'virtual-try-on' && (
                     <TryOnOrderConfigurator
                         tryOnLooks={tryOnLooks}
-                        digitalTwins={digitalTwins}
+                        aiFashionModels={aiFashionModels}
                         myBuiltModels={myBuiltModels}
                         initialLook={initialLook}
                         initialModelImage={initialModelImage}

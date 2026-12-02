@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\FreeTrialAdminNotificationMail;
 use App\Mail\FreeTrialConfirmationMail;
-use App\Models\DigitalTwin;
+use App\Models\AiFashionModel;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Models\TryOnLook;
@@ -23,17 +23,17 @@ use Inertia\Response;
 class OrderController extends Controller
 {
     /**
-     * Display Page 1: Digital Twins Custom Configurator & Preset/Lifetime Order page.
+     * Display Page 1: AI fashion models Custom Configurator & Preset/Lifetime Order page.
      */
-    public function digitalTwinOrder(Request $request): Response
+    public function aiFashionModelOrder(Request $request): Response
     {
         $mode = $request->query('mode', 'custom');
         if (! in_array($mode, ['custom', 'preset', 'lifetime'], true)) {
             $mode = 'custom';
         }
 
-        return Inertia::render('DigitalTwins/Order', [
-            'digitalTwins' => CatalogCacheService::getAllDigitalTwins(),
+        return Inertia::render('AiFashionModels/Order', [
+            'aiFashionModels' => CatalogCacheService::getAllAiFashionModels(),
             'attributes' => CatalogCacheService::getActiveTwinAttributes(),
             'initialMode' => $mode,
             'initialTwinSlug' => Str::limit((string) $request->query('twin', ''), 120, ''),
@@ -48,7 +48,7 @@ class OrderController extends Controller
     {
         return Inertia::render('TryOn/Order', [
             'tryOnLooks' => CatalogCacheService::getAllTryOnLooks(),
-            'digitalTwins' => CatalogCacheService::getAllDigitalTwins(),
+            'aiFashionModels' => CatalogCacheService::getAllAiFashionModels(),
             'initialLook' => Str::limit((string) $request->query('look', $request->query('ref', '')), 120, ''),
             'initialService' => Str::limit((string) $request->query('service', 'virtual-try-on'), 80, ''),
         ]);
@@ -62,8 +62,8 @@ class OrderController extends Controller
         $service = (string) $request->query('service', '');
         $ref = (string) $request->query('ref', '');
 
-        if ($service === 'digital-twins') {
-            return redirect()->route('digital-twins.order', array_filter([
+        if ($service === 'ai-fashion-models') {
+            return redirect()->route('ai-fashion-models.order', array_filter([
                 'ref' => $ref ?: null,
             ]));
         }
@@ -75,17 +75,17 @@ class OrderController extends Controller
     }
 
     /**
-     * Store a Digital Twin Order (Custom Configurator, Preset License, or Lifetime Copyright).
+     * Store a AI fashion model Order (Custom Configurator, Preset License, or Lifetime Copyright).
      */
-    public function storeDigitalTwinOrder(Request $request): RedirectResponse
+    public function storeAiFashionModelOrder(Request $request): RedirectResponse
     {
         if ($request->filled('honeypot') || $request->filled('website_url')) {
-            return back()->with('success', 'Your Digital Twin request has been received.');
+            return back()->with('success', 'Your AI fashion model request has been received.');
         }
 
         $validated = $request->validate([
             'mode' => ['required', 'in:custom,preset,lifetime'],
-            'digital_twin_id' => ['nullable', 'integer', 'exists:digital_twins,id'],
+            'ai_fashion_model_id' => ['nullable', 'integer', 'exists:ai_fashion_models,id'],
             'reference_twin_name' => ['nullable', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
@@ -108,13 +108,13 @@ class OrderController extends Controller
         ]);
 
         $mode = $validated['mode'];
-        $twin = ! empty($validated['digital_twin_id'])
-            ? DigitalTwin::find($validated['digital_twin_id'])
+        $twin = ! empty($validated['ai_fashion_model_id'])
+            ? AiFashionModel::find($validated['ai_fashion_model_id'])
             : null;
 
         if (($mode === 'preset' || $mode === 'lifetime') && $twin && $twin->is_copyright_sold) {
             return back()->withErrors([
-                'digital_twin_id' => 'This Digital Twin copyright has already been sold and is no longer available.',
+                'ai_fashion_model_id' => 'This AI fashion model copyright has already been sold and is no longer available.',
             ])->withInput();
         }
 
@@ -124,7 +124,7 @@ class OrderController extends Controller
         if ($request->hasFile('custom_model_file')) {
             $customFile = $request->file('custom_model_file');
             if ($customFile && $customFile->isValid()) {
-                $path = $customFile->store('orders/digital-twins', 'public');
+                $path = $customFile->store('orders/ai-fashion-models', 'public');
                 $url = '/storage/'.$path;
                 $uploadedUrls[] = $url;
                 $poseReferenceImages['Face / Likeness'] = $url;
@@ -138,7 +138,7 @@ class OrderController extends Controller
                 $urlsForPose = [];
                 foreach ($files as $file) {
                     if ($file && $file->isValid()) {
-                        $path = $file->store('orders/digital-twins', 'public');
+                        $path = $file->store('orders/ai-fashion-models', 'public');
                         $url = '/storage/'.$path;
                         $urlsForPose[] = $url;
                         $uploadedUrls[] = $url;
@@ -155,7 +155,7 @@ class OrderController extends Controller
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $file) {
                 if ($file && $file->isValid()) {
-                    $path = $file->store('orders/digital-twins', 'public');
+                    $path = $file->store('orders/ai-fashion-models', 'public');
                     $uploadedUrls[] = '/storage/'.$path;
                 }
             }
@@ -168,15 +168,15 @@ class OrderController extends Controller
         }
 
         $orderType = match ($mode) {
-            'preset' => 'digital_twin_preset',
-            'lifetime' => 'digital_twin_lifetime',
-            default => 'digital_twin_custom',
+            'preset' => 'ai_fashion_model_preset',
+            'lifetime' => 'ai_fashion_model_lifetime',
+            default => 'ai_fashion_model_custom',
         };
 
         $serviceName = match ($mode) {
-            'preset' => 'Digital Twin Pose Preset'.($twin ? " — {$twin->name}" : ''),
-            'lifetime' => 'Digital Twin Lifetime Copyright'.($twin ? " — {$twin->name}" : ''),
-            default => 'Custom Brand Digital Twin'.($twin ? " (Ref: {$twin->name})" : ''),
+            'preset' => 'AI fashion model Pose Preset'.($twin ? " — {$twin->name}" : ''),
+            'lifetime' => 'AI fashion model Lifetime Copyright'.($twin ? " — {$twin->name}" : ''),
+            default => 'Custom Brand AI fashion model'.($twin ? " (Ref: {$twin->name})" : ''),
         };
 
         $rawPrice = match ($mode) {
@@ -191,7 +191,7 @@ class OrderController extends Controller
         ));
         if ($mode === 'custom' && count($selectedPoses) === 0) {
             return back()->withErrors([
-                'selected_poses' => 'Please select at least one pose angle before confirming your Digital Twin order.',
+                'selected_poses' => 'Please select at least one pose angle before confirming your AI fashion model order.',
             ])->withInput();
         }
 
@@ -247,7 +247,7 @@ class OrderController extends Controller
             return Order::create([
                 'order_type' => $orderType,
                 'user_id' => $user?->id,
-                'digital_twin_id' => $twin?->id,
+                'ai_fashion_model_id' => $twin?->id,
                 'client_name' => $validated['name'],
                 'client_email' => strtolower(trim($validated['email'])),
                 'client_phone' => $validated['phone'] ?? $user?->phone,
@@ -268,7 +268,7 @@ class OrderController extends Controller
                 'instructions' => $validated['instructions'] ?? null,
                 'status' => 'pending',
                 'payment_status' => $paymentStatus,
-                'source' => 'digital_twin_order',
+                'source' => 'ai_fashion_model_order',
                 'landing_page_url' => $validated['landing_page_url'] ?? null,
                 'submission_page_url' => $validated['submission_page_url'] ?? $request->header('referer'),
                 'utm_source' => $validated['utm_source'] ?? null,
@@ -280,8 +280,8 @@ class OrderController extends Controller
         $this->notifyOrderCreated($order);
 
         $successMessage = $creditsRequired > 0
-            ? "Digital Twin order #{$order->order_number} confirmed ({$creditsRequired} credits deducted)! You will receive an email when your deliverables are ready."
-            : "Digital Twin order #{$order->order_number} received! Our studio team will review your specification and follow up with next steps within one business day.";
+            ? "AI fashion model order #{$order->order_number} confirmed ({$creditsRequired} credits deducted)! You will receive an email when your deliverables are ready."
+            : "AI fashion model order #{$order->order_number} received! Our studio team will review your specification and follow up with next steps within one business day.";
 
         return back()->with('success', $successMessage);
     }
@@ -298,7 +298,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'model_source' => ['required', 'in:our_model,custom_model'],
             'try_on_look_id' => ['nullable', 'integer', 'exists:try_on_looks,id'],
-            'digital_twin_id' => ['nullable', 'integer', 'exists:digital_twins,id'],
+            'ai_fashion_model_id' => ['nullable', 'integer', 'exists:ai_fashion_models,id'],
             'selected_look_name' => ['nullable', 'string', 'max:255'],
             'model_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,tiff,psd'],
             'model_image_url' => ['nullable', 'string', 'max:1000'],
@@ -364,8 +364,8 @@ class OrderController extends Controller
         $look = ! empty($validated['try_on_look_id'])
             ? TryOnLook::find($validated['try_on_look_id'])
             : null;
-        $twin = ! empty($validated['digital_twin_id'])
-            ? DigitalTwin::find($validated['digital_twin_id'])
+        $twin = ! empty($validated['ai_fashion_model_id'])
+            ? AiFashionModel::find($validated['ai_fashion_model_id'])
             : null;
 
         $labeledFiles = [];
@@ -473,7 +473,7 @@ class OrderController extends Controller
         $specifications = [
             'model_source' => $validated['model_source'],
             'try_on_look_id' => $look?->id,
-            'digital_twin_id' => $twin?->id,
+            'ai_fashion_model_id' => $twin?->id,
             'selected_model_name' => $look?->model_name ?? $twin?->name,
             'selected_look_name' => $look?->model_name ?? $twin?->name ?? ($validated['selected_look_name'] ?? null),
             'selected_model_image' => $look?->runway_image ?? $twin?->sprite_url,
@@ -510,7 +510,7 @@ class OrderController extends Controller
                 'order_type' => 'virtual_try_on_order',
                 'user_id' => $lockedUser->id,
                 'try_on_look_id' => $look?->id,
-                'digital_twin_id' => $twin?->id,
+                'ai_fashion_model_id' => $twin?->id,
                 'client_name' => $validated['name'],
                 'client_email' => strtolower(trim($validated['email'])),
                 'client_phone' => $validated['phone'] ?? $lockedUser->phone,
@@ -616,13 +616,13 @@ class OrderController extends Controller
     }
 
     /**
-     * Fast cached JSON API for Digital Twins catalog.
+     * Fast cached JSON API for AI fashion models catalog.
      */
-    public function apiDigitalTwins(Request $request): JsonResponse
+    public function apiAiFashionModels(Request $request): JsonResponse
     {
         $payload = $request->boolean('home_only')
-            ? CatalogCacheService::getHomeDigitalTwins()
-            : CatalogCacheService::getAllDigitalTwins();
+            ? CatalogCacheService::getHomeAiFashionModels()
+            : CatalogCacheService::getAllAiFashionModels();
 
         return $this->cachedJsonResponse($request, [
             'data' => $payload,

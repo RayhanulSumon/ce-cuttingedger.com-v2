@@ -33,8 +33,8 @@ import {
     writeOrderDraft,
     writeOrderDraftFiles,
 } from '@/lib/orderDraft';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
-import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
+import { TwinSpriteCrop } from '@/Components/Landing/AiFashionModels/TwinSpriteCrop';
+import { AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
 import { LOOKS, Look } from '@/Components/Landing/TryOn/looks';
 
 export const TRY_ON_STAGE_BACKGROUND =
@@ -44,7 +44,7 @@ export type BuiltModelAsset = ReusableClientAsset;
 
 export interface TryOnOrderConfiguratorProps {
     tryOnLooks?: Look[];
-    digitalTwins?: DigitalTwinModel[];
+    aiFashionModels?: AiFashionModel[];
     myBuiltModels?: BuiltModelAsset[];
     initialLook?: string;
     initialModelImage?: string;
@@ -62,7 +62,7 @@ const CREDITS_PER_TRY_ON = 5;
  */
 export function TryOnOrderConfigurator({
     tryOnLooks,
-    digitalTwins = [],
+    aiFashionModels = [],
     myBuiltModels = [],
     initialLook = '',
     initialModelImage = '',
@@ -138,8 +138,8 @@ export function TryOnOrderConfigurator({
 
     const activeTwin = useMemo(() => {
         if (selectedTwinId === null) return null;
-        return digitalTwins.find((t) => t.id === selectedTwinId) ?? null;
-    }, [selectedTwinId, digitalTwins]);
+        return aiFashionModels.find((t) => t.id === selectedTwinId) ?? null;
+    }, [selectedTwinId, aiFashionModels]);
 
     const activeLook = useMemo(() => {
         if (selectedTwinId !== null) return null;
@@ -348,7 +348,7 @@ export function TryOnOrderConfigurator({
         setIsModelPickerOpen(false);
     };
 
-    const handleSelectTwin = (twin: DigitalTwinModel) => {
+    const handleSelectTwin = (twin: AiFashionModel) => {
         setSelectedTwinId(twin.id);
         setSelectedLookId(null);
         setSelectedLookName(twin.name);
@@ -404,7 +404,7 @@ export function TryOnOrderConfigurator({
             {
                 model_source: modelSource,
                 try_on_look_id: modelSource === 'our_model' && !activeTwin ? (activeLook?.id ?? null) : null,
-                digital_twin_id: modelSource === 'our_model' ? (activeTwin?.id ?? null) : null,
+                ai_fashion_model_id: modelSource === 'our_model' ? (activeTwin?.id ?? null) : null,
                 selected_look_name:
                     modelSource === 'our_model'
                         ? (activeTwin?.name ?? activeLook?.modelName ?? '')
@@ -558,8 +558,8 @@ export function TryOnOrderConfigurator({
                                         </div>
                                         <p className="mt-0.5 text-2xs text-subtle">
                                             {activeTwin
-                                                ? `Studio Digital Twin · Look ${activeTwin.lookNumber}`
-                                                : `Studio Try-On Look · ${looks.length + digitalTwins.length} studio models available`}
+                                                ? `Studio AI fashion model · Look ${activeTwin.lookNumber}`
+                                                : `Studio Try-On Look · ${looks.length + aiFashionModels.length} studio models available`}
                                         </p>
                                     </div>
                                 </div>
@@ -575,12 +575,12 @@ export function TryOnOrderConfigurator({
                         ) : (
                         <div className="mt-4 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                {digitalTwins.length > 0 && (
+                                {aiFashionModels.length > 0 && (
                                     <div className="inline-flex rounded-xl border border-ink/10 bg-surface-2 p-1 text-2xs font-bold">
                                         {[
                                             {
                                                 id: 'all' as const,
-                                                label: `All Studio Models (${looks.length + digitalTwins.length})`,
+                                                label: `All Studio Models (${looks.length + aiFashionModels.length})`,
                                             },
                                             {
                                                 id: 'looks' as const,
@@ -588,7 +588,7 @@ export function TryOnOrderConfigurator({
                                             },
                                             {
                                                 id: 'twins' as const,
-                                                label: `Studio Digital Twins (${digitalTwins.length})`,
+                                                label: `Studio AI fashion models (${aiFashionModels.length})`,
                                             },
                                         ].map((tab) => (
                                             <button
@@ -661,7 +661,7 @@ export function TryOnOrderConfigurator({
                                     })}
 
                                 {studioFilter !== 'looks' &&
-                                    digitalTwins.map((twin) => {
+                                    aiFashionModels.map((twin) => {
                                         const isSelected = activeTwin?.id === twin.id;
 
                                         return (
@@ -709,7 +709,7 @@ export function TryOnOrderConfigurator({
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
                                         <span className="text-2xs font-bold uppercase tracking-wider text-primary">
-                                            Your Built Digital Twins ({myBuiltModels.length})
+                                            Your Built AI fashion models ({myBuiltModels.length})
                                         </span>
                                         <span className="text-2xs text-subtle">
                                             Click any completed asset to use as model
@@ -814,12 +814,12 @@ export function TryOnOrderConfigurator({
                                     <div className="flex min-w-0 items-center gap-3.5">
                                         <img
                                             src={modelImageUrl}
-                                            alt="Selected Digital Twin asset"
+                                            alt="Selected AI fashion model asset"
                                             className="h-16 w-14 shrink-0 rounded-xl border border-ink/10 object-cover"
                                         />
                                         <div className="min-w-0">
                                             <p className="truncate text-xs font-bold text-ink">
-                                                Digital Twin Studio Asset
+                                                AI fashion model Studio Asset
                                             </p>
                                             <p className="mt-0.5 text-2xs text-subtle">
                                                 Imported directly from your completed Asset Gallery
@@ -884,7 +884,7 @@ export function TryOnOrderConfigurator({
                                             <span className="block truncate text-2xs text-subtle">
                                                 {myBuiltModels.length > 0
                                                     ? `${myBuiltModels.length} generated asset${myBuiltModels.length === 1 ? '' : 's'}`
-                                                    : 'Digital Twins & AI outputs'}
+                                                    : 'AI fashion models & AI outputs'}
                                             </span>
                                         </div>
                                     </button>
@@ -994,7 +994,7 @@ export function TryOnOrderConfigurator({
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="text-2xs font-bold uppercase tracking-wider text-primary">
-                                    Studio Digital Twin
+                                    Studio AI fashion model
                                 </p>
                                 <p className="truncate text-xs font-bold text-ink">
                                     {activeTwin.name}
@@ -1040,12 +1040,12 @@ export function TryOnOrderConfigurator({
                         <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-surface p-2.5">
                             <img
                                 src={modelImageUrl}
-                                alt="Selected Digital Twin asset"
+                                alt="Selected AI fashion model asset"
                                 className="h-14 w-11 shrink-0 rounded-xl object-cover"
                             />
                             <div className="min-w-0 flex-1">
                                 <p className="text-2xs font-bold uppercase tracking-wider text-primary">
-                                    Your Built Digital Twin
+                                    Your Built AI fashion model
                                 </p>
                                 <p className="truncate text-xs font-bold text-ink">
                                     Studio Deliverable Asset

@@ -1101,7 +1101,7 @@ const CAPABILITY_PROFILES: Record<string, CapabilityVisualProfile> = {
         ],
     },
 
-    // Cover images for Virtual Try-On & Digital Twins when listed in grids
+    // Cover images for Virtual Try-On & AI fashion models when listed in grids
     'virtual-try-on': {
         slug: 'virtual-try-on',
         coverImage: `${P}/fashion-lookbook-after.webp`,
@@ -1110,8 +1110,8 @@ const CAPABILITY_PROFILES: Record<string, CapabilityVisualProfile> = {
         samples: [],
     },
 
-    'digital-twins': {
-        slug: 'digital-twins',
+    'ai-fashion-models': {
+        slug: 'ai-fashion-models',
         coverImage: `${P}/masking-portrait-after.webp`,
         turnaround: '24 hours / Custom',
         formats: '8K PNG / TIFF Poses, Smart UV Masks',

@@ -14,7 +14,7 @@ Great news — your **{{ $order->service_name }}** order is now complete and you
 Preview & Download Deliverables
 </x-mail::button>
 
-Inside your Client Portal you can preview each high-resolution image, download individual files or a bulk ZIP archive, and send any Digital Twin asset directly into Virtual Try-On.
+Inside your Client Portal you can preview each high-resolution image, download individual files or a bulk ZIP archive, and send any AI fashion model asset directly into Virtual Try-On.
 
 Best regards,<br>
 **Cutting Edger Studio Operations**<br>

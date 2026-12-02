@@ -6,7 +6,7 @@ export interface ReusableClientAsset {
     order_number: string;
     service_name: string;
     label: string;
-    category?: 'digital_twin' | 'try_on' | 'bg_remove' | 'studio';
+    category?: 'ai_fashion_model' | 'try_on' | 'bg_remove' | 'studio';
 }
 
 interface AssetGalleryPickerModalProps {
@@ -21,7 +21,7 @@ interface AssetGalleryPickerModalProps {
 
 const CATEGORY_TABS = [
     { id: 'all', label: 'All Assets' },
-    { id: 'digital_twin', label: 'Digital Twins' },
+    { id: 'ai_fashion_model', label: 'AI fashion models' },
     { id: 'try_on', label: 'Try-On' },
     { id: 'bg_remove', label: 'BG Removed' },
 ] as const;
@@ -32,10 +32,10 @@ export function AssetGalleryPickerModal({
     assets,
     selectedUrl,
     title = 'Pick from Your Asset Gallery',
-    subtitle = 'Reuse any completed Digital Twin, Try-On, or Background Removal output without re-uploading.',
+    subtitle = 'Reuse any completed AI fashion model, Try-On, or Background Removal output without re-uploading.',
     onSelect,
 }: AssetGalleryPickerModalProps) {
-    const [filter, setFilter] = useState<'all' | 'digital_twin' | 'try_on' | 'bg_remove'>('all');
+    const [filter, setFilter] = useState<'all' | 'ai_fashion_model' | 'try_on' | 'bg_remove'>('all');
 
     const filtered = useMemo(() => {
         if (filter === 'all') {
@@ -156,7 +156,7 @@ export function AssetGalleryPickerModal({
                                 No reusable assets yet
                             </p>
                             <p className="mt-1 max-w-sm text-xs text-subtle">
-                                Once your Digital Twin, Virtual Try-On, or Background Removal jobs complete, all generated outputs will appear right here for 1-click reuse.
+                                Once your AI fashion model, Virtual Try-On, or Background Removal jobs complete, all generated outputs will appear right here for 1-click reuse.
                             </p>
                         </div>
                     )}

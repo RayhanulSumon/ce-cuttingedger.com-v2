@@ -19,8 +19,8 @@ export const FAQS: FaqEntry[] = [
         answer: 'Standard retouching is delivered within 24 hours. Rush queues, large batches and 3D / video projects are scoped with a fixed delivery date before we start.',
     },
     {
-        question: 'What is a digital twin and how is it different from a photo shoot?',
-        answer: 'A digital twin is a photoreal AI or CGI model of your garment or product. After one capture, we render it in new poses, colours and settings without booking another shoot.',
+        question: 'What is a AI fashion model and how is it different from a photo shoot?',
+        answer: 'A AI fashion model is a photoreal AI or CGI model of your garment or product. After one capture, we render it in new poses, colours and settings without booking another shoot.',
     },
     {
         question: 'Which file formats can I send you?',
@@ -36,7 +36,7 @@ export const FAQS: FaqEntry[] = [
     },
     {
         question: 'How does pricing work?',
-        answer: 'Retouching is priced per image with volume discounts, digital twins per preset or as lifetime copyright, and custom projects as a fixed quote within one business day. There are no hidden fees.',
+        answer: 'Retouching is priced per image with volume discounts, AI fashion models per preset or as lifetime copyright, and custom projects as a fixed quote within one business day. There are no hidden fees.',
     },
     {
         question: 'Can you match our existing style guide?',

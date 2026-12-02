@@ -3,39 +3,39 @@ import { Link } from '@inertiajs/react';
 import { ArrowLeft, Crown, Layers, Sparkles } from 'lucide-react';
 import { SeoHead } from '@/Components/Common/SeoHead';
 import {
-    DigitalTwinAttributeItem,
-    DigitalTwinModel,
-} from '@/Components/Landing/DigitalTwins/twins';
+    AiFashionModelAttributeItem,
+    AiFashionModel,
+} from '@/Components/Landing/AiFashionModels/twins';
 import { PAD_X } from '@/Components/Landing/shared';
 import {
-    DigitalTwinOrderConfigurator,
+    AiFashionModelOrderConfigurator,
     TWIN_STAGE_BACKGROUND,
-} from '@/Components/Services/DigitalTwinOrderConfigurator';
+} from '@/Components/Services/AiFashionModelOrderConfigurator';
 import { LandingLayout } from '@/Layouts/LandingLayout';
 
-interface DigitalTwinOrderProps {
-    digitalTwins?: DigitalTwinModel[];
-    attributes?: DigitalTwinAttributeItem[];
+interface AiFashionModelOrderProps {
+    aiFashionModels?: AiFashionModel[];
+    attributes?: AiFashionModelAttributeItem[];
     initialMode?: 'custom' | 'preset' | 'lifetime';
     initialTwinSlug?: string;
     initialReference?: string;
 }
 
-export default function DigitalTwinOrder({
-    digitalTwins,
+export default function AiFashionModelOrder({
+    aiFashionModels,
     attributes,
     initialMode = 'custom',
     initialTwinSlug = '',
     initialReference = '',
-}: DigitalTwinOrderProps) {
+}: AiFashionModelOrderProps) {
     const [mode, setMode] = useState<'custom' | 'preset' | 'lifetime'>(initialMode);
-    const [activeTwin, setActiveTwin] = useState<DigitalTwinModel | null>(null);
+    const [activeTwin, setActiveTwin] = useState<AiFashionModel | null>(null);
 
     return (
         <div className="min-h-screen bg-surface text-ink">
             <SeoHead
-                title="Order Digital Twin — Custom AI Model Configurator & Licensing"
-                description="Configure a bespoke AI Digital Twin for your fashion brand or license a ready-to-shoot 6-pose preset."
+                title="Order AI fashion model — Custom AI Model Configurator & Licensing"
+                description="Configure a bespoke AI AI fashion model for your fashion brand or license a ready-to-shoot 6-pose preset."
             />
 
             {/* Header Hero */}
@@ -45,30 +45,30 @@ export default function DigitalTwinOrder({
             >
                 <div className="mx-auto max-w-7xl">
                     <Link
-                        href="/capabilities/2d/digital-twins"
+                        href="/capabilities/2d/ai-fashion-models"
                         prefetch
                         className="inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.18em] text-subtle transition-colors hover:text-ink"
                     >
                         <ArrowLeft size={13} />
-                        Back to Digital Twins
+                        Back to AI fashion models
                     </Link>
 
                     <div className="mt-3 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                         <div>
                             <p className="text-2xs font-semibold uppercase tracking-[0.22em] text-primary">
                                 {mode === 'custom'
-                                    ? 'Digital Twin Studio // Custom Order'
-                                    : 'Digital Twin Studio // Licensing'}
+                                    ? 'AI fashion model Studio // Custom Order'
+                                    : 'AI fashion model Studio // Licensing'}
                             </p>
                             <h1 className="mt-1 font-display text-[clamp(24px,2.8vw,36px)] leading-[1.1] text-ink">
                                 {mode === 'custom'
-                                    ? 'Customize Your Digital Twin'
-                                    : 'Digital Twin Studio Order'}
+                                    ? 'Customize Your AI fashion model'
+                                    : 'AI fashion model Studio Order'}
                             </h1>
                             <p className="mt-1.5 max-w-[58ch] text-xs leading-[1.6] text-subtle sm:text-sm">
                                 {mode === 'custom'
                                     ? 'Configure your custom AI brand model specifications and submit your order.'
-                                    : 'License an existing studio Digital Twin pose preset or exclusive lifetime copyright.'}
+                                    : 'License an existing studio AI fashion model pose preset or exclusive lifetime copyright.'}
                             </p>
                         </div>
 
@@ -80,7 +80,7 @@ export default function DigitalTwinOrder({
                         ) : (
                             <div
                                 role="tablist"
-                                aria-label="Digital Twin Order Type"
+                                aria-label="AI fashion model Order Type"
                                 className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-ink/10 bg-surface/90 p-1 shadow-sm"
                             >
                                 <button
@@ -120,8 +120,8 @@ export default function DigitalTwinOrder({
             {/* Main Content */}
             <main className={`py-7 sm:py-10 ${PAD_X}`}>
                 <div className="mx-auto max-w-7xl">
-                    <DigitalTwinOrderConfigurator
-                        digitalTwins={digitalTwins}
+                    <AiFashionModelOrderConfigurator
+                        aiFashionModels={aiFashionModels}
                         attributes={attributes}
                         initialMode={initialMode}
                         initialTwinSlug={initialTwinSlug}
@@ -136,4 +136,4 @@ export default function DigitalTwinOrder({
     );
 }
 
-DigitalTwinOrder.layout = (page: React.ReactNode) => <LandingLayout>{page}</LandingLayout>;
+AiFashionModelOrder.layout = (page: React.ReactNode) => <LandingLayout>{page}</LandingLayout>;

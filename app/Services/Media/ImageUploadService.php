@@ -18,9 +18,9 @@ class ImageUploadService
 
     public const PATH_BLOG_COVERS = 'blogs/covers';
 
-    public const PATH_DIGITAL_TWINS = 'digital-twins';
+    public const PATH_AI_FASHION_MODELS = 'ai-fashion-models';
 
-    public const PATH_DIGITAL_TWIN_POSES = 'digital-twins/poses';
+    public const PATH_AI_FASHION_MODEL_POSES = 'ai-fashion-models/poses';
 
     public const PATH_TRY_ON = 'try-on';
 
@@ -38,8 +38,8 @@ class ImageUploadService
     public const DIRECTORIES = [
         'capabilities' => self::PATH_CAPABILITIES,
         'blog_covers' => self::PATH_BLOG_COVERS,
-        'digital_twins' => self::PATH_DIGITAL_TWINS,
-        'digital_twin_poses' => self::PATH_DIGITAL_TWIN_POSES,
+        'ai_fashion_models' => self::PATH_AI_FASHION_MODELS,
+        'ai_fashion_model_poses' => self::PATH_AI_FASHION_MODEL_POSES,
         'try_on' => self::PATH_TRY_ON,
         'try_on_pieces' => self::PATH_TRY_ON_PIECES,
         'orders_try_on' => self::PATH_ORDERS_TRY_ON,

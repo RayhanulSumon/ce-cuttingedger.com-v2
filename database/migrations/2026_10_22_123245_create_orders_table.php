@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table): void {
             $table->id();
             $table->string('order_number')->unique();
-            $table->string('order_type')->default('custom_order')->index(); // digital_twin_custom, digital_twin_preset, digital_twin_lifetime, virtual_try_on_order, credit_usage, free_trial
-            $table->foreignId('digital_twin_id')->nullable()->constrained('digital_twins')->nullOnDelete();
+            $table->string('order_type')->default('custom_order')->index(); // ai_fashion_model_custom, ai_fashion_model_preset, ai_fashion_model_lifetime, virtual_try_on_order, credit_usage, free_trial
+            $table->foreignId('ai_fashion_model_id')->nullable()->constrained('ai_fashion_models')->nullOnDelete();
             $table->foreignId('try_on_look_id')->nullable()->constrained('try_on_looks')->nullOnDelete();
             $table->foreignUuid('chat_session_id')->nullable()->constrained('chat_sessions')->nullOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();

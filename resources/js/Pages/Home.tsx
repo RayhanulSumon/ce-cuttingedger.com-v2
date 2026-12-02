@@ -5,8 +5,8 @@ import { ScrollToTop, useScrolledPast } from '@/Components/Common/ScrollToTop';
 import { SeoHead } from '@/Components/Common/SeoHead';
 import { CaseStudySection } from '@/Components/Landing/CaseStudySection';
 import { ClientsSection } from '@/Components/Landing/ClientsSection';
-import { DigitalTwinsSection } from '@/Components/Landing/DigitalTwins/DigitalTwinsSection';
-import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
+import { AiFashionModelsSection } from '@/Components/Landing/AiFashionModels/AiFashionModelsSection';
+import { AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
 import { FaqSection } from '@/Components/Landing/FaqSection';
 import { FooterSection } from '@/Components/Landing/FooterSection';
 import { FullpageStage } from '@/Components/Landing/FullpageStage';
@@ -24,7 +24,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Client, Project, Testimonial } from '@/types/models';
 
 interface HomeProps {
-    digitalTwins?: DigitalTwinModel[];
+    aiFashionModels?: AiFashionModel[];
     tryOnLooks?: Look[];
     featuredProjects?: Project[];
     clients?: Client[];
@@ -32,7 +32,7 @@ interface HomeProps {
 }
 
 /** Stable fallbacks so the memoised sections do not re-render on every section change. */
-const NO_TWINS: DigitalTwinModel[] = [];
+const NO_TWINS: AiFashionModel[] = [];
 const NO_LOOKS: Look[] = [];
 const NO_PROJECTS: Project[] = [];
 const NO_CLIENTS: Client[] = [];
@@ -41,12 +41,12 @@ const NO_TESTIMONIALS: Testimonial[] = [];
 /** Sections that use a fixed viewport stage layout rather than natural vertical flow on mobile. */
 const STAGE_BOUNDED_SECTIONS = new Set<number>([
     SECTION_INDEX.hero,
-    SECTION_INDEX['digital-twins'],
+    SECTION_INDEX['ai-fashion-models'],
     SECTION_INDEX.showcase,
 ]);
 
 export default function Home({
-    digitalTwins = NO_TWINS,
+    aiFashionModels = NO_TWINS,
     tryOnLooks = NO_LOOKS,
     featuredProjects = NO_PROJECTS,
     clients = NO_CLIENTS,
@@ -101,7 +101,7 @@ export default function Home({
     // Order must match SECTIONS in Components/Landing/shared.tsx.
     const sections = [
         <HeroSection {...common} active={isActive('hero')} />,
-        <DigitalTwinsSection {...common} twins={digitalTwins} active={isActive('digital-twins')} onOverlayChange={setOverlayOpen} />,
+        <AiFashionModelsSection {...common} twins={aiFashionModels} active={isActive('ai-fashion-models')} onOverlayChange={setOverlayOpen} />,
         <TryOnSection {...common} looks={tryOnLooks} active={isActive('try-on')} onOverlayChange={setOverlayOpen} />,
         <RetouchingSection {...common} active={isActive('retouching')} />,
         <ShowcaseSection {...common} active={isActive('showcase')} projects={featuredProjects} onOverlayChange={setOverlayOpen} />,
@@ -118,8 +118,8 @@ export default function Home({
     return (
         <>
             <SeoHead
-                title="AI Image Editing, Digital Twins & Post-Production"
-                description="CuttingEdger blends AI-integrated image editing with expert post-production: digital twins, virtual try-on, retouching, 2D, 3D, DTP and video for fashion and e-commerce brands."
+                title="AI Image Editing, AI fashion models & Post-Production"
+                description="CuttingEdger blends AI-integrated image editing with expert post-production: AI fashion models, virtual try-on, retouching, 2D, 3D, DTP and video for fashion and e-commerce brands."
             />
             {isMobile ? (
                 <main className="w-full">

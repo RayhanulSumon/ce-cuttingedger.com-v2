@@ -1,14 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
-import { TwinPresetModal } from '@/Components/Landing/DigitalTwins/TwinPresetModal';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
-import { DIGITAL_TWINS, DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
-import { TWIN_STAGE_BACKGROUND } from '@/Components/Services/DigitalTwinOrderConfigurator';
+import { TwinPresetModal } from '@/Components/Landing/AiFashionModels/TwinPresetModal';
+import { TwinSpriteCrop } from '@/Components/Landing/AiFashionModels/TwinSpriteCrop';
+import { AI_FASHION_MODELS, AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
+import { TWIN_STAGE_BACKGROUND } from '@/Components/Services/AiFashionModelOrderConfigurator';
 
 const ALL = 'All';
 const UPCOMING = 'Coming Soon';
 
-function isUpcomingTwin(twin: DigitalTwinModel): boolean {
+function isUpcomingTwin(twin: AiFashionModel): boolean {
     return (
         Boolean(twin.isUpcoming) ||
         twin.archetype.trim().toLowerCase() === 'upcoming' ||
@@ -16,34 +16,34 @@ function isUpcomingTwin(twin: DigitalTwinModel): boolean {
     );
 }
 
-function categoryOf(twin: DigitalTwinModel): string {
+function categoryOf(twin: AiFashionModel): string {
     if (isUpcomingTwin(twin)) {
         return UPCOMING;
     }
     return twin.archetype.trim() || 'Editorial';
 }
 
-function twinKey(twin: DigitalTwinModel): string {
+function twinKey(twin: AiFashionModel): string {
     return String(twin.id ?? twin.slug ?? twin.lookNumber);
 }
 
-interface PortalDigitalTwinsCatalogProps {
-    digitalTwins?: DigitalTwinModel[];
-    onCustomizeTwin: (twin: DigitalTwinModel) => void;
+interface PortalAiFashionModelsCatalogProps {
+    aiFashionModels?: AiFashionModel[];
+    onCustomizeTwin: (twin: AiFashionModel) => void;
 }
 
 /**
- * In-portal Studio Digital Twins catalog using the exact same TwinSpriteCrop cards and TwinPresetModal
+ * In-portal Studio AI fashion models catalog using the exact same TwinSpriteCrop cards and TwinPresetModal
  * as the public frontend. Clicking "Customize a model like {name}" jumps straight into the
- * in-portal DigitalTwinOrderConfigurator with that twin selected.
+ * in-portal AiFashionModelOrderConfigurator with that twin selected.
  */
-export function PortalDigitalTwinsCatalog({
-    digitalTwins,
+export function PortalAiFashionModelsCatalog({
+    aiFashionModels,
     onCustomizeTwin,
-}: PortalDigitalTwinsCatalogProps) {
+}: PortalAiFashionModelsCatalogProps) {
     const allTwins = useMemo(
-        () => (digitalTwins && digitalTwins.length > 0 ? digitalTwins : DIGITAL_TWINS),
-        [digitalTwins]
+        () => (aiFashionModels && aiFashionModels.length > 0 ? aiFashionModels : AI_FASHION_MODELS),
+        [aiFashionModels]
     );
     const releasedTwins = useMemo(
         () => allTwins.filter((twin) => !isUpcomingTwin(twin)),
@@ -71,7 +71,7 @@ export function PortalDigitalTwinsCatalog({
         [allTwins, category]
     );
 
-    const handleCardClick = (twin: DigitalTwinModel) => {
+    const handleCardClick = (twin: AiFashionModel) => {
         if (isUpcomingTwin(twin)) {
             return;
         }
@@ -84,7 +84,7 @@ export function PortalDigitalTwinsCatalog({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div
                     role="tablist"
-                    aria-label="Filter digital twins by category"
+                    aria-label="Filter AI fashion models by category"
                     className="flex items-center gap-2 overflow-x-auto py-0.5"
                 >
                     {categories.map((name) => {

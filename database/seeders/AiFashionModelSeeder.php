@@ -2,20 +2,20 @@
 
 namespace Database\Seeders;
 
-use App\Models\DigitalTwin;
-use App\Models\DigitalTwinAttribute;
+use App\Models\AiFashionModel;
+use App\Models\AiFashionModelAttribute;
 use App\Services\Catalog\CatalogCacheService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
-class DigitalTwinSeeder extends Seeder
+class AiFashionModelSeeder extends Seeder
 {
     /**
-     * Seed the initial Digital Twins and their 7 customizable order attributes.
+     * Seed the initial AI fashion models and their 7 customizable order attributes.
      */
     public function run(): void
     {
-        $defaultPoses = DigitalTwin::defaultPoses();
+        $defaultPoses = AiFashionModel::defaultPoses();
 
         $spriteSlots = [
             ['sprite_x0' => 12, 'sprite_x1' => 176],
@@ -34,7 +34,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-06-20',
                 'download_count' => 1284,
-                'description' => 'Photoreal AI digital twin trained for structured outerwear, feather textures, and fluid satin trousers with 6 pre-lit studio pose rigs.',
+                'description' => 'Photoreal AI AI fashion model trained for structured outerwear, feather textures, and fluid satin trousers with 6 pre-lit studio pose rigs.',
             ],
             [
                 'name' => 'Pamela',
@@ -82,7 +82,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-07-14',
                 'download_count' => 912,
-                'description' => 'Versatile studio digital twin tuned for contemporary womenswear, draped knitwear, and high-key editorial lookbooks.',
+                'description' => 'Versatile studio AI fashion model tuned for contemporary womenswear, draped knitwear, and high-key editorial lookbooks.',
             ],
             [
                 'name' => 'Jolly',
@@ -106,7 +106,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-09-11',
                 'download_count' => 628,
-                'description' => 'Poised campaign digital twin tailored for structured blazers, luxury leather goods, and refined seasonal lookbooks.',
+                'description' => 'Poised campaign AI fashion model tailored for structured blazers, luxury leather goods, and refined seasonal lookbooks.',
             ],
             [
                 'name' => 'Julia',
@@ -114,7 +114,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-09-25',
                 'download_count' => 830,
-                'description' => 'Expressive editorial digital twin crafted for evening silhouettes, layered coats, and seamless multi-pose garment fitting.',
+                'description' => 'Expressive editorial AI fashion model crafted for evening silhouettes, layered coats, and seamless multi-pose garment fitting.',
             ],
             // Male (12 models)
             [
@@ -123,7 +123,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-05-18',
                 'download_count' => 1420,
-                'description' => 'Classic menswear digital twin built for structured suiting, wool overcoats, and razor-sharp tailoring presentations.',
+                'description' => 'Classic menswear AI fashion model built for structured suiting, wool overcoats, and razor-sharp tailoring presentations.',
             ],
             [
                 'name' => 'Paul',
@@ -139,7 +139,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-06-29',
                 'download_count' => 760,
-                'description' => 'Contemporary runway digital twin tuned for layered outerwear, utility cargo silhouettes, and dynamic stride framing.',
+                'description' => 'Contemporary runway AI fashion model tuned for layered outerwear, utility cargo silhouettes, and dynamic stride framing.',
             ],
             [
                 'name' => 'David',
@@ -179,7 +179,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-09-05',
                 'download_count' => 930,
-                'description' => 'Sculptural menswear digital twin ready for avant-garde layering, longline coats, and global campaign assets.',
+                'description' => 'Sculptural menswear AI fashion model ready for avant-garde layering, longline coats, and global campaign assets.',
             ],
             [
                 'name' => 'Andrew',
@@ -195,7 +195,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-09-29',
                 'download_count' => 604,
-                'description' => 'Sharp runway posture digital twin tailored for contemporary jackets, structured knits, and hero product drops.',
+                'description' => 'Sharp runway posture AI fashion model tailored for contemporary jackets, structured knits, and hero product drops.',
             ],
             [
                 'name' => 'Asher',
@@ -221,7 +221,7 @@ class DigitalTwinSeeder extends Seeder
                 'is_copyright_sold' => false,
                 'listed_at' => '2026-11-19',
                 'download_count' => 0,
-                'description' => 'Next-generation digital twin currently in final studio lighting calibration and multi-angle pose verification.',
+                'description' => 'Next-generation AI fashion model currently in final studio lighting calibration and multi-angle pose verification.',
             ],
         ];
 
@@ -230,13 +230,13 @@ class DigitalTwinSeeder extends Seeder
         foreach ($twins as $idx => $twin) {
             $slotIndex = $idx % count($spriteSlots);
             $slot = $spriteSlots[$slotIndex];
-            $localImage = '/images/digital-twins/model-'.($slotIndex + 1).'.webp';
+            $localImage = '/images/ai-fashion-models/model-'.($slotIndex + 1).'.webp';
             $lookNumber = 15 + $idx;
             $slug = Str::slug($twin['name']);
             $seededSlugs[] = $slug;
             $aspect = round(($slot['sprite_x1'] - $slot['sprite_x0']) / 448, 4);
 
-            DigitalTwin::updateOrCreate(
+            AiFashionModel::updateOrCreate(
                 ['slug' => $slug],
                 array_merge($twin, [
                     'slug' => $slug,
@@ -257,10 +257,10 @@ class DigitalTwinSeeder extends Seeder
             );
         }
 
-        DigitalTwin::whereNotIn('slug', $seededSlugs)->delete();
+        AiFashionModel::whereNotIn('slug', $seededSlugs)->delete();
         CatalogCacheService::flushAll();
 
-        // 7 Dynamic Custom Digital Twin Attributes
+        // 7 Dynamic Custom AI fashion model Attributes
         $attributes = [
             [
                 'name' => 'Height',
@@ -342,7 +342,7 @@ class DigitalTwinSeeder extends Seeder
         ];
 
         foreach ($attributes as $attr) {
-            DigitalTwinAttribute::updateOrCreate(
+            AiFashionModelAttribute::updateOrCreate(
                 ['slug' => $attr['slug']],
                 array_merge($attr, ['is_active' => true])
             );

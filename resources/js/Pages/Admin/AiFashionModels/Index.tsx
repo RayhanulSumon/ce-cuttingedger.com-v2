@@ -12,12 +12,12 @@ import {
     DialogTitle,
     DialogDescription,
 } from '@/Components/ui/dialog';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
+import { TwinSpriteCrop } from '@/Components/Landing/AiFashionModels/TwinSpriteCrop';
 import {
-    DigitalTwinAttributeItem,
-    DigitalTwinModel,
+    AiFashionModelAttributeItem,
+    AiFashionModel,
     TwinPosePreset,
-} from '@/Components/Landing/DigitalTwins/twins';
+} from '@/Components/Landing/AiFashionModels/twins';
 import {
     STUDIO_IMAGE_SPECS,
     StudioImageValidationResult,
@@ -38,7 +38,7 @@ import {
     Users,
 } from 'lucide-react';
 
-interface AdminDigitalTwinItem extends DigitalTwinModel {
+interface AdminAiFashionModelItem extends AiFashionModel {
     isFeaturedOnHome?: boolean;
     isActive?: boolean;
     sortOrder?: number;
@@ -48,8 +48,8 @@ interface AdminDigitalTwinItem extends DigitalTwinModel {
 }
 
 interface PageProps {
-    twins: AdminDigitalTwinItem[];
-    attributes: DigitalTwinAttributeItem[];
+    twins: AdminAiFashionModelItem[];
+    attributes: AiFashionModelAttributeItem[];
     defaultPoses: TwinPosePreset[];
 }
 
@@ -69,7 +69,7 @@ function formatFileSize(bytes?: number | null): string {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function checkIsUpcoming(twin: Pick<DigitalTwinModel, 'archetype' | 'presetPrice' | 'isUpcoming'>): boolean {
+function checkIsUpcoming(twin: Pick<AiFashionModel, 'archetype' | 'presetPrice' | 'isUpcoming'>): boolean {
     return (
         Boolean(twin.isUpcoming) ||
         twin.archetype.trim().toLowerCase() === 'upcoming' ||
@@ -77,7 +77,7 @@ function checkIsUpcoming(twin: Pick<DigitalTwinModel, 'archetype' | 'presetPrice
     );
 }
 
-export default function AdminDigitalTwinsIndex({
+export default function AdminAiFashionModelsIndex({
     twins = [],
     attributes = [],
     defaultPoses = [],
@@ -86,10 +86,10 @@ export default function AdminDigitalTwinsIndex({
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<ModelFilter>('all');
 
-    // Digital Twin Create/Edit Dialog State
+    // AI fashion model Create/Edit Dialog State
     const [isTwinDialogOpen, setIsTwinDialogOpen] = useState(false);
     const [twinModalTab, setTwinModalTab] = useState<'basic' | 'poses'>('basic');
-    const [editingTwin, setEditingTwin] = useState<AdminDigitalTwinItem | null>(null);
+    const [editingTwin, setEditingTwin] = useState<AdminAiFashionModelItem | null>(null);
     const [isSavingTwin, setIsSavingTwin] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
@@ -118,7 +118,7 @@ export default function AdminDigitalTwinsIndex({
 
     // Attribute Create/Edit Dialog State
     const [isAttrDialogOpen, setIsAttrDialogOpen] = useState(false);
-    const [editingAttr, setEditingAttr] = useState<DigitalTwinAttributeItem | null>(null);
+    const [editingAttr, setEditingAttr] = useState<AiFashionModelAttributeItem | null>(null);
     const [isSavingAttr, setIsSavingAttr] = useState(false);
 
     const [attrName, setAttrName] = useState('');
@@ -169,7 +169,7 @@ export default function AdminDigitalTwinsIndex({
         setIsTwinDialogOpen(true);
     };
 
-    const openEditTwin = (twin: AdminDigitalTwinItem) => {
+    const openEditTwin = (twin: AdminAiFashionModelItem) => {
         const upcoming = checkIsUpcoming(twin);
         setEditingTwin(twin);
         setTwinModalTab('basic');
@@ -316,15 +316,15 @@ export default function AdminDigitalTwinsIndex({
         setIsSavingTwin(true);
 
         const url = editingTwin?.id
-            ? `/admin/digital-twins/${editingTwin.id}`
-            : '/admin/digital-twins';
+            ? `/admin/ai-fashion-models/${editingTwin.id}`
+            : '/admin/ai-fashion-models';
 
         const payload = isUpcomingModel
             ? {
                   name,
                   look_number: lookNumber,
                   archetype: 'Upcoming',
-                  description: description.trim() || 'Upcoming digital twin model preview.',
+                  description: description.trim() || 'Upcoming AI fashion model model preview.',
                   preset_price: 'Upcoming',
                   custom_order_price: customOrderPrice || '$290',
                   lifetime_price: lifetimePrice || '$490',
@@ -387,15 +387,15 @@ export default function AdminDigitalTwinsIndex({
         });
     };
 
-    const handleToggleSoldOut = (twin: AdminDigitalTwinItem) => {
+    const handleToggleSoldOut = (twin: AdminAiFashionModelItem) => {
         if (!twin.id) return;
-        router.post(`/admin/digital-twins/${twin.id}/toggle-sold-out`, {}, { preserveScroll: true });
+        router.post(`/admin/ai-fashion-models/${twin.id}/toggle-sold-out`, {}, { preserveScroll: true });
     };
 
-    const handleDeleteTwin = (twin: AdminDigitalTwinItem) => {
+    const handleDeleteTwin = (twin: AdminAiFashionModelItem) => {
         if (!twin.id) return;
-        if (!window.confirm(`Delete Digital Twin "${twin.name}"?`)) return;
-        router.delete(`/admin/digital-twins/${twin.id}`, { preserveScroll: true });
+        if (!window.confirm(`Delete AI fashion model "${twin.name}"?`)) return;
+        router.delete(`/admin/ai-fashion-models/${twin.id}`, { preserveScroll: true });
     };
 
     // Attribute Handlers
@@ -413,7 +413,7 @@ export default function AdminDigitalTwinsIndex({
         setIsAttrDialogOpen(true);
     };
 
-    const openEditAttribute = (attr: DigitalTwinAttributeItem) => {
+    const openEditAttribute = (attr: AiFashionModelAttributeItem) => {
         setEditingAttr(attr);
         setAttrName(attr.name);
         setAttrInputType(attr.inputType);
@@ -437,8 +437,8 @@ export default function AdminDigitalTwinsIndex({
             .filter(Boolean);
 
         const url = editingAttr?.id
-            ? `/admin/digital-twins/attributes/${editingAttr.id}`
-            : '/admin/digital-twins/attributes';
+            ? `/admin/ai-fashion-models/attributes/${editingAttr.id}`
+            : '/admin/ai-fashion-models/attributes';
 
         router.post(
             url,
@@ -461,10 +461,10 @@ export default function AdminDigitalTwinsIndex({
         );
     };
 
-    const handleDeleteAttribute = (attr: DigitalTwinAttributeItem) => {
+    const handleDeleteAttribute = (attr: AiFashionModelAttributeItem) => {
         if (!attr.id) return;
         if (!window.confirm(`Delete order option "${attr.name}"?`)) return;
-        router.delete(`/admin/digital-twins/attributes/${attr.id}`, { preserveScroll: true });
+        router.delete(`/admin/ai-fashion-models/attributes/${attr.id}`, { preserveScroll: true });
     };
 
     const counts = useMemo(() => {
@@ -516,10 +516,10 @@ export default function AdminDigitalTwinsIndex({
         .map(([, msg]) => msg);
 
     return (
-        <AdminLayout title="Digital Twins">
+        <AdminLayout title="AI fashion models">
             <AdminPageHeader
-                title="Digital Twins"
-                description="Manage AI Digital Twin models, copyright availability, and custom order options."
+                title="AI fashion models"
+                description="Manage AI AI fashion model models, copyright availability, and custom order options."
                 actionLabel={activeTab === 'models' ? 'Add Model' : 'Add Option'}
                 onActionClick={activeTab === 'models' ? openCreateTwin : openCreateAttribute}
             />
@@ -553,7 +553,7 @@ export default function AdminDigitalTwinsIndex({
                     </button>
                 </div>
 
-                {/* TAB 1: DIGITAL TWIN MODELS */}
+                {/* TAB 1: AI FASHION MODEL MODELS */}
                 {activeTab === 'models' && (
                     <>
                         {/* Compact Search & Filter Bar */}
@@ -596,7 +596,7 @@ export default function AdminDigitalTwinsIndex({
 
                         {filteredTwins.length === 0 ? (
                             <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center shadow-xs">
-                                <p className="text-sm font-bold text-ink">No matching Digital Twins</p>
+                                <p className="text-sm font-bold text-ink">No matching AI fashion models</p>
                                 <p className="mt-1 text-xs text-subtle">
                                     Try clearing your search or switching the status filter.
                                 </p>
@@ -799,7 +799,7 @@ export default function AdminDigitalTwinsIndex({
                 )}
             </div>
 
-            {/* DIALOG 1: CREATE / EDIT DIGITAL TWIN MODEL */}
+            {/* DIALOG 1: CREATE / EDIT AI FASHION MODEL MODEL */}
             <Dialog
                 open={isTwinDialogOpen}
                 onOpenChange={(open) => {
@@ -814,7 +814,7 @@ export default function AdminDigitalTwinsIndex({
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>
-                            {editingTwin ? `Edit ${editingTwin.name}` : 'Add Digital Twin Model'}
+                            {editingTwin ? `Edit ${editingTwin.name}` : 'Add AI fashion model Model'}
                         </DialogTitle>
                         <DialogDescription>
                             Images are automatically optimized for instant catalog display.
@@ -917,14 +917,14 @@ export default function AdminDigitalTwinsIndex({
                                                 <label className={LABEL_CLASS}>Category *</label>
                                                 <input
                                                     type="text"
-                                                    list="digital-twin-categories"
+                                                    list="ai-fashion-model-categories"
                                                     required
                                                     value={archetype}
                                                     onChange={(e) => setArchetype(e.target.value)}
                                                     placeholder="Female or Male"
                                                     className={INPUT_CLASS}
                                                 />
-                                                <datalist id="digital-twin-categories">
+                                                <datalist id="ai-fashion-model-categories">
                                                     <option value="Female" />
                                                     <option value="Male" />
                                                 </datalist>
@@ -1064,7 +1064,7 @@ export default function AdminDigitalTwinsIndex({
                                             </div>
                                             {editingTwin?.hasSourceZip && !removeSourceZip && editingTwin.id && (
                                                 <a
-                                                    href={`/admin/digital-twins/${editingTwin.id}/download-package`}
+                                                    href={`/admin/ai-fashion-models/${editingTwin.id}/download-package`}
                                                     className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-2xs font-semibold text-ink hover:bg-surface-2"
                                                 >
                                                     <Download className="h-3 w-3 text-primary" />
@@ -1327,7 +1327,7 @@ export default function AdminDigitalTwinsIndex({
                             {editingAttr ? `Edit Option — ${editingAttr.name}` : 'Add Order Option'}
                         </DialogTitle>
                         <DialogDescription>
-                            Options shown to clients on the Custom Digital Twin order page.
+                            Options shown to clients on the Custom AI fashion model order page.
                         </DialogDescription>
                     </DialogHeader>
 

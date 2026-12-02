@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAiFashionModelController;
 use App\Http\Controllers\Admin\AdminAiUsageController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminBlogCategoryController;
@@ -11,7 +12,6 @@ use App\Http\Controllers\Admin\AdminClientController;
 use App\Http\Controllers\Admin\AdminContactMessageController;
 use App\Http\Controllers\Admin\AdminCreditPurchaseController;
 use App\Http\Controllers\Admin\AdminDashboardController;
-use App\Http\Controllers\Admin\AdminDigitalTwinController;
 use App\Http\Controllers\Admin\AdminFaqController;
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\AdminOrderController;
@@ -109,13 +109,13 @@ Route::middleware(['auth', 'role:super_admin,admin'])->prefix('admin')->name('ad
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     // Content & Agency CRUDs
-    Route::post('digital-twins/attributes', [AdminDigitalTwinController::class, 'storeAttribute'])->name('digital-twin-attributes.store');
-    Route::match(['put', 'post'], 'digital-twins/attributes/{attribute}', [AdminDigitalTwinController::class, 'updateAttribute'])->name('digital-twin-attributes.update');
-    Route::delete('digital-twins/attributes/{attribute}', [AdminDigitalTwinController::class, 'destroyAttribute'])->name('digital-twin-attributes.destroy');
-    Route::get('digital-twins/{digitalTwin}/download-package', [AdminDigitalTwinController::class, 'downloadPackage'])->name('digital-twins.download-package');
-    Route::post('digital-twins/{digitalTwin}/toggle-sold-out', [AdminDigitalTwinController::class, 'toggleSoldOut'])->name('digital-twins.toggle-sold-out');
-    Route::post('digital-twins/{digitalTwin}', [AdminDigitalTwinController::class, 'update'])->name('digital-twins.update.post');
-    Route::resource('digital-twins', AdminDigitalTwinController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::post('ai-fashion-models/attributes', [AdminAiFashionModelController::class, 'storeAttribute'])->name('ai-fashion-model-attributes.store');
+    Route::match(['put', 'post'], 'ai-fashion-models/attributes/{attribute}', [AdminAiFashionModelController::class, 'updateAttribute'])->name('ai-fashion-model-attributes.update');
+    Route::delete('ai-fashion-models/attributes/{attribute}', [AdminAiFashionModelController::class, 'destroyAttribute'])->name('ai-fashion-model-attributes.destroy');
+    Route::get('ai-fashion-models/{aiFashionModel}/download-package', [AdminAiFashionModelController::class, 'downloadPackage'])->name('ai-fashion-models.download-package');
+    Route::post('ai-fashion-models/{aiFashionModel}/toggle-sold-out', [AdminAiFashionModelController::class, 'toggleSoldOut'])->name('ai-fashion-models.toggle-sold-out');
+    Route::post('ai-fashion-models/{aiFashionModel}', [AdminAiFashionModelController::class, 'update'])->name('ai-fashion-models.update.post');
+    Route::resource('ai-fashion-models', AdminAiFashionModelController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::post('try-on-looks/{tryOnLook}', [AdminTryOnLookController::class, 'update'])->name('try-on-looks.update.post');
     Route::resource('try-on-looks', AdminTryOnLookController::class)->only(['index', 'store', 'update', 'destroy']);
@@ -238,9 +238,9 @@ Route::get('/terms', [PageController::class, 'terms'])->name('terms');
 // Dedicated Conversion Thank-You Page (noindex)
 Route::get('/thank-you', [PageController::class, 'thankYou'])->name('thank-you');
 
-// Digital Twins & Virtual Try-On Order Views
-Route::permanentRedirect('/digital-twins', '/capabilities/2d/digital-twins')->name('digital-twins.index');
-Route::get('/digital-twins/order', [OrderController::class, 'digitalTwinOrder'])->name('digital-twins.order');
+// AI fashion models & Virtual Try-On Order Views
+Route::permanentRedirect('/ai-fashion-models', '/capabilities/2d/ai-fashion-models')->name('ai-fashion-models.index');
+Route::get('/ai-fashion-models/order', [OrderController::class, 'aiFashionModelOrder'])->name('ai-fashion-models.order');
 Route::get('/virtual-try-on/order', [OrderController::class, 'tryOnOrder'])->name('try-on.order');
 Route::get('/order', [OrderController::class, 'legacyRedirect'])->name('order');
 
@@ -254,12 +254,12 @@ Route::post('/ai-preview/generate', [AiPreviewController::class, 'generate'])
 Route::middleware(['auth', 'verified', EnsureClientAccount::class])->group(function () {
     Route::get('/portal', [ClientPortalController::class, 'index'])->name('client.portal');
     Route::get('/portal/capabilities/{service}', [ClientCapabilityController::class, 'show'])
-        ->whereIn('service', ['background-removal', 'digital-twins', 'virtual-try-on'])
+        ->whereIn('service', ['background-removal', 'ai-fashion-models', 'virtual-try-on'])
         ->name('client.portal.capabilities.show');
     Route::get('/portal/orders', [ClientPortalController::class, 'orders'])->name('client.portal.orders');
     Route::post('/portal/orders/{order}/cancel', [ClientPortalController::class, 'cancelOrder'])->name('client.portal.orders.cancel');
     Route::get('/portal/orders/{order}/download-deliverables', [ClientPortalController::class, 'downloadOrderDeliverablesZip'])->name('client.portal.orders.download-deliverables');
-    Route::get('/portal/orders/{order}/download-twin-package', [ClientPortalController::class, 'downloadDigitalTwinPackage'])->name('client.portal.orders.download-twin');
+    Route::get('/portal/orders/{order}/download-twin-package', [ClientPortalController::class, 'downloadAiFashionModelPackage'])->name('client.portal.orders.download-twin');
     Route::get('/portal/credits', [ClientPortalController::class, 'credits'])->name('client.portal.credits');
     Route::get('/portal/settings', [ClientPortalController::class, 'settings'])->name('client.portal.settings');
     Route::redirect('/dashboard', '/portal')->name('dashboard');
@@ -268,9 +268,9 @@ Route::middleware(['auth', 'verified', EnsureClientAccount::class])->group(funct
     Route::delete('/portal/avatar', [ClientPortalController::class, 'destroyAvatar'])->name('client.portal.avatar.destroy');
     Route::post('/portal/password', [ClientPortalController::class, 'updatePassword'])->name('client.portal.password');
 
-    Route::post('/digital-twins/order', [OrderController::class, 'storeDigitalTwinOrder'])
+    Route::post('/ai-fashion-models/order', [OrderController::class, 'storeAiFashionModelOrder'])
         ->middleware('throttle:public-contact')
-        ->name('digital-twins.order.store');
+        ->name('ai-fashion-models.order.store');
 
     Route::post('/virtual-try-on/order', [OrderController::class, 'storeTryOnOrder'])
         ->middleware('throttle:public-contact')
@@ -322,7 +322,7 @@ Route::get('/robots.txt', [PageController::class, 'robots'])->name('robots');
 */
 Route::prefix('api/catalog')->name('api.catalog.')->group(function (): void {
     Route::get('/capabilities', [CapabilityController::class, 'apiIndex'])->name('capabilities');
-    Route::get('/digital-twins', [OrderController::class, 'apiDigitalTwins'])->name('digital-twins');
+    Route::get('/ai-fashion-models', [OrderController::class, 'apiAiFashionModels'])->name('ai-fashion-models');
     Route::get('/try-on-looks', [OrderController::class, 'apiTryOnLooks'])->name('try-on-looks');
 });
 

@@ -6,7 +6,7 @@ use App\Services\Catalog\CatalogCacheService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class DigitalTwin extends Model
+class AiFashionModel extends Model
 {
     use HasFactory;
 
@@ -34,7 +34,7 @@ class DigitalTwin extends Model
     }
 
     /**
-     * Default 6 pose framing presets used when a Digital Twin is created or when poses are not overridden.
+     * Default 6 pose framing presets used when a AI fashion model is created or when poses are not overridden.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -135,7 +135,7 @@ class DigitalTwin extends Model
     }
 
     /**
-     * Format the Digital Twin model for the public runway, catalog, and modal.
+     * Format the AI fashion model model for the public runway, catalog, and modal.
      * Raw ZIP paths remain server-private and are never exposed here.
      *
      * @return array<string, mixed>
@@ -172,7 +172,7 @@ class DigitalTwin extends Model
     }
 
     /**
-     * Format the Digital Twin model for the Admin manager including private package metadata.
+     * Format the AI fashion model model for the Admin manager including private package metadata.
      *
      * @return array<string, mixed>
      */

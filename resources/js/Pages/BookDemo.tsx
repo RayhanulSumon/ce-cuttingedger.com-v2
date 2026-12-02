@@ -360,7 +360,7 @@ export default function BookDemo() {
                                                         rows={2}
                                                         value={data.notes}
                                                         onChange={(e) => setData('notes', e.target.value)}
-                                                        placeholder="e.g. Digital Twins, Virtual Try-On, or custom batch retouching volumes..."
+                                                        placeholder="e.g. AI fashion models, Virtual Try-On, or custom batch retouching volumes..."
                                                         className="mt-1.5 w-full rounded-xl border border-ink/15 bg-surface-2 px-3.5 py-2 text-xs sm:text-sm text-ink placeholder:text-subtle/50 focus:border-primary focus:bg-surface focus:outline-none"
                                                     />
                                                 </div>

@@ -2,37 +2,37 @@
 
 namespace App\Services\Catalog;
 
-use App\Models\DigitalTwin;
-use App\Models\DigitalTwinAttribute;
+use App\Models\AiFashionModel;
+use App\Models\AiFashionModelAttribute;
 use App\Models\TryOnLook;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class CatalogCacheService
 {
-    public const KEY_HOME_TWINS = 'catalog.digital_twins.home';
+    public const KEY_HOME_TWINS = 'catalog.ai_fashion_models.home';
 
-    public const KEY_ALL_TWINS = 'catalog.digital_twins.all';
+    public const KEY_ALL_TWINS = 'catalog.ai_fashion_models.all';
 
-    public const KEY_TWIN_ATTRIBUTES = 'catalog.digital_twin_attributes.active';
+    public const KEY_TWIN_ATTRIBUTES = 'catalog.ai_fashion_model_attributes.active';
 
     public const KEY_HOME_TRY_ON = 'catalog.try_on_looks.home';
 
     public const KEY_ALL_TRY_ON = 'catalog.try_on_looks.all';
 
     /**
-     * Get active Digital Twins featured on the Homepage runway.
+     * Get active AI fashion models featured on the Homepage runway.
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function getHomeDigitalTwins(): array
+    public static function getHomeAiFashionModels(): array
     {
-        if (! Schema::hasTable('digital_twins')) {
+        if (! Schema::hasTable('ai_fashion_models')) {
             return [];
         }
 
         return Cache::rememberForever(self::KEY_HOME_TWINS, function (): array {
-            $models = DigitalTwin::query()
+            $models = AiFashionModel::query()
                 ->where('is_active', true)
                 ->where('is_featured_on_home', true)
                 ->orderBy('sort_order')
@@ -40,7 +40,7 @@ class CatalogCacheService
                 ->get();
 
             if ($models->isEmpty()) {
-                $models = DigitalTwin::query()
+                $models = AiFashionModel::query()
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->orderBy('id')
@@ -50,52 +50,52 @@ class CatalogCacheService
 
             return $models
                 ->values()
-                ->map(fn (DigitalTwin $twin, int $idx) => $twin->toFrontendArray($idx))
+                ->map(fn (AiFashionModel $twin, int $idx) => $twin->toFrontendArray($idx))
                 ->all();
         });
     }
 
     /**
-     * Get all active Digital Twins for the /digital-twins catalog and order reference selector.
+     * Get all active AI fashion models for the /ai-fashion-models catalog and order reference selector.
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function getAllDigitalTwins(): array
+    public static function getAllAiFashionModels(): array
     {
-        if (! Schema::hasTable('digital_twins')) {
+        if (! Schema::hasTable('ai_fashion_models')) {
             return [];
         }
 
         return Cache::rememberForever(self::KEY_ALL_TWINS, function (): array {
-            return DigitalTwin::query()
+            return AiFashionModel::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get()
                 ->values()
-                ->map(fn (DigitalTwin $twin, int $idx) => $twin->toFrontendArray($idx))
+                ->map(fn (AiFashionModel $twin, int $idx) => $twin->toFrontendArray($idx))
                 ->all();
         });
     }
 
     /**
-     * Get all active Digital Twin Configurator Attributes ordered by sort_order.
+     * Get all active AI fashion model Configurator Attributes ordered by sort_order.
      *
      * @return array<int, array<string, mixed>>
      */
     public static function getActiveTwinAttributes(): array
     {
-        if (! Schema::hasTable('digital_twin_attributes')) {
+        if (! Schema::hasTable('ai_fashion_model_attributes')) {
             return [];
         }
 
         return Cache::rememberForever(self::KEY_TWIN_ATTRIBUTES, function (): array {
-            return DigitalTwinAttribute::query()
+            return AiFashionModelAttribute::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get()
-                ->map(fn (DigitalTwinAttribute $attr) => $attr->toFrontendArray())
+                ->map(fn (AiFashionModelAttribute $attr) => $attr->toFrontendArray())
                 ->all();
         });
     }

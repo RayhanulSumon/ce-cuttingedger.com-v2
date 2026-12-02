@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { ImagePlus, Loader2, Shirt, Sparkles, UserRound } from 'lucide-react';
-import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
+import { AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
 import { Button } from '@/Components/ui/button';
 import { toast } from '@/Components/ui/sonner';
 import { AiJobGallery } from './AiJobGallery';
@@ -9,24 +9,24 @@ import { AiJobItem, getCsrfToken, uploadImageDirect, useAiJobPolling } from './a
 
 interface AiTryOnWorkspaceProps {
     initialJobs: AiJobItem[];
-    digitalTwins: DigitalTwinModel[];
+    aiFashionModels: AiFashionModel[];
     onBalanceUpdate?: (balance: number) => void;
 }
 
 export function AiTryOnWorkspace({
     initialJobs,
-    digitalTwins,
+    aiFashionModels,
     onBalanceUpdate,
 }: AiTryOnWorkspaceProps) {
     const [jobs, setJobs] = useState<AiJobItem[]>(initialJobs);
     const [modelMode, setModelMode] = useState<'twin' | 'custom'>(
-        digitalTwins.length > 0 ? 'twin' : 'custom'
+        aiFashionModels.length > 0 ? 'twin' : 'custom'
     );
     const [selectedTwinId, setSelectedTwinId] = useState<number | null>(
-        digitalTwins[0]?.id ?? null
+        aiFashionModels[0]?.id ?? null
     );
     const [selectedPoseId, setSelectedPoseId] = useState<string>(
-        digitalTwins[0]?.poses?.[0]?.id ?? 'pose-01'
+        aiFashionModels[0]?.poses?.[0]?.id ?? 'pose-01'
     );
     const [customModelUrl, setCustomModelUrl] = useState<string | null>(null);
     const [garmentUrl, setGarmentUrl] = useState<string | null>(null);
@@ -37,8 +37,8 @@ export function AiTryOnWorkspace({
     useAiJobPolling(jobs, setJobs, onBalanceUpdate);
 
     const selectedTwin = useMemo(
-        () => digitalTwins.find((t) => t.id === selectedTwinId) ?? null,
-        [digitalTwins, selectedTwinId]
+        () => aiFashionModels.find((t) => t.id === selectedTwinId) ?? null,
+        [aiFashionModels, selectedTwinId]
     );
 
     const handleFileSelect = async (
@@ -74,7 +74,7 @@ export function AiTryOnWorkspace({
             return;
         }
         if (modelMode === 'twin' && !selectedTwinId) {
-            toast.error('Please select a Digital Twin model.');
+            toast.error('Please select a AI fashion model model.');
             return;
         }
         if (modelMode === 'custom' && !customModelUrl) {
@@ -92,7 +92,7 @@ export function AiTryOnWorkspace({
                     'X-XSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
-                    digital_twin_id: modelMode === 'twin' ? selectedTwinId : null,
+                    ai_fashion_model_id: modelMode === 'twin' ? selectedTwinId : null,
                     pose_id: modelMode === 'twin' ? selectedPoseId : null,
                     person_image_url: modelMode === 'custom' ? customModelUrl : null,
                     garment_image_url: garmentUrl,
@@ -139,13 +139,13 @@ export function AiTryOnWorkspace({
     return (
         <div className="space-y-8">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Step 1: Select Digital Twin & Pose OR Upload Custom Model */}
+                {/* Step 1: Select AI fashion model & Pose OR Upload Custom Model */}
                 <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-xs lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 className="text-sm font-bold text-ink">1. Choose Model &amp; Pose</h2>
                             <p className="text-2xs text-subtle">
-                                Pick one of CuttingEdger&apos;s Digital Twins or upload your own model photo.
+                                Pick one of CuttingEdger&apos;s AI fashion models or upload your own model photo.
                             </p>
                         </div>
                         <div className="inline-flex rounded-xl border border-line bg-surface-2 p-1 text-2xs font-semibold">
@@ -156,7 +156,7 @@ export function AiTryOnWorkspace({
                                     modelMode === 'twin' ? 'bg-surface text-ink shadow-xs' : 'text-subtle'
                                 }`}
                             >
-                                Digital Twins
+                                AI fashion models
                             </button>
                             <button
                                 type="button"
@@ -172,14 +172,14 @@ export function AiTryOnWorkspace({
 
                     {modelMode === 'twin' ? (
                         <div className="space-y-4">
-                            {digitalTwins.length === 0 ? (
+                            {aiFashionModels.length === 0 ? (
                                 <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-subtle">
-                                    No active Digital Twins found. Switch to &ldquo;Upload Model&rdquo; to upload a model photo.
+                                    No active AI fashion models found. Switch to &ldquo;Upload Model&rdquo; to upload a model photo.
                                 </div>
                             ) : (
                                 <>
                                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                        {digitalTwins.map((twin) => {
+                                        {aiFashionModels.map((twin) => {
                                             const active = twin.id === selectedTwinId;
                                             return (
                                                 <button
@@ -349,7 +349,7 @@ export function AiTryOnWorkspace({
 
             <AiJobGallery
                 title="Your Virtual Try-On Gallery"
-                emptyText="No Virtual Try-On generations yet. Pick a Digital Twin model and upload a garment above to create your first look."
+                emptyText="No Virtual Try-On generations yet. Pick a AI fashion model model and upload a garment above to create your first look."
                 jobs={jobs}
                 onRefresh={refreshGallery}
             />

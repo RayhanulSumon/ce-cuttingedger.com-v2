@@ -1,4 +1,4 @@
-export const TWIN_MODELS_SPRITE = '/images/digital-twins/models-sprite.webp';
+export const TWIN_MODELS_SPRITE = '/images/ai-fashion-models/models-sprite.webp';
 
 export const TWIN_Y0 = 48;
 export const TWIN_Y1 = 496;
@@ -22,7 +22,7 @@ export interface TwinPosePreset {
     backdrop: string;
 }
 
-export interface DigitalTwinModel {
+export interface AiFashionModel {
     id?: number;
     slug?: string;
     index: number;
@@ -51,7 +51,7 @@ export interface DigitalTwinModel {
     sortOrder?: number;
 }
 
-export interface DigitalTwinAttributeItem {
+export interface AiFashionModelAttributeItem {
     id: number;
     name: string;
     slug: string;
@@ -177,7 +177,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-06-20',
         downloadCount: 1284,
         description:
-            'Photoreal AI digital twin trained for structured outerwear, feather textures, and fluid satin trousers with 6 pre-lit studio pose rigs.',
+            'Photoreal AI AI fashion model trained for structured outerwear, feather textures, and fluid satin trousers with 6 pre-lit studio pose rigs.',
     },
     {
         name: 'Pamela',
@@ -227,7 +227,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-07-14',
         downloadCount: 912,
         description:
-            'Versatile studio digital twin tuned for contemporary womenswear, draped knitwear, and high-key editorial lookbooks.',
+            'Versatile studio AI fashion model tuned for contemporary womenswear, draped knitwear, and high-key editorial lookbooks.',
     },
     {
         name: 'Jolly',
@@ -251,7 +251,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-09-11',
         downloadCount: 628,
         description:
-            'Poised campaign digital twin tailored for structured blazers, luxury leather goods, and refined seasonal lookbooks.',
+            'Poised campaign AI fashion model tailored for structured blazers, luxury leather goods, and refined seasonal lookbooks.',
     },
     {
         name: 'Julia',
@@ -259,7 +259,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-09-25',
         downloadCount: 830,
         description:
-            'Expressive editorial digital twin crafted for evening silhouettes, layered coats, and seamless multi-pose garment fitting.',
+            'Expressive editorial AI fashion model crafted for evening silhouettes, layered coats, and seamless multi-pose garment fitting.',
     },
     // Male (12 models)
     {
@@ -268,7 +268,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-05-18',
         downloadCount: 1420,
         description:
-            'Classic menswear digital twin built for structured suiting, wool overcoats, and razor-sharp tailoring presentations.',
+            'Classic menswear AI fashion model built for structured suiting, wool overcoats, and razor-sharp tailoring presentations.',
     },
     {
         name: 'Paul',
@@ -284,7 +284,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-06-29',
         downloadCount: 760,
         description:
-            'Contemporary runway digital twin tuned for layered outerwear, utility cargo silhouettes, and dynamic stride framing.',
+            'Contemporary runway AI fashion model tuned for layered outerwear, utility cargo silhouettes, and dynamic stride framing.',
     },
     {
         name: 'David',
@@ -324,7 +324,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-09-05',
         downloadCount: 930,
         description:
-            'Sculptural menswear digital twin ready for avant-garde layering, longline coats, and global campaign assets.',
+            'Sculptural menswear AI fashion model ready for avant-garde layering, longline coats, and global campaign assets.',
     },
     {
         name: 'Andrew',
@@ -340,7 +340,7 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         listedAt: '2026-09-29',
         downloadCount: 604,
         description:
-            'Sharp runway posture digital twin tailored for contemporary jackets, structured knits, and hero product drops.',
+            'Sharp runway posture AI fashion model tailored for contemporary jackets, structured knits, and hero product drops.',
     },
     {
         name: 'Asher',
@@ -367,14 +367,14 @@ const TWIN_SEED_ENTRIES: TwinSeedEntry[] = [
         presetPrice: 'Upcoming',
         isUpcoming: true,
         description:
-            'Next-generation digital twin currently in final studio lighting calibration and multi-angle pose verification.',
+            'Next-generation AI fashion model currently in final studio lighting calibration and multi-angle pose verification.',
     },
 ];
 
-export const DIGITAL_TWINS: DigitalTwinModel[] = TWIN_SEED_ENTRIES.map((entry, index) => {
+export const AI_FASHION_MODELS: AiFashionModel[] = TWIN_SEED_ENTRIES.map((entry, index) => {
     const slotIndex = index % SPRITE_SLOTS.length;
     const slot = SPRITE_SLOTS[slotIndex];
-    const localImage = `/images/digital-twins/model-${slotIndex + 1}.webp`;
+    const localImage = `/images/ai-fashion-models/model-${slotIndex + 1}.webp`;
     const lookNumber = TWIN_FIRST_LOOK + index;
 
     return {

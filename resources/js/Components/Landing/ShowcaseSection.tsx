@@ -42,7 +42,7 @@ interface Photo {
 const FALLBACK_PHOTO_COPY = {
     label: 'Portfolio',
     title: 'Selected work',
-    description: 'A look at the catalogs, campaigns and digital twins we deliver for fashion and e-commerce brands.',
+    description: 'A look at the catalogs, campaigns and AI fashion models we deliver for fashion and e-commerce brands.',
     actions: [{ label: 'View case studies', href: '/case-studies' }],
 };
 
@@ -60,10 +60,10 @@ const COLORED_TILES = [
         fg: 'var(--color-secondary-foreground)',
         label: '2D',
         title: 'Digital twins',
-        description: 'Photoreal AI digital twins and studio models, ready for any pose, colour or setting.',
+        description: 'Photoreal AI AI fashion models and studio models, ready for any pose, colour or setting.',
         actions: [
-            { label: 'Browse digital twins', href: '/capabilities/2d/digital-twins' },
-            { label: 'Order a custom model', href: orderUrl('digital-twins') },
+            { label: 'Browse AI fashion models', href: '/capabilities/2d/ai-fashion-models' },
+            { label: 'Order a custom model', href: orderUrl('ai-fashion-models') },
         ],
     },
     {
@@ -468,7 +468,7 @@ export const ShowcaseSection = memo(function ShowcaseSection({ active, projects,
                 </Reveal>
                 <Reveal active={active} delay={0.14}>
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-                        Catalogs, campaigns and digital twins delivered for fashion and e-commerce brands, from{' '}
+                        Catalogs, campaigns and AI fashion models delivered for fashion and e-commerce brands, from{' '}
                         <strong className="font-semibold text-ink">one-off retouches</strong> to{' '}
                         <strong className="font-semibold text-ink">thousand-SKU programmes</strong>.
                     </p>

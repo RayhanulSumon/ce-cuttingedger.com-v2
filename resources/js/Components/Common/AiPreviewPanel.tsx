@@ -8,13 +8,13 @@ interface QuotaState {
 }
 
 interface AiPreviewPanelProps {
-    feature: 'digital_twin' | 'virtual_try_on';
+    feature: 'ai_fashion_model' | 'virtual_try_on';
     buildFormData: () => FormData;
     disabledReason?: string | null;
 }
 
 /**
- * Compact real-time AI preview generator widget for Digital Twins & Virtual Try-On.
+ * Compact real-time AI preview generator widget for AI fashion models & Virtual Try-On.
  * Enforces a 2-free-preview quota per account / IP via /ai-preview/generate.
  */
 export function AiPreviewPanel({ feature, buildFormData, disabledReason }: AiPreviewPanelProps) {

@@ -28,10 +28,10 @@ class PageControllerTest extends TestCase
         );
     }
 
-    public function test_renders_digital_twins_catalogue_page(): void
+    public function test_renders_ai_fashion_models_catalogue_page(): void
     {
-        $this->get(route('digital-twins.index'))
-            ->assertRedirect('/capabilities/2d/digital-twins')
+        $this->get(route('ai-fashion-models.index'))
+            ->assertRedirect('/capabilities/2d/ai-fashion-models')
             ->assertStatus(301);
     }
 
@@ -69,25 +69,25 @@ class PageControllerTest extends TestCase
         $this->assertStringContainsString('Disallow: /', $response->getContent());
     }
 
-    public function test_renders_digital_twin_order_page_prefilled_from_query_string(): void
+    public function test_renders_ai_fashion_model_order_page_prefilled_from_query_string(): void
     {
-        $response = $this->get('/digital-twins/order?mode=custom&ref=Look%2016');
+        $response = $this->get('/ai-fashion-models/order?mode=custom&ref=Look%2016');
 
         $response->assertStatus(200);
         $response->assertInertia(
             fn (Assert $page) => $page
-                ->component('DigitalTwins/Order')
+                ->component('AiFashionModels/Order')
                 ->where('initialMode', 'custom')
                 ->where('initialReference', 'Look 16')
-                ->has('digitalTwins')
+                ->has('aiFashionModels')
                 ->has('attributes')
         );
     }
 
     public function test_legacy_order_route_redirects_to_dedicated_order_pages(): void
     {
-        $this->get('/order?service=digital-twins&ref=Look%2016')
-            ->assertRedirect(route('digital-twins.order', ['ref' => 'Look 16']));
+        $this->get('/order?service=ai-fashion-models&ref=Look%2016')
+            ->assertRedirect(route('ai-fashion-models.order', ['ref' => 'Look 16']));
 
         $this->get('/order?service=virtual-try-on&ref=Elena')
             ->assertRedirect(route('try-on.order', ['look' => 'Elena', 'service' => 'virtual-try-on']));

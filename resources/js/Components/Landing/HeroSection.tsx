@@ -200,7 +200,7 @@ export const HeroSection = memo(function HeroSection({ active, goTo }: SectionPr
             </Reveal>
             <Reveal active={show} delay={0.85} className="relative z-10 mt-6 flex flex-wrap items-center justify-center gap-3 transform-gpu">
                 <PillButton href="/book-a-demo" variant="dark">Book a Demo</PillButton>
-                <PillButton variant="outline" onClick={() => goTo(SECTION_INDEX['digital-twins'])}>
+                <PillButton variant="outline" onClick={() => goTo(SECTION_INDEX['ai-fashion-models'])}>
                     Explore Capabilities
                 </PillButton>
             </Reveal>
@@ -212,7 +212,7 @@ export const HeroSection = memo(function HeroSection({ active, goTo }: SectionPr
                     aria-label="Scroll to next section"
                     onClick={(e) => {
                         e.preventDefault();
-                        goTo(SECTION_INDEX['digital-twins']);
+                        goTo(SECTION_INDEX['ai-fashion-models']);
                     }}
                     className="group flex flex-col items-center justify-center p-2 rounded-full cursor-pointer transition-all duration-300 hover:scale-110 focus:outline-none"
                 >

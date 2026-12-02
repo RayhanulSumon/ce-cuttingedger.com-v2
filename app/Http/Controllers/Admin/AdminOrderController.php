@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\OrderCompletedMail;
-use App\Models\DigitalTwin;
+use App\Models\AiFashionModel;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ use ZipArchive;
 class AdminOrderController extends Controller
 {
     /**
-     * Display a listing of client orders (Digital Twins, Virtual Try-On Orders, Credit Orders & Free Trials).
+     * Display a listing of client orders (AI fashion models, Virtual Try-On Orders, Credit Orders & Free Trials).
      */
     public function index(Request $request): Response
     {
@@ -27,12 +27,12 @@ class AdminOrderController extends Controller
         $type = $request->query('type');
         $search = $request->query('search');
 
-        $query = Order::with(['chatSession', 'digitalTwin', 'tryOnLook'])->latest('id');
+        $query = Order::with(['chatSession', 'aiFashionModel', 'tryOnLook'])->latest('id');
 
         if ($type === 'free_trial') {
             $query->where('payment_status', 'free_trial');
-        } elseif ($type === 'digital_twin') {
-            $query->where('order_type', 'like', 'digital_twin%');
+        } elseif ($type === 'ai_fashion_model') {
+            $query->where('order_type', 'like', 'ai_fashion_model%');
         } elseif ($type === 'virtual_try_on') {
             $query->where('order_type', 'virtual_try_on_order');
         } elseif ($type === 'credit_usage') {
@@ -63,7 +63,7 @@ class AdminOrderController extends Controller
             'id' => $order->id,
             'order_number' => $order->order_number,
             'order_type' => $order->order_type ?? 'custom_order',
-            'digital_twin_id' => $order->digital_twin_id,
+            'ai_fashion_model_id' => $order->ai_fashion_model_id,
             'try_on_look_id' => $order->try_on_look_id,
             'chat_session_id' => $order->chat_session_id,
             'client_name' => $order->client_name,
@@ -100,7 +100,7 @@ class AdminOrderController extends Controller
             'pending' => Order::where('status', 'pending')->count(),
             'in_production' => Order::where('status', 'in_production')->count(),
             'completed' => Order::where('status', 'completed')->count(),
-            'digital_twin_orders' => Order::where('order_type', 'like', 'digital_twin%')->count(),
+            'ai_fashion_model_orders' => Order::where('order_type', 'like', 'ai_fashion_model%')->count(),
             'try_on_orders' => Order::where('order_type', 'virtual_try_on_order')->count(),
             'credit_orders' => Order::where('order_type', 'credit_usage')->count(),
             'total_trials' => Order::where('payment_status', 'free_trial')->count(),
@@ -121,7 +121,7 @@ class AdminOrderController extends Controller
 
     /**
      * Update order status, payment status, and notes.
-     * Automatically marks a Digital Twin as Sold Out when a Lifetime Copyright order is paid/completed.
+     * Automatically marks a AI fashion model as Sold Out when a Lifetime Copyright order is paid/completed.
      */
     public function update(Request $request, Order $order): RedirectResponse
     {
@@ -137,11 +137,11 @@ class AdminOrderController extends Controller
         $order->update($validated);
 
         if (
-            $order->order_type === 'digital_twin_lifetime' &&
-            $order->digital_twin_id &&
+            $order->order_type === 'ai_fashion_model_lifetime' &&
+            $order->ai_fashion_model_id &&
             ($order->payment_status === 'paid' || $order->status === 'completed')
         ) {
-            DigitalTwin::find($order->digital_twin_id)?->update([
+            AiFashionModel::find($order->ai_fashion_model_id)?->update([
                 'is_copyright_sold' => true,
             ]);
         }

@@ -114,9 +114,9 @@ class AdminOrderTest extends TestCase
         Order::query()->delete();
 
         $twinOrder = Order::factory()->create([
-            'order_type' => 'digital_twin_custom',
+            'order_type' => 'ai_fashion_model_custom',
             'order_number' => 'CE-TWN-FILTER1',
-            'service_name' => 'Custom Brand Digital Twin',
+            'service_name' => 'Custom Brand AI fashion model',
         ]);
 
         $tryOnOrder = Order::factory()->create([
@@ -138,13 +138,13 @@ class AdminOrderTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Orders/Index')
                 ->where('stats.total', 3)
-                ->where('stats.digital_twin_orders', 1)
+                ->where('stats.ai_fashion_model_orders', 1)
                 ->where('stats.try_on_orders', 1)
                 ->where('stats.credit_orders', 1)
             );
 
         $this->actingAs($this->admin)
-            ->get('/admin/orders?type=digital_twin')
+            ->get('/admin/orders?type=ai_fashion_model')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('orders.data', 1)

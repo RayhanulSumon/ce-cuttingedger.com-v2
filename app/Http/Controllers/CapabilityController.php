@@ -75,8 +75,8 @@ class CapabilityController extends Controller
             'tryOnLooks' => $capability->slug === 'virtual-try-on'
                 ? CatalogCacheService::getHomeTryOnLooks()
                 : [],
-            'digitalTwins' => $capability->slug === 'digital-twins'
-                ? CatalogCacheService::getAllDigitalTwins()
+            'aiFashionModels' => $capability->slug === 'ai-fashion-models'
+                ? CatalogCacheService::getAllAiFashionModels()
                 : [],
         ]);
     }

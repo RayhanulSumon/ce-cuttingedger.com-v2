@@ -31,7 +31,7 @@ interface ClientDashboardProps {
         total_orders: number;
         in_progress: number;
         completed: number;
-        digital_twin_orders?: number;
+        ai_fashion_model_orders?: number;
         try_on_orders?: number;
     };
     creditSummary?: CreditSummary;

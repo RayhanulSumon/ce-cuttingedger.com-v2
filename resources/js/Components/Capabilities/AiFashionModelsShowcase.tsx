@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, ChevronDown, Clock } from 'lucide-react';
-import { TwinPresetModal } from '@/Components/Landing/DigitalTwins/TwinPresetModal';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
-import { DIGITAL_TWINS, DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
-import { digitalTwinOrderUrl, OrderCta, PAD_X } from '@/Components/Landing/shared';
+import { TwinPresetModal } from '@/Components/Landing/AiFashionModels/TwinPresetModal';
+import { TwinSpriteCrop } from '@/Components/Landing/AiFashionModels/TwinSpriteCrop';
+import { AI_FASHION_MODELS, AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
+import { aiFashionModelOrderUrl, OrderCta, PAD_X } from '@/Components/Landing/shared';
 import { Capability } from '@/types/models';
 
 const ALL = 'All';
@@ -15,17 +15,17 @@ const CARD_STAGE_BACKGROUND = 'linear-gradient(90deg, var(--color-page) 0%, var(
 
 const CATEGORY_ORDER = ['Female', 'Male', 'Kids'] as const;
 
-interface DigitalTwinsShowcaseProps {
+interface AiFashionModelsShowcaseProps {
     capability?: Capability;
     parent?: Capability | null;
-    digitalTwins?: DigitalTwinModel[];
+    aiFashionModels?: AiFashionModel[];
 }
 
-function isUpcomingTwin(twin: DigitalTwinModel): boolean {
+function isUpcomingTwin(twin: AiFashionModel): boolean {
     return Boolean(twin.isUpcoming) || twin.archetype.trim().toLowerCase() === 'upcoming' || twin.archetype.trim().toLowerCase() === 'coming soon';
 }
 
-function categoryOf(twin: DigitalTwinModel): string {
+function categoryOf(twin: AiFashionModel): string {
     if (isUpcomingTwin(twin)) {
         return UPCOMING;
     }
@@ -33,7 +33,7 @@ function categoryOf(twin: DigitalTwinModel): string {
     return twin.archetype.trim() || 'Editorial';
 }
 
-function twinKey(twin: DigitalTwinModel): string {
+function twinKey(twin: AiFashionModel): string {
     return String(twin.id ?? twin.slug ?? twin.lookNumber);
 }
 
@@ -68,17 +68,17 @@ function useColumnsPerRow(): number {
 }
 
 /**
- * Digital Twins catalog page with a clean minimal top header, under-header category tabs,
+ * AI fashion models catalog page with a clean minimal top header, under-header category tabs,
  * 2-row initial grid with Load More (+2 rows) pagination, and a dedicated Upcoming preview card.
  */
-export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: DigitalTwinsShowcaseProps) {
+export function AiFashionModelsShowcase({ capability, parent, aiFashionModels }: AiFashionModelsShowcaseProps) {
     const fallbackUpcoming = useMemo(
-        () => DIGITAL_TWINS.find((twin) => isUpcomingTwin(twin)),
+        () => AI_FASHION_MODELS.find((twin) => isUpcomingTwin(twin)),
         [],
     );
 
     const allTwins = useMemo(() => {
-        const base = digitalTwins && digitalTwins.length > 0 ? digitalTwins : DIGITAL_TWINS;
+        const base = aiFashionModels && aiFashionModels.length > 0 ? aiFashionModels : AI_FASHION_MODELS;
         const upcomingModels = base.filter((twin) => isUpcomingTwin(twin));
 
         if (upcomingModels.length === 1) {
@@ -100,7 +100,7 @@ export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: Digit
         }
 
         return fallbackUpcoming ? [...base, fallbackUpcoming] : base;
-    }, [digitalTwins, fallbackUpcoming]);
+    }, [aiFashionModels, fallbackUpcoming]);
 
     const releasedTwins = useMemo(
         () => allTwins.filter((twin) => !isUpcomingTwin(twin)),
@@ -143,7 +143,7 @@ export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: Digit
         setUpcomingActiveKey(null);
     };
 
-    const handleCardClick = (twin: DigitalTwinModel) => {
+    const handleCardClick = (twin: AiFashionModel) => {
         if (isUpcomingTwin(twin)) {
             const key = twinKey(twin);
             setUpcomingActiveKey((current) => (current === key ? null : key));
@@ -176,7 +176,7 @@ export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: Digit
                         </h1>
                     </div>
 
-                    <OrderCta href={digitalTwinOrderUrl({ mode: 'custom' })}>Order custom model</OrderCta>
+                    <OrderCta href={aiFashionModelOrderUrl({ mode: 'custom' })}>Order custom model</OrderCta>
                 </div>
             </header>
 
@@ -187,7 +187,7 @@ export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: Digit
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                         <div
                             role="tablist"
-                            aria-label="Filter digital twins by category"
+                            aria-label="Filter AI fashion models by category"
                             className="flex items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         >
                             {categories.map((name) => {
@@ -224,12 +224,12 @@ export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: Digit
                                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary-ink">
                                     <Clock size={20} />
                                 </span>
-                                <h3 className="text-base font-bold text-ink">Kids Digital Twins Coming Soon</h3>
+                                <h3 className="text-base font-bold text-ink">Kids AI fashion models Coming Soon</h3>
                                 <p className="text-xs text-muted max-w-sm leading-relaxed">
-                                    Our photoreal Kids digital twin roster is currently in studio capture and lighting training. Looking for custom age-group models?
+                                    Our photoreal Kids AI fashion model roster is currently in studio capture and lighting training. Looking for custom age-group models?
                                 </p>
                                 <Link
-                                    href={digitalTwinOrderUrl({ mode: 'custom' })}
+                                    href={aiFashionModelOrderUrl({ mode: 'custom' })}
                                     className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary-hover transition-colors"
                                 >
                                     Order Custom Kids Model &rarr;

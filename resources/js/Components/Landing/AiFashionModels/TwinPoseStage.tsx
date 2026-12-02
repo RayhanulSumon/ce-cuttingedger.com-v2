@@ -3,10 +3,10 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { EASE_OUT_QUART } from '../shared';
 import { TwinSpriteCrop } from './TwinSpriteCrop';
-import { DigitalTwinModel } from './twins';
+import { AiFashionModel } from './twins';
 
 interface TwinPoseStageProps {
-    twin: DigitalTwinModel;
+    twin: AiFashionModel;
     poseIndex: number;
     onSelectPose: (index: number) => void;
     onStepPose: (delta: number) => void;

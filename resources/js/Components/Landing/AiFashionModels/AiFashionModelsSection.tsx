@@ -1,12 +1,12 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { digitalTwinOrderUrl, OrderCta, PillButton, Reveal, SectionIntro, SectionProps } from '../shared';
+import { aiFashionModelOrderUrl, OrderCta, PillButton, Reveal, SectionIntro, SectionProps } from '../shared';
 import { TwinCursor } from './TwinCursor';
 import { TwinNameLabel } from './TwinNameLabel';
 import { TwinPosePreview } from './TwinPosePreview';
 import { TwinPresetModal } from './TwinPresetModal';
 import { TwinSpriteCrop } from './TwinSpriteCrop';
-import { DIGITAL_TWINS, DigitalTwinModel } from './twins';
+import { AI_FASHION_MODELS, AiFashionModel } from './twins';
 import { useTwinRunway } from './useTwinRunway';
 
 const STAGE_BACKGROUND =
@@ -15,17 +15,17 @@ const STAGE_BACKGROUND =
 /** Shifted desktop X depth stops so the runway sits cleanly in the right ~65% beside the centered-left intro. */
 const DESKTOP_CENTERED_X_STOPS = [1.24, 0.80, 0.62, 0.50, 0.415, 0.35, 0.295] as const;
 
-interface DigitalTwinsSectionProps extends SectionProps {
-    twins?: DigitalTwinModel[];
+interface AiFashionModelsSectionProps extends SectionProps {
+    twins?: AiFashionModel[];
 }
 
-/** Section 01 — a runway of AI digital twins with left-aligned intro and runway navigation. */
-export const DigitalTwinsSection = memo(function DigitalTwinsSection({
+/** Section 01 — a runway of AI AI fashion models with left-aligned intro and runway navigation. */
+export const AiFashionModelsSection = memo(function AiFashionModelsSection({
     active,
     twins,
     onOverlayChange,
-}: DigitalTwinsSectionProps) {
-    const models = twins && twins.length > 0 ? twins : DIGITAL_TWINS;
+}: AiFashionModelsSectionProps) {
+    const models = twins && twins.length > 0 ? twins : AI_FASHION_MODELS;
     const [modalTwinIndex, setModalTwinIndex] = useState<number | null>(null);
 
     const openModal = useCallback(
@@ -63,7 +63,7 @@ export const DigitalTwinsSection = memo(function DigitalTwinsSection({
         <div className="relative h-full w-full select-none overflow-hidden bg-surface">
             <section
                 ref={runway.stageRef}
-                aria-label="Digital Twins runway. Hover a model to preview its poses, click to see every pose and buy, or drag to step through the models."
+                aria-label="AI fashion models runway. Hover a model to preview its poses, click to see every pose and buy, or drag to step through the models."
                 {...runway.stageHandlers}
                 className={`relative isolate h-full w-full touch-pan-y select-none overflow-hidden ${runway.cursorMode === 'hidden' ? '' : 'lg:cursor-none'}`}
                 style={{ background: STAGE_BACKGROUND }}
@@ -121,13 +121,13 @@ export const DigitalTwinsSection = memo(function DigitalTwinsSection({
                     actions={
                         <>
                             <OrderCta
-                                href={digitalTwinOrderUrl({ mode: 'custom', twin: activeTwin.slug, ref: activeTwin.name })}
+                                href={aiFashionModelOrderUrl({ mode: 'custom', twin: activeTwin.slug, ref: activeTwin.name })}
                                 className="max-sm:h-9 max-sm:px-4"
                             >
                                 Order Custom Model
                             </OrderCta>
                             <PillButton
-                                href="/capabilities/2d/digital-twins"
+                                href="/capabilities/2d/ai-fashion-models"
                                 variant="outline"
                                 className="max-sm:h-9 max-sm:px-4"
                             >

@@ -35,7 +35,7 @@ class AiPreviewControllerTest extends TestCase
         // 1st preview as guest on IP 10.0.0.1
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
             ->postJson('/ai-preview/generate', [
-                'feature' => 'digital_twin',
+                'feature' => 'ai_fashion_model',
                 'instructions' => 'Minimal studio look',
             ])
             ->assertOk()
@@ -61,7 +61,7 @@ class AiPreviewControllerTest extends TestCase
         $this->actingAs($userB)
             ->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
             ->postJson('/ai-preview/generate', [
-                'feature' => 'digital_twin',
+                'feature' => 'ai_fashion_model',
             ])
             ->assertStatus(429);
 
@@ -69,7 +69,7 @@ class AiPreviewControllerTest extends TestCase
         $this->actingAs($userA)
             ->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
             ->postJson('/ai-preview/generate', [
-                'feature' => 'digital_twin',
+                'feature' => 'ai_fashion_model',
             ])
             ->assertOk()
             ->assertJson([
@@ -80,7 +80,7 @@ class AiPreviewControllerTest extends TestCase
         $this->actingAs($userA)
             ->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
             ->postJson('/ai-preview/generate', [
-                'feature' => 'digital_twin',
+                'feature' => 'ai_fashion_model',
             ])
             ->assertStatus(429);
     }

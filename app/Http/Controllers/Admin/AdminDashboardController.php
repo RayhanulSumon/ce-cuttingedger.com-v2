@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiFashionModel;
 use App\Models\Capability;
 use App\Models\ChatSession;
 use App\Models\ContactMessage;
-use App\Models\DigitalTwin;
 use App\Models\NewsletterSubscriber;
 use App\Models\Order;
 use App\Models\Project;
@@ -24,7 +24,7 @@ class AdminDashboardController extends Controller
         $stats = [
             'total_orders' => Order::count(),
             'pending_orders' => Order::where('status', 'pending')->count(),
-            'digital_twins_count' => DigitalTwin::count(),
+            'ai_fashion_models_count' => AiFashionModel::count(),
             'try_on_looks_count' => TryOnLook::count(),
             'total_projects' => Project::count(),
             'total_capabilities' => Capability::count(),

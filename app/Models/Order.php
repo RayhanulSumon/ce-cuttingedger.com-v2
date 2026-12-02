@@ -33,7 +33,7 @@ class Order extends Model
                 $prefix = match (true) {
                     $order->payment_status === 'free_trial' || $order->source === 'web_trial' || $order->source === 'chat_trial' => 'CE-TRL-',
                     $order->order_type === 'credit_usage' => 'CE-USE-',
-                    str_starts_with((string) $order->order_type, 'digital_twin') => 'CE-TWN-',
+                    str_starts_with((string) $order->order_type, 'ai_fashion_model') => 'CE-TWN-',
                     $order->order_type === 'virtual_try_on_order' => 'CE-VTO-',
                     default => 'CE-ORD-',
                 };
@@ -51,11 +51,11 @@ class Order extends Model
     }
 
     /**
-     * Get the associated Digital Twin if applicable.
+     * Get the associated AI fashion model if applicable.
      */
-    public function digitalTwin(): BelongsTo
+    public function aiFashionModel(): BelongsTo
     {
-        return $this->belongsTo(DigitalTwin::class);
+        return $this->belongsTo(AiFashionModel::class);
     }
 
     /**

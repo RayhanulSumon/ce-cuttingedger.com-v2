@@ -647,7 +647,7 @@ export const CaseStudySection = memo(function CaseStudySection({ active, project
         return (
             <div className={`w-full bg-page pb-12 pt-24 sm:px-10 ${PAD_X}`}>
                 <SectionIntro active={active} title="Selected Case Studies" bodyClassName="text-sm text-muted">
-                    Measurable results across high-volume retouching, digital twins, and omnichannel production.
+                    Measurable results across high-volume retouching, AI fashion models, and omnichannel production.
                 </SectionIntro>
 
                 <div className="mt-6 flex flex-col gap-5">

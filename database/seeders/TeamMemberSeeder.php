@@ -43,7 +43,7 @@ class TeamMemberSeeder extends Seeder
                 'slug' => 'afroza-luna',
                 'role' => 'HR & Operation manager',
                 'since_year' => 2021,
-                'bio' => 'Specializes in CAD-to-mesh digital twin modeling, PBR texture synthesis, and interactive WebGL assets for enterprise furniture and consumer hardware brands.',
+                'bio' => 'Specializes in CAD-to-mesh AI fashion model modeling, PBR texture synthesis, and interactive WebGL assets for enterprise furniture and consumer hardware brands.',
                 'avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
                 'social_links' => ['linkedin' => 'https://linkedin.com'],
                 'featured' => true,

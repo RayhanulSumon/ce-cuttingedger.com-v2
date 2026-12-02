@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiFashionModel;
 use App\Models\AiJob;
 use App\Models\CreditTransaction;
-use App\Models\DigitalTwin;
 use App\Models\Role;
 use App\Models\TryOnLook;
 use App\Models\User;
@@ -48,7 +48,7 @@ class AiStudioAndBillingTest extends TestCase
     {
         CatalogCacheService::flushAll();
 
-        DigitalTwin::create([
+        AiFashionModel::create([
             'name' => 'Aria Vance',
             'slug' => 'aria-vance',
             'archetype' => 'Female',
@@ -80,19 +80,19 @@ class AiStudioAndBillingTest extends TestCase
                     ->has('creditPacks', 3)
             );
 
-        // Digital Twins page loads shared frontend configurator data
+        // AI fashion models page loads shared frontend configurator data
         $this->actingAs($this->client)
-            ->get('/portal/capabilities/digital-twins')
+            ->get('/portal/capabilities/ai-fashion-models')
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
                     ->component('Client/CapabilityShow')
-                    ->where('capability.slug', 'digital-twins')
-                    ->has('digitalTwins', 1)
+                    ->where('capability.slug', 'ai-fashion-models')
+                    ->has('aiFashionModels', 1)
                     ->has('creditPacks', 3)
             );
 
-        // Virtual Try-On page loads shared try-on looks & digital twins
+        // Virtual Try-On page loads shared try-on looks & AI fashion models
         $this->actingAs($this->client)
             ->get('/portal/capabilities/virtual-try-on')
             ->assertOk()
@@ -101,7 +101,7 @@ class AiStudioAndBillingTest extends TestCase
                     ->component('Client/CapabilityShow')
                     ->where('capability.slug', 'virtual-try-on')
                     ->has('tryOnLooks', 1)
-                    ->has('digitalTwins', 1)
+                    ->has('aiFashionModels', 1)
             );
 
         // Unlisted capabilities are not exposed in the client portal
@@ -111,7 +111,7 @@ class AiStudioAndBillingTest extends TestCase
 
         // Guests are redirected to login
         $this->post('/logout');
-        $this->get('/portal/capabilities/digital-twins')->assertRedirect(route('login'));
+        $this->get('/portal/capabilities/ai-fashion-models')->assertRedirect(route('login'));
     }
 
     public function test_background_removal_deducts_upfront_with_markup_and_hides_from_client(): void
@@ -150,9 +150,9 @@ class AiStudioAndBillingTest extends TestCase
         ]);
     }
 
-    public function test_virtual_try_on_using_catalog_digital_twin_deducts_five_credits(): void
+    public function test_virtual_try_on_using_catalog_ai_fashion_model_deducts_five_credits(): void
     {
-        $twin = DigitalTwin::create([
+        $twin = AiFashionModel::create([
             'name' => 'Kael Mercer',
             'slug' => 'kael-mercer',
             'archetype' => 'Menswear Studio',
@@ -168,7 +168,7 @@ class AiStudioAndBillingTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->client)->postJson('/api/ai/try-on', [
-            'digital_twin_id' => $twin->id,
+            'ai_fashion_model_id' => $twin->id,
             'pose_id' => 'pose-01',
             'garment_image_url' => 'https://dev.cuttingedger.app/storage/jacket.png',
             'category' => 'tops',
@@ -177,7 +177,7 @@ class AiStudioAndBillingTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('credit_balance', 15)
             ->assertJsonPath('job.service_type', 'try_on')
-            ->assertJsonPath('job.input_payload.digital_twin_id', $twin->id);
+            ->assertJsonPath('job.input_payload.ai_fashion_model_id', $twin->id);
     }
 
     public function test_insufficient_credits_blocks_job_creation(): void

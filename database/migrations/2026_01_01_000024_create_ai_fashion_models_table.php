@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('digital_twins', function (Blueprint $table): void {
+        Schema::create('ai_fashion_models', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
@@ -42,7 +42,7 @@ return new class extends Migration
             $table->index(['is_active', 'sort_order']);
         });
 
-        Schema::create('digital_twin_attributes', function (Blueprint $table): void {
+        Schema::create('ai_fashion_model_attributes', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
@@ -65,7 +65,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('digital_twin_attributes');
-        Schema::dropIfExists('digital_twins');
+        Schema::dropIfExists('ai_fashion_model_attributes');
+        Schema::dropIfExists('ai_fashion_models');
     }
 };

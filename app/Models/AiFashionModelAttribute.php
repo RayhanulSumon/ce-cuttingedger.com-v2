@@ -6,7 +6,7 @@ use App\Services\Catalog\CatalogCacheService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class DigitalTwinAttribute extends Model
+class AiFashionModelAttribute extends Model
 {
     use HasFactory;
 

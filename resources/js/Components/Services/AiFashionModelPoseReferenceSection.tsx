@@ -15,9 +15,9 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { TwinSpriteCrop } from '@/Components/Landing/DigitalTwins/TwinSpriteCrop';
-import { getShortPoseName } from '@/Components/Landing/DigitalTwins/TwinPoseStage';
-import { DigitalTwinModel } from '@/Components/Landing/DigitalTwins/twins';
+import { TwinSpriteCrop } from '@/Components/Landing/AiFashionModels/TwinSpriteCrop';
+import { getShortPoseName } from '@/Components/Landing/AiFashionModels/TwinPoseStage';
+import { AiFashionModel } from '@/Components/Landing/AiFashionModels/twins';
 
 export const DEFAULT_POSES = ['Front', 'Side', 'Close-Up', 'Back', 'Detail'] as const;
 
@@ -254,7 +254,7 @@ export const POSE_METADATA: Record<string, PoseMeta> = {
     },
 };
 
-interface DigitalTwinPoseReferenceSectionProps {
+interface AiFashionModelPoseReferenceSectionProps {
     stepLabel: string;
     selectedPoses: string[];
     onTogglePose: (pose: string) => void;
@@ -279,7 +279,7 @@ interface PoseCardProps {
     isSelected: boolean;
     isExtraPose: boolean;
     isReferenceRequired: boolean;
-    demoTwin?: DigitalTwinModel | null;
+    demoTwin?: AiFashionModel | null;
     files?: File[];
     errorMessage?: string | null;
     index: number;
@@ -671,7 +671,7 @@ function PoseCard({
  * Only poses explicitly selected OR given a reference photo are marked selected and billed in credits.
  * "+ Add Angle" dropdown automatically opens upward or downward based on available viewport space.
  */
-export function DigitalTwinPoseReferenceSection({
+export function AiFashionModelPoseReferenceSection({
     stepLabel,
     selectedPoses,
     onTogglePose,
@@ -687,7 +687,7 @@ export function DigitalTwinPoseReferenceSection({
     onInstructionsChange,
     sectionRef,
     demoTwin,
-}: DigitalTwinPoseReferenceSectionProps) {
+}: AiFashionModelPoseReferenceSectionProps) {
     const [notesOpen, setNotesOpen] = useState(Boolean(cloudLink || instructions));
     const [addMenuOpen, setAddMenuOpen] = useState(false);
     const [previewModalPose, setPreviewModalPose] = useState<string | null>(null);

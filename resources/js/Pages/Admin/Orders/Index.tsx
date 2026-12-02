@@ -54,7 +54,7 @@ interface OrderItem {
     id: number;
     order_number: string;
     order_type?: string;
-    digital_twin_id?: number | null;
+    ai_fashion_model_id?: number | null;
     try_on_look_id?: number | null;
     chat_session_id?: string;
     client_name: string;
@@ -100,7 +100,7 @@ interface PageProps {
         pending: number;
         in_production: number;
         completed: number;
-        digital_twin_orders?: number;
+        ai_fashion_model_orders?: number;
         try_on_orders?: number;
         credit_orders?: number;
         total_trials?: number;
@@ -323,10 +323,10 @@ export default function OrdersIndex({
                 </Badge>
             );
         }
-        if (order.order_type?.startsWith("digital_twin")) {
+        if (order.order_type?.startsWith("ai_fashion_model")) {
             return (
                 <Badge className="bg-primary/10 text-primary-ink border border-primary/25 w-fit text-2xs">
-                    Digital Twin
+                    AI fashion model
                 </Badge>
             );
         }
@@ -523,7 +523,7 @@ export default function OrdersIndex({
             <div className="space-y-6">
                 <AdminPageHeader
                     title="Orders"
-                    description="Manage Digital Twin orders, Virtual Try-On orders, credit orders, inspect client uploads, and download production assets."
+                    description="Manage AI fashion model orders, Virtual Try-On orders, credit orders, inspect client uploads, and download production assets."
                 />
 
                 {/* Metric Summary Cards */}
@@ -615,8 +615,8 @@ export default function OrdersIndex({
                     {[
                         { key: undefined, label: `All Orders (${stats.total})` },
                         {
-                            key: "digital_twin",
-                            label: `Digital Twins (${stats.digital_twin_orders ?? 0})`,
+                            key: "ai_fashion_model",
+                            label: `AI fashion models (${stats.ai_fashion_model_orders ?? 0})`,
                         },
                         {
                             key: "virtual_try_on",
@@ -856,19 +856,19 @@ export default function OrdersIndex({
                                 </div>
                             </div>
 
-                            {/* Specifications Breakdown (Digital Twin or Virtual Try-On) */}
+                            {/* Specifications Breakdown (AI fashion model or Virtual Try-On) */}
                             {selectedOrder.specifications &&
                                 Object.keys(selectedOrder.specifications).length > 0 && (
                                     <div className="p-3.5 rounded-xl bg-surface-2 border border-line space-y-2.5">
                                         <span className="text-2xs font-bold uppercase tracking-wider text-primary-ink block">
-                                            {selectedOrder.order_type?.startsWith("digital_twin")
-                                                ? "Digital Twin Specification & Custom Attributes"
+                                            {selectedOrder.order_type?.startsWith("ai_fashion_model")
+                                                ? "AI fashion model Specification & Custom Attributes"
                                                 : selectedOrder.order_type === "virtual_try_on_order"
                                                     ? "Virtual Try-On Model & Garment Slots"
                                                     : "Order Specifications"}
                                         </span>
 
-                                        {selectedOrder.order_type?.startsWith("digital_twin") && (
+                                        {selectedOrder.order_type?.startsWith("ai_fashion_model") && (
                                             <div className="space-y-2 text-xs">
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <div>

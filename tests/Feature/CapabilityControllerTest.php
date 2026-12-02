@@ -126,19 +126,19 @@ class CapabilityControllerTest extends TestCase
             ->assertStatus(301);
     }
 
-    public function test_digital_twins_lives_under_2d_and_redirects_from_3d(): void
+    public function test_ai_fashion_models_lives_under_2d_and_redirects_from_3d(): void
     {
-        $this->get('/capabilities/2d/digital-twins')
+        $this->get('/capabilities/2d/ai-fashion-models')
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Capabilities/Show')
-                ->where('capability.slug', 'digital-twins')
+                ->where('capability.slug', 'ai-fashion-models')
                 ->where('capability.parent.slug', '2d')
-                ->has('digitalTwins')
+                ->has('aiFashionModels')
             );
 
-        $this->get('/capabilities/3d/digital-twins')
-            ->assertRedirect('/capabilities/2d/digital-twins')
+        $this->get('/capabilities/3d/ai-fashion-models')
+            ->assertRedirect('/capabilities/2d/ai-fashion-models')
             ->assertStatus(301);
     }
 

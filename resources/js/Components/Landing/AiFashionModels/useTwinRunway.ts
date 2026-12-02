@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DIGITAL_TWINS, DigitalTwinModel, TWIN_Y0, TWIN_Y1 } from './twins';
+import { AI_FASHION_MODELS, AiFashionModel, TWIN_Y0, TWIN_Y1 } from './twins';
 
 export type TwinCursorMode = 'hidden' | 'ring' | 'drag' | 'dragging' | 'buy' | 'view';
 
 interface TwinRunwayOptions {
     /** Run the animation loop (section is on screen and no overlay covers the runway). */
     running: boolean;
-    /** Dynamic list of Digital Twins from the database. */
-    twins?: DigitalTwinModel[];
+    /** Dynamic list of AI fashion models from the database. */
+    twins?: AiFashionModel[];
     /** Optional custom desktop X depth stops for alternative runway layouts. */
     desktopXStops?: readonly number[];
     /** Optional multiplier on desktop model heights (default 1). */
@@ -41,21 +41,21 @@ const wrap = (value: number, n: number) => (n > 0 ? ((value % n) + n) % n : 0);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * Drives the Digital Twins runway: a diagonal queue of models that steps forward one look at a time.
+ * Drives the AI fashion models runway: a diagonal queue of models that steps forward one look at a time.
  *
  * All per-frame work writes straight to element styles (transform / opacity / filter) —
  * React only re-renders when the front look or the cursor mode actually changes.
  */
 export function useTwinRunway({
     running,
-    twins = DIGITAL_TWINS,
+    twins = AI_FASHION_MODELS,
     desktopXStops = DEPTH_X,
     desktopHeightScale = 1,
     desktopFeetOffset = 0,
     narrowHeightScale = 0.64,
     onOpenTwin,
 }: TwinRunwayOptions) {
-    const models = twins.length > 0 ? twins : DIGITAL_TWINS;
+    const models = twins.length > 0 ? twins : AI_FASHION_MODELS;
     const twinCount = models.length;
 
     const twinAspects = useMemo(

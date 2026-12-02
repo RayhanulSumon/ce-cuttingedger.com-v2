@@ -47,8 +47,8 @@ export function ClientOrderDetailModal({
                                 #{order.order_number}
                             </span>
                             <span className="rounded-lg border border-line bg-surface-2 px-2 py-0.5 text-2xs font-bold text-ink">
-                                {order.order_type.startsWith('digital_twin')
-                                    ? 'Digital Twin'
+                                {order.order_type.startsWith('ai_fashion_model')
+                                    ? 'AI fashion model'
                                     : order.order_type === 'virtual_try_on_order'
                                       ? 'Virtual Try-On'
                                       : order.order_type === 'credit_purchase'
@@ -343,25 +343,25 @@ export function ClientOrderDetailModal({
                         </div>
                     )}
 
-                    {order.digital_twin_download_url && (
+                    {order.ai_fashion_model_download_url && (
                         <div className="rounded-2xl border border-success/25 bg-success-soft p-4">
                             <span className="mb-1 block text-2xs font-bold uppercase tracking-wider text-success">
-                                Digital Twin Raw Package Ready
+                                AI fashion model Raw Package Ready
                             </span>
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-2 text-xs text-success">
                                     <Archive size={15} className="shrink-0 text-success" />
                                     <span className="font-semibold">
-                                        {order.digital_twin_download_name || 'digital-twin-raw-pack.zip'}
+                                        {order.ai_fashion_model_download_name || 'ai-fashion-model-raw-pack.zip'}
                                     </span>
-                                    {order.digital_twin_download_size ? (
+                                    {order.ai_fashion_model_download_size ? (
                                         <span className="text-2xs text-success">
-                                            ({formatPackageSize(order.digital_twin_download_size)})
+                                            ({formatPackageSize(order.ai_fashion_model_download_size)})
                                         </span>
                                     ) : null}
                                 </div>
                                 <a
-                                    href={order.digital_twin_download_url}
+                                    href={order.ai_fashion_model_download_url}
                                     className="inline-flex items-center gap-1.5 rounded-xl bg-success px-3.5 py-2 text-xs font-bold text-white hover:bg-success/90"
                                 >
                                     <Download size={13} />

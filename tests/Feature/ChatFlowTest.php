@@ -248,7 +248,7 @@ class ChatFlowTest extends TestCase
                             'id' => 9,
                             'tag' => '3D',
                             'path' => '/capabilities/3d',
-                            'title' => '3D, CGI & Digital Twins',
+                            'title' => '3D, CGI & AI fashion models',
                             'children' => [
                                 ['path' => '/capabilities/3d/virtual-try-on', 'title' => 'Virtual Try-On'],
                             ],

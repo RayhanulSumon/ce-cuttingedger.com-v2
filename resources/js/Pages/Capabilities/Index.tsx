@@ -18,7 +18,7 @@ const ALL_TAB = 'All';
 
 /**
  * Clean minimal Capabilities catalog index with compact header, department filter tabs,
- * and uniform 4:3 visual cards matching DigitalTwinsShowcase.
+ * and uniform 4:3 visual cards matching AiFashionModelsShowcase.
  */
 export default function Index({ capabilities = [] }: CapabilitiesIndexProps) {
     const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
@@ -44,7 +44,7 @@ export default function Index({ capabilities = [] }: CapabilitiesIndexProps) {
         <div className="min-h-screen bg-surface text-ink">
             <SeoHead
                 title="Capabilities: 2D, 3D, DTP and Video"
-                description="Explore CuttingEdger capabilities: 2D retouching, digital twins and virtual try-on, 3D modeling and CGI, DTP and catalog layout, and video, each with its own specialities."
+                description="Explore CuttingEdger capabilities: 2D retouching, AI fashion models and virtual try-on, 3D modeling and CGI, DTP and catalog layout, and video, each with its own specialities."
                 breadcrumbs={[
                     { name: 'Home', url: '/' },
                     { name: 'Capabilities', url: '/capabilities' },

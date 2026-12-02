@@ -3,10 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { router, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { PageProps } from '@/types';
-import { digitalTwinOrderUrl, EASE_OUT_QUART } from '../shared';
+import { aiFashionModelOrderUrl, EASE_OUT_QUART } from '../shared';
 import { TwinPoseStage } from './TwinPoseStage';
 import { PresetAction, TwinPresetSidebar } from './TwinPresetSidebar';
-import { DIGITAL_TWINS, DigitalTwinModel, TwinPosePreset } from './twins';
+import { AI_FASHION_MODELS, AiFashionModel, TwinPosePreset } from './twins';
 
 interface MailtoUserContext {
     name?: string;
@@ -21,12 +21,12 @@ type TwinPageProps = PageProps & {
     };
 };
 
-const DIGITAL_TWIN_ORDER_EMAIL = 'info@cuttingedger.com';
+const AI_FASHION_MODEL_ORDER_EMAIL = 'info@cuttingedger.com';
 
-/** Builds a pre-filled `mailto:` URL containing the selected Digital Twin license and pose details. */
-function buildDigitalTwinMailtoUrl(
+/** Builds a pre-filled `mailto:` URL containing the selected AI fashion model license and pose details. */
+function buildAiFashionModelMailtoUrl(
     action: 'buy' | 'lifetime',
-    twin: DigitalTwinModel,
+    twin: AiFashionModel,
     pose: TwinPosePreset,
     user?: MailtoUserContext | null,
 ): string {
@@ -35,7 +35,7 @@ function buildDigitalTwinMailtoUrl(
 
     const subject = isLifetime
         ? `Buy Lifetime Copyright — ${name} (Look ${twin.lookNumber}) — ${twin.lifetimePrice}`
-        : `Buy Digital Twin Preset — ${name} (Look ${twin.lookNumber}) — ${twin.presetPrice}`;
+        : `Buy AI fashion model Preset — ${name} (Look ${twin.lookNumber}) — ${twin.presetPrice}`;
 
     const packageLabel = isLifetime
         ? 'Buy lifetime copyright (Full commercial rights)'
@@ -47,8 +47,8 @@ function buildDigitalTwinMailtoUrl(
         'Hello CuttingEdger Studio,',
         '',
         isLifetime
-            ? 'I would like to purchase the exclusive Lifetime Copyright for the Digital Twin below:'
-            : 'I would like to purchase the Digital Twin pose preset below:',
+            ? 'I would like to purchase the exclusive Lifetime Copyright for the AI fashion model below:'
+            : 'I would like to purchase the AI fashion model pose preset below:',
         '',
         `Model: ${name} (Look ${twin.lookNumber})`,
         `Category: ${twin.archetype}`,
@@ -68,25 +68,25 @@ function buildDigitalTwinMailtoUrl(
 
     const body = bodyLines.join('\n');
 
-    return `mailto:${DIGITAL_TWIN_ORDER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return `mailto:${AI_FASHION_MODEL_ORDER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 interface TwinPresetModalProps {
-    /** Dynamic list of Digital Twins. */
-    twins?: DigitalTwinModel[];
+    /** Dynamic list of AI fashion models. */
+    twins?: AiFashionModel[];
     /** Twin to show, or null when the modal is closed. */
     twinIndex: number | null;
     onSelectTwin: (index: number) => void;
     onClose: () => void;
     /** Optional override when clicking "Customize a model like {name}" (e.g. inside Client Portal). */
-    onCustomizeTwin?: (twin: DigitalTwinModel) => void;
+    onCustomizeTwin?: (twin: AiFashionModel) => void;
 }
 
 /** Pause between picking a purchase action and navigating to the order page, so the confirmation is readable. */
 const ACTION_FEEDBACK_MS = 220;
 
 /**
- * Fullscreen pose-preset overlay for a digital twin.
+ * Fullscreen pose-preset overlay for a AI fashion model.
  */
 export function TwinPresetModal({ twins, twinIndex, onSelectTwin, onClose, onCustomizeTwin }: TwinPresetModalProps) {
     return (
@@ -115,7 +115,7 @@ function TwinPresetPanel({
     onCustomizeTwin,
 }: TwinPresetModalProps & { twinIndex: number }) {
     const { auth } = usePage<TwinPageProps>().props;
-    const models = twins && twins.length > 0 ? twins : DIGITAL_TWINS;
+    const models = twins && twins.length > 0 ? twins : AI_FASHION_MODELS;
     const [poseIndex, setPoseIndex] = useState(0);
     const [pendingAction, setPendingAction] = useState<PresetAction | null>(null);
     const actionTimer = useRef(0);
@@ -164,7 +164,7 @@ function TwinPresetPanel({
 
         if (action === 'buy' || action === 'lifetime') {
             if (typeof window !== 'undefined') {
-                window.location.href = buildDigitalTwinMailtoUrl(action, twin, pose, auth?.user);
+                window.location.href = buildAiFashionModelMailtoUrl(action, twin, pose, auth?.user);
             }
             actionTimer.current = window.setTimeout(() => {
                 setPendingAction(null);
@@ -181,7 +181,7 @@ function TwinPresetPanel({
         actionTimer.current = window.setTimeout(() => {
             setPendingAction(null);
             router.visit(
-                digitalTwinOrderUrl({
+                aiFashionModelOrderUrl({
                     mode: 'custom',
                     twin: twin.slug,
                     ref: twin.name,
@@ -218,7 +218,7 @@ function TwinPresetPanel({
             <button
                 type="button"
                 onClick={() => stepTwin(-1)}
-                aria-label="Previous digital twin"
+                aria-label="Previous AI fashion model"
                 className={`${MODEL_ARROW} left-2 sm:left-5`}
             >
                 <ArrowLeft size={18} />
@@ -226,7 +226,7 @@ function TwinPresetPanel({
             <button
                 type="button"
                 onClick={() => stepTwin(1)}
-                aria-label="Next digital twin"
+                aria-label="Next AI fashion model"
                 className={`${MODEL_ARROW} right-2 sm:right-5 lg:right-[396px] xl:right-[426px]`}
             >
                 <ArrowRight size={18} />
@@ -236,7 +236,7 @@ function TwinPresetPanel({
             <motion.aside
                 data-scrollable
                 className="flex shrink-0 flex-col justify-center border-t border-line bg-surface p-5 pb-10 sm:p-8 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:p-10"
-                aria-label="Digital twin preset actions"
+                aria-label="AI fashion model preset actions"
                 initial={{ x: 40, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: 24, opacity: 0 }}

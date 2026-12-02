@@ -61,7 +61,7 @@ export default function ClientRegister() {
 
             <SeoHead
                 title="Create Client Account — CuttingEdger Studio Portal"
-                description="Create a verified CuttingEdger client account via email or Google to order Digital Twins and place Virtual Try-On orders."
+                description="Create a verified CuttingEdger client account via email or Google to order AI fashion models and place Virtual Try-On orders."
             />
 
             <div className="relative z-10 mx-auto max-w-[560px] px-4 sm:px-6">

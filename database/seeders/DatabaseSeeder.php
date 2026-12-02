@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
             RoleAndSuperAdminSeeder::class,
             CategoryAndProjectSeeder::class,
             CapabilitySeeder::class,
-            DigitalTwinSeeder::class,
+            AiFashionModelSeeder::class,
             TryOnLookSeeder::class,
             SeoSettingsSeeder::class,
             ClientSeeder::class,

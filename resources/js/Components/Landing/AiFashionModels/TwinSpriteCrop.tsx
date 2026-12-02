@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { DigitalTwinModel, TWIN_MODELS_SPRITE, TWIN_Y0, TWIN_Y1, TwinPosePreset } from './twins';
+import { AiFashionModel, TWIN_MODELS_SPRITE, TWIN_Y0, TWIN_Y1, TwinPosePreset } from './twins';
 
 /** One rectangular region of a sprite sheet, drawn as a self-sizing SVG. */
 function SpriteCrop({
@@ -35,18 +35,18 @@ function SpriteCrop({
 }
 
 /**
- * Renders a Digital Twin model or pose:
+ * Renders a AI fashion model model or pose:
  * 1. If `pose?.imageUrl` is uploaded for that specific pose, renders the dedicated pose image.
  * 2. If `twin.runwayImage` / `twin.hiResImage` is uploaded from the Admin Panel, renders that model image
  *    with automatic smart-crop framing for poses that do not have a separate pose upload.
- * 3. Otherwise falls back to cropping from the default Digital Twins sprite sheet.
+ * 3. Otherwise falls back to cropping from the default AI fashion models sprite sheet.
  */
 export const TwinSpriteCrop = memo(function TwinSpriteCrop({
     twin,
     pose,
     className = 'h-full w-full',
 }: {
-    twin: DigitalTwinModel;
+    twin: AiFashionModel;
     pose?: TwinPosePreset;
     className?: string;
 }) {

@@ -1,9 +1,9 @@
 <x-mail::message>
 @php
     $heading = match ($order->order_type) {
-        'digital_twin_preset' => 'New Digital Twin Preset Order',
-        'digital_twin_custom' => 'New Digital Twin Custom Order',
-        'digital_twin_lifetime' => 'New Digital Twin Lifetime Order',
+        'ai_fashion_model_preset' => 'New AI fashion model Preset Order',
+        'ai_fashion_model_custom' => 'New AI fashion model Custom Order',
+        'ai_fashion_model_lifetime' => 'New AI fashion model Lifetime Order',
         'virtual_try_on_order' => 'New Virtual Try-On Order',
         default => $order->payment_status === 'free_trial' ? 'New 3-Asset Pilot Request' : 'New Order Received',
     };

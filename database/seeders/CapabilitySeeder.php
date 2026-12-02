@@ -49,7 +49,7 @@ class CapabilitySeeder extends Seeder
                 'subtitle' => 'Clean, consistent product and model images, edited by hand and checked twice.',
                 'icon' => 'Layers',
                 'meta_title' => '2D Image Retouching & Post-Production | CuttingEdger',
-                'meta_description' => 'Clipping paths, masking, ghost mannequin, digital twins, virtual try-on, fashion and jewelry retouching and colour correction for e-commerce brands.',
+                'meta_description' => 'Clipping paths, masking, ghost mannequin, AI fashion models, virtual try-on, fashion and jewelry retouching and colour correction for e-commerce brands.',
                 'children' => [
                     [
                         'slug' => 'background-removal',
@@ -84,12 +84,12 @@ class CapabilitySeeder extends Seeder
                         'meta_description' => 'Fit and drape your garments onto styled studio models or your own talent with realistic fabric physics and accurate colour.',
                     ],
                     [
-                        'slug' => 'digital-twins',
-                        'title' => 'Digital Twins',
+                        'slug' => 'ai-fashion-models',
+                        'title' => 'AI fashion models',
                         'subtitle' => 'Photoreal AI models that wear your garments in any pose.',
                         'icon' => 'Users',
-                        'meta_title' => 'Photoreal AI Digital Twins & Fashion Models | CuttingEdger',
-                        'meta_description' => 'License ready-made 6-pose AI digital twins or commission a custom brand model with exclusive copyright for e-commerce and campaigns.',
+                        'meta_title' => 'Photoreal AI AI fashion models & Fashion Models | CuttingEdger',
+                        'meta_description' => 'License ready-made 6-pose AI AI fashion models or commission a custom brand model with exclusive copyright for e-commerce and campaigns.',
                     ],
                     [
                         'slug' => 'fashion-beauty-retouching',

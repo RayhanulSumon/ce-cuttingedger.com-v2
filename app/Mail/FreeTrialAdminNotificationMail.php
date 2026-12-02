@@ -24,9 +24,9 @@ class FreeTrialAdminNotificationMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $label = match ($this->order->order_type) {
-            'digital_twin_preset' => 'Digital Twin Preset Order',
-            'digital_twin_custom' => 'Digital Twin Custom Order',
-            'digital_twin_lifetime' => 'Digital Twin Lifetime Order',
+            'ai_fashion_model_preset' => 'AI fashion model Preset Order',
+            'ai_fashion_model_custom' => 'AI fashion model Custom Order',
+            'ai_fashion_model_lifetime' => 'AI fashion model Lifetime Order',
             'virtual_try_on_order' => 'Virtual Try-On Order',
             default => $this->order->payment_status === 'free_trial' ? '3-Asset Pilot Lead' : 'New Order',
         };

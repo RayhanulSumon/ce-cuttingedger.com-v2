@@ -5,14 +5,14 @@ import { ArrowUpRight } from 'lucide-react';
 export interface SectionProps {
     active: boolean;
     goTo: (index: number) => void;
-    /** Called when this section opens/closes a fullscreen overlay (e.g. the Digital Twins preset modal).
+    /** Called when this section opens/closes a fullscreen overlay (e.g. the AI fashion models preset modal).
      *  Home uses this to hide SideDots and Menubar while the overlay is showing. */
     onOverlayChange?: (open: boolean) => void;
 }
 
 export const SECTIONS = [
     { id: 'hero', label: 'Home' },
-    { id: 'digital-twins', label: 'AI fashion models' },
+    { id: 'ai-fashion-models', label: 'AI fashion models' },
     { id: 'try-on', label: 'Virtual Try-On' },
     { id: 'retouching', label: 'Retouching' },
     { id: 'showcase', label: 'Showcase' },
@@ -158,8 +158,8 @@ export function SectionIntro({
     );
 }
 
-/** Builds the dedicated Digital Twins Order / Configurator URL. */
-export function digitalTwinOrderUrl(params?: {
+/** Builds the dedicated AI fashion models Order / Configurator URL. */
+export function aiFashionModelOrderUrl(params?: {
     mode?: 'custom' | 'preset' | 'lifetime';
     twin?: string;
     ref?: string;
@@ -175,7 +175,7 @@ export function digitalTwinOrderUrl(params?: {
         query.set('ref', params.ref);
     }
     const qs = query.toString();
-    return qs ? `/digital-twins/order?${qs}` : '/digital-twins/order';
+    return qs ? `/ai-fashion-models/order?${qs}` : '/ai-fashion-models/order';
 }
 
 /** Builds the dedicated Virtual Try-On Order URL. */
@@ -193,8 +193,8 @@ export function tryOnOrderUrl(look?: string, service?: string): string {
 
 /** Builds the order URL depending on the target service. */
 export function orderUrl(service: string, reference?: string): string {
-    if (service === 'digital-twins') {
-        return digitalTwinOrderUrl({ ref: reference });
+    if (service === 'ai-fashion-models') {
+        return aiFashionModelOrderUrl({ ref: reference });
     }
     return tryOnOrderUrl(reference, service);
 }

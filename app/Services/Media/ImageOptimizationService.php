@@ -6,7 +6,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 /**
- * Domain-specific presets for Digital Twins and Virtual Try-On media,
+ * Domain-specific presets for AI fashion models and Virtual Try-On media,
  * powered by the centralized ImageUploadService (Intervention Image -> WebP).
  */
 class ImageOptimizationService
@@ -14,15 +14,15 @@ class ImageOptimizationService
     public function __construct(public ImageUploadService $imageUploadService) {}
 
     /**
-     * Store a Digital Twin main full-body image as optimized 640w + 1080w alpha-preserving WebP files.
+     * Store a AI fashion model main full-body image as optimized 640w + 1080w alpha-preserving WebP files.
      *
      * @return array{runway_image: string, hi_res_image: string, aspect_ratio: float}
      */
     public function storeTwinModelImage(UploadedFile $file, ?string $oldRunway = null, ?string $oldHiRes = null): array
     {
         $baseName = 'twin-'.Str::random(12);
-        $runwayRel = ImageUploadService::PATH_DIGITAL_TWINS."/{$baseName}-640.webp";
-        $hiResRel = ImageUploadService::PATH_DIGITAL_TWINS."/{$baseName}-1080.webp";
+        $runwayRel = ImageUploadService::PATH_AI_FASHION_MODELS."/{$baseName}-640.webp";
+        $hiResRel = ImageUploadService::PATH_AI_FASHION_MODELS."/{$baseName}-1080.webp";
 
         $runway = $this->imageUploadService->storeResizedWebp($file, $runwayRel, 640, 80, 1200);
         $hiRes = $this->imageUploadService->storeResizedWebp($file, $hiResRel, 1080, 82, 1920);
@@ -30,7 +30,7 @@ class ImageOptimizationService
         if (! $runway || ! $hiRes) {
             $url = $this->imageUploadService->uploadAsWebp(
                 $file,
-                ImageUploadService::PATH_DIGITAL_TWINS,
+                ImageUploadService::PATH_AI_FASHION_MODELS,
                 1080,
                 82,
                 null,
@@ -60,13 +60,13 @@ class ImageOptimizationService
     }
 
     /**
-     * Store a Digital Twin individual pose image as an optimized 900w WebP file.
+     * Store a AI fashion model individual pose image as an optimized 900w WebP file.
      */
     public function storeTwinPoseImage(UploadedFile $file, ?string $oldUrl = null): string
     {
         return $this->imageUploadService->uploadAsWebp(
             $file,
-            ImageUploadService::PATH_DIGITAL_TWIN_POSES,
+            ImageUploadService::PATH_AI_FASHION_MODEL_POSES,
             900,
             82,
             $oldUrl,

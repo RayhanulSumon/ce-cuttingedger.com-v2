@@ -19,7 +19,7 @@ export default function EsgPolicy() {
                 eyebrow="RESPONSIBLE INNOVATION"
                 title="ESG & ETHICAL"
                 highlight="STANDARDS."
-                description="Pioneering sustainable digital twin production and ethical human-AI creative workforce empowerment."
+                description="Pioneering sustainable AI fashion model production and ethical human-AI creative workforce empowerment."
             />
 
             <section className="py-20 bg-page">
@@ -36,7 +36,7 @@ export default function EsgPolicy() {
                             </span>
                             <h3 className="text-xl font-display font-bold text-ink">Carbon-Reduced Production</h3>
                             <p className="text-xs text-muted leading-relaxed">
-                                By replacing physical furniture and fashion photoshoots with 3D digital twins and virtual CGI staging, we eliminate hundreds of tons of transatlantic freight shipping and single-use set construction waste annually.
+                                By replacing physical furniture and fashion photoshoots with 3D AI fashion models and virtual CGI staging, we eliminate hundreds of tons of transatlantic freight shipping and single-use set construction waste annually.
                             </p>
                         </div>
 

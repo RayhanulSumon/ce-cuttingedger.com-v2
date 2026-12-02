@@ -36,7 +36,7 @@ class ClientPortalController extends Controller
             'total_orders' => $orders->count(),
             'in_progress' => $orders->whereIn('status', ['pending', 'in_production', 'review'])->count(),
             'completed' => $orders->where('status', 'completed')->count(),
-            'digital_twin_orders' => $orders->filter(fn (array $o) => str_starts_with($o['order_type'], 'digital_twin'))->count(),
+            'ai_fashion_model_orders' => $orders->filter(fn (array $o) => str_starts_with($o['order_type'], 'ai_fashion_model'))->count(),
             'try_on_orders' => $orders->where('order_type', 'virtual_try_on_order')->count(),
         ];
 
@@ -158,9 +158,9 @@ class ClientPortalController extends Controller
     }
 
     /**
-     * Download the private raw ZIP package for a paid or completed Digital Twin order.
+     * Download the private raw ZIP package for a paid or completed AI fashion model order.
      */
-    public function downloadDigitalTwinPackage(Request $request, Order $order): StreamedResponse
+    public function downloadAiFashionModelPackage(Request $request, Order $order): StreamedResponse
     {
         $user = $request->user();
         $ownsOrder = $order->user_id === $user->id
@@ -170,15 +170,15 @@ class ClientPortalController extends Controller
             abort(403, 'You do not have permission to download assets for this order.');
         }
 
-        if (! str_starts_with((string) $order->order_type, 'digital_twin')) {
-            abort(403, 'This order is not a Digital Twin purchase.');
+        if (! str_starts_with((string) $order->order_type, 'ai_fashion_model')) {
+            abort(403, 'This order is not a AI fashion model purchase.');
         }
 
         if ($order->payment_status !== 'paid' && $order->status !== 'completed') {
             abort(403, 'Raw package download unlocks once payment is confirmed.');
         }
 
-        $twin = $order->digitalTwin;
+        $twin = $order->aiFashionModel;
         if (! $twin || ! $twin->source_zip_path || ! Storage::disk('local')->exists($twin->source_zip_path)) {
             abort(404, 'Raw package is not available for this model yet.');
         }
@@ -307,7 +307,7 @@ class ClientPortalController extends Controller
             ->where('client_email', strtolower($user->email))
             ->update(['user_id' => $user->id]);
 
-        return Order::with('digitalTwin')
+        return Order::with('aiFashionModel')
             ->where(function ($query) use ($user): void {
                 $query->where('user_id', $user->id)
                     ->orWhere('client_email', strtolower($user->email));
@@ -316,9 +316,9 @@ class ClientPortalController extends Controller
             ->get()
             ->map(function (Order $order): array {
                 $isUnlocked = $order->payment_status === 'paid' || $order->status === 'completed';
-                $twin = $order->digitalTwin;
+                $twin = $order->aiFashionModel;
                 $hasPrivateZip = $twin
-                    && str_starts_with((string) $order->order_type, 'digital_twin')
+                    && str_starts_with((string) $order->order_type, 'ai_fashion_model')
                     && ! empty($twin->source_zip_path)
                     && Storage::disk('local')->exists($twin->source_zip_path);
 
@@ -348,9 +348,9 @@ class ClientPortalController extends Controller
                     'deliverables_zip_url' => count((array) ($order->completed_files ?? [])) > 0
                         ? route('client.portal.orders.download-deliverables', $order)
                         : null,
-                    'digital_twin_download_url' => $downloadUrl,
-                    'digital_twin_download_name' => $downloadName,
-                    'digital_twin_download_size' => $downloadSize,
+                    'ai_fashion_model_download_url' => $downloadUrl,
+                    'ai_fashion_model_download_name' => $downloadName,
+                    'ai_fashion_model_download_size' => $downloadSize,
                     'specifications' => (array) ($order->specifications ?? []),
                     'cloud_link' => $order->cloud_link,
                     'instructions' => $order->instructions,

@@ -20,9 +20,9 @@ class ClientCapabilityController extends Controller
             'title' => 'Background Removal',
             'subtitle' => 'Upload any garment, product, or model image to remove its background cleanly in seconds.',
         ],
-        'digital-twins' => [
+        'ai-fashion-models' => [
             'title' => 'AI fashion models',
-            'subtitle' => 'Configure a bespoke AI Digital Twin for your brand or browse ready-to-shoot studio models.',
+            'subtitle' => 'Configure a bespoke AI AI fashion model for your brand or browse ready-to-shoot studio models.',
         ],
         'virtual-try-on' => [
             'title' => 'Virtual Try-On',
@@ -56,13 +56,13 @@ class ClientCapabilityController extends Controller
             'creditPacks' => $stripeService->packs(),
         ];
 
-        if ($service === 'digital-twins') {
+        if ($service === 'ai-fashion-models') {
             $mode = (string) $request->query('mode', 'custom');
             if (! in_array($mode, ['custom', 'preset', 'lifetime'], true)) {
                 $mode = 'custom';
             }
 
-            $props['digitalTwins'] = CatalogCacheService::getAllDigitalTwins();
+            $props['aiFashionModels'] = CatalogCacheService::getAllAiFashionModels();
             $props['attributes'] = CatalogCacheService::getActiveTwinAttributes();
             $props['initialMode'] = $mode;
             $props['initialTwinSlug'] = Str::limit((string) $request->query('twin', ''), 120, '');
@@ -74,10 +74,10 @@ class ClientCapabilityController extends Controller
                 : '';
 
             $props['tryOnLooks'] = CatalogCacheService::getAllTryOnLooks();
-            $props['digitalTwins'] = CatalogCacheService::getAllDigitalTwins();
+            $props['aiFashionModels'] = CatalogCacheService::getAllAiFashionModels();
             $props['initialLook'] = Str::limit((string) $request->query('look', $request->query('ref', '')), 120, '');
             $props['initialModelImage'] = $safeModelImage;
-            $props['myBuiltModels'] = $this->getBuiltDigitalTwinModels($user->id, (string) $user->email);
+            $props['myBuiltModels'] = $this->getBuiltAiFashionModels($user->id, (string) $user->email);
             $props['initialJobs'] = AiJob::where('user_id', $user->id)
                 ->where('service_type', AiJob::SERVICE_TRY_ON)
                 ->latest('id')
@@ -99,7 +99,7 @@ class ClientCapabilityController extends Controller
      *
      * @return array<int, array<string, string>>
      */
-    private function getBuiltDigitalTwinModels(int $userId, string $email): array
+    private function getBuiltAiFashionModels(int $userId, string $email): array
     {
         $orders = Order::where(function ($query) use ($userId, $email): void {
             $query->where('user_id', $userId)
@@ -115,7 +115,7 @@ class ClientCapabilityController extends Controller
 
         foreach ($orders as $order) {
             $category = match (true) {
-                str_starts_with((string) $order->order_type, 'digital_twin') => 'digital_twin',
+                str_starts_with((string) $order->order_type, 'ai_fashion_model') => 'ai_fashion_model',
                 $order->order_type === 'virtual_try_on_order' => 'try_on',
                 default => 'studio',
             };

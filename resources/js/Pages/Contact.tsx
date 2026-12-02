@@ -45,7 +45,7 @@ export default function Contact() {
             return capabilities_nav.map((capability) => capability.title);
         }
         return [
-            'Digital Twins',
+            'AI fashion models',
             'Virtual Try-On',
             '2D Retouching',
             '3D CGI & Modeling',

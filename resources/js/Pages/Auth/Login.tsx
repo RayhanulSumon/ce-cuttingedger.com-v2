@@ -54,7 +54,7 @@ export default function ClientLogin({ intendedUrl }: LoginProps) {
 
     const isOrderingRedirect =
         intendedUrl &&
-        (intendedUrl.includes('/digital-twins/order') ||
+        (intendedUrl.includes('/ai-fashion-models/order') ||
             intendedUrl.includes('/virtual-try-on/order'));
 
     return (
@@ -67,7 +67,7 @@ export default function ClientLogin({ intendedUrl }: LoginProps) {
 
             <SeoHead
                 title="Client Sign In — CuttingEdger Studio Portal"
-                description="Sign in to your CuttingEdger client account to order Digital Twins, place Virtual Try-On orders, and manage your deliverables."
+                description="Sign in to your CuttingEdger client account to order AI fashion models, place Virtual Try-On orders, and manage your deliverables."
             />
 
             <div className="relative z-10 mx-auto max-w-[460px] px-4 sm:px-6">
@@ -108,7 +108,7 @@ export default function ClientLogin({ intendedUrl }: LoginProps) {
                             Welcome Back
                         </h1>
                         <p className="mt-1.5 text-xs sm:text-sm text-subtle leading-relaxed">
-                            Sign in to configure Digital Twins, launch Virtual Try-On, and track orders.
+                            Sign in to configure AI fashion models, launch Virtual Try-On, and track orders.
                         </p>
                     </div>
 

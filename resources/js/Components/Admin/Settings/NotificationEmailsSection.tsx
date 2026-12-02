@@ -16,7 +16,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TRIGGERING_FORMS = [
     "Contact / project brief form",
     "Free trial orders",
-    "Digital Twin orders",
+    "AI fashion model orders",
     "Virtual Try-On orders",
     "Client portal credit orders",
 ];

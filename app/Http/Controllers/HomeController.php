@@ -13,7 +13,7 @@ use Inertia\Response;
 class HomeController extends Controller
 {
     /**
-     * Display the full-screen, section-by-section homepage with cached Digital Twins & Try-On Looks.
+     * Display the full-screen, section-by-section homepage with cached AI fashion models & Try-On Looks.
      */
     public function index(Request $request): Response
     {
@@ -28,7 +28,7 @@ class HomeController extends Controller
         $testimonials = Testimonial::orderByDesc('featured')->latest()->take(8)->get();
 
         return Inertia::render('Home', [
-            'digitalTwins' => CatalogCacheService::getHomeDigitalTwins(),
+            'aiFashionModels' => CatalogCacheService::getHomeAiFashionModels(),
             'tryOnLooks' => CatalogCacheService::getHomeTryOnLooks(),
             'featuredProjects' => $featuredProjects,
             'clients' => $clients,

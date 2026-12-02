@@ -1,11 +1,11 @@
 import React from 'react';
-import { DigitalTwinModel } from './twins';
+import { AiFashionModel } from './twins';
 
 /**
  * Clean model name shown directly under the active front model,
  * with a tilted rubber-stamp seal ("SOLD OUT") across the center when copyright is sold.
  */
-export function TwinNameLabel({ twin }: { twin: DigitalTwinModel }) {
+export function TwinNameLabel({ twin }: { twin: AiFashionModel }) {
     const [name] = twin.name.split(' — ');
 
     return (

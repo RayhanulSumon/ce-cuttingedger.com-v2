@@ -17,8 +17,8 @@ export function quoteUrlForCapability(capability: Capability, parent?: Capabilit
     if (capability.slug === 'virtual-try-on') {
         return '/virtual-try-on/order';
     }
-    if (capability.slug === 'digital-twins') {
-        return '/digital-twins/order';
+    if (capability.slug === 'ai-fashion-models') {
+        return '/ai-fashion-models/order';
     }
     const service = parent?.title ?? capability.parent?.title ?? capability.title;
     return `/contact?service=${encodeURIComponent(service)}&capability=${encodeURIComponent(capability.title)}`;
@@ -35,7 +35,7 @@ interface CapabilityPageHeaderProps {
 }
 
 /**
- * Shared compact top header across all capability pages, aligned with DigitalTwinsShowcase.
+ * Shared compact top header across all capability pages, aligned with AiFashionModelsShowcase.
  */
 export function CapabilityPageHeader({
     backHref,

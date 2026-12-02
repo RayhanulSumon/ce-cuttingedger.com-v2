@@ -13,12 +13,12 @@ import { Button } from '@/Components/ui/button';
 import { getClientLayout } from '@/Layouts/Client/ClientLayout';
 
 type OrderStatusFilter = 'all' | 'in_progress' | 'completed' | 'cancelled' | 'gallery';
-type OrderCategoryFilter = 'all' | 'digital_twin' | 'virtual_try_on';
+type OrderCategoryFilter = 'all' | 'ai_fashion_model' | 'virtual_try_on';
 
 function getOrderCategoryMeta(orderType: string): { label: string; className: string } {
-    if (orderType.startsWith('digital_twin')) {
+    if (orderType.startsWith('ai_fashion_model')) {
         return {
-            label: 'Digital Twin',
+            label: 'AI fashion model',
             className: 'border-primary/25 bg-primary/10 text-primary-ink',
         };
     }
@@ -112,7 +112,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
         const cancelledCount = orders.filter((o) => o.status === 'cancelled').length;
         const deliverablesCount = orders.filter(
             (o) =>
-                Boolean(o.digital_twin_download_url) ||
+                Boolean(o.ai_fashion_model_download_url) ||
                 (Array.isArray(o.completed_files) && o.completed_files.length > 0)
         ).length;
 
@@ -137,7 +137,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
             if (statusFilter === 'cancelled' && order.status !== 'cancelled') {
                 return false;
             }
-            if (categoryFilter === 'digital_twin' && !order.order_type.startsWith('digital_twin')) {
+            if (categoryFilter === 'ai_fashion_model' && !order.order_type.startsWith('ai_fashion_model')) {
                 return false;
             }
             if (categoryFilter === 'virtual_try_on' && order.order_type !== 'virtual_try_on_order') {
@@ -267,7 +267,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                 className="h-9 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink focus:border-ring focus:outline-none"
                             >
                                 <option value="all">All Categories</option>
-                                <option value="digital_twin">Digital Twins</option>
+                                <option value="ai_fashion_model">AI fashion models</option>
                                 <option value="virtual_try_on">Virtual Try-On</option>
                             </select>
                         )}
@@ -395,7 +395,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                         No completed assets in gallery yet
                                     </p>
                                     <p className="mx-auto mt-1 max-w-md text-xs text-subtle">
-                                        Once your Digital Twin or Try-On orders are completed, all final images will appear here for preview, ZIP download, and cross-service reuse.
+                                        Once your AI fashion model or Try-On orders are completed, all final images will appear here for preview, ZIP download, and cross-service reuse.
                                     </p>
                                 </div>
                             </div>
@@ -411,7 +411,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                     Boolean(order.specifications?.paid_with_credits);
                                 const categoryMeta = getOrderCategoryMeta(order.order_type);
                                 const hasDeliverables =
-                                    Boolean(order.digital_twin_download_url) ||
+                                    Boolean(order.ai_fashion_model_download_url) ||
                                     (Array.isArray(order.completed_files) &&
                                         order.completed_files.length > 0);
 
@@ -477,9 +477,9 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                                     </span>
                                                 )}
                                                 {hasDeliverables && (
-                                                    order.digital_twin_download_url ? (
+                                                    order.ai_fashion_model_download_url ? (
                                                         <a
-                                                            href={order.digital_twin_download_url}
+                                                            href={order.ai_fashion_model_download_url}
                                                             className="inline-flex items-center gap-1 rounded-lg bg-success px-2.5 py-1.5 text-2xs font-bold text-white hover:bg-success/90"
                                                         >
                                                             <Download className="h-3 w-3" />
@@ -545,7 +545,7 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                                 Boolean(order.specifications?.paid_with_credits);
                                             const categoryMeta = getOrderCategoryMeta(order.order_type);
                                             const hasDeliverables =
-                                                Boolean(order.digital_twin_download_url) ||
+                                                Boolean(order.ai_fashion_model_download_url) ||
                                                 (Array.isArray(order.completed_files) &&
                                                     order.completed_files.length > 0);
 
@@ -600,9 +600,9 @@ export default function ClientOrders({ orders = [] }: ClientOrdersProps) {
                                                     <td className="whitespace-nowrap px-5 py-4 text-right">
                                                         <div className="inline-flex items-center justify-end gap-2">
                                                             {hasDeliverables && (
-                                                                order.digital_twin_download_url ? (
+                                                                order.ai_fashion_model_download_url ? (
                                                                     <a
-                                                                        href={order.digital_twin_download_url}
+                                                                        href={order.ai_fashion_model_download_url}
                                                                         className="inline-flex items-center gap-1 rounded-lg bg-success px-2.5 py-1.5 text-2xs font-bold text-white hover:bg-success/90"
                                                                     >
                                                                         <Download className="h-3 w-3" />

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AiFashionModel;
 use App\Models\AiPreviewUsage;
-use App\Models\DigitalTwin;
 use App\Models\TryOnLook;
 use App\Services\Ai\VertexImageGenerationService;
 use Illuminate\Http\JsonResponse;
@@ -44,8 +44,8 @@ class AiPreviewController extends Controller
         }
 
         $validated = $request->validate([
-            'feature' => ['required', 'in:digital_twin,virtual_try_on'],
-            'digital_twin_id' => ['nullable', 'integer', 'exists:digital_twins,id'],
+            'feature' => ['required', 'in:ai_fashion_model,virtual_try_on'],
+            'ai_fashion_model_id' => ['nullable', 'integer', 'exists:ai_fashion_models,id'],
             'try_on_look_id' => ['nullable', 'integer', 'exists:try_on_looks,id'],
             'attributes' => ['nullable', 'array'],
             'instructions' => ['nullable', 'string', 'max:2000'],
@@ -58,7 +58,7 @@ class AiPreviewController extends Controller
         $referenceImages = [];
         $prompt = $validated['feature'] === 'virtual_try_on'
             ? $this->buildTryOnPrompt($request, $validated, $referenceImages)
-            : $this->buildDigitalTwinPrompt($request, $validated, $referenceImages);
+            : $this->buildAiFashionModelPrompt($request, $validated, $referenceImages);
 
         try {
             $previewUrl = $this->vertexService->generatePreview($prompt, $referenceImages);
@@ -119,12 +119,12 @@ class AiPreviewController extends Controller
      * @param  array<string, mixed>  $validated
      * @param  array<int, array{mime_type: string, data: string}>  $referenceImages
      */
-    protected function buildDigitalTwinPrompt(Request $request, array $validated, array &$referenceImages): string
+    protected function buildAiFashionModelPrompt(Request $request, array $validated, array &$referenceImages): string
     {
         if ($request->hasFile('model_file')) {
             $this->appendUploadedImage($request->file('model_file'), $referenceImages);
-        } elseif (! empty($validated['digital_twin_id'])) {
-            $twin = DigitalTwin::find($validated['digital_twin_id']);
+        } elseif (! empty($validated['ai_fashion_model_id'])) {
+            $twin = AiFashionModel::find($validated['ai_fashion_model_id']);
             if ($twin?->image_url) {
                 $this->appendLocalImage($twin->image_url, $referenceImages);
             }

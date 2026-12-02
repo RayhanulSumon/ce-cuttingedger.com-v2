@@ -229,7 +229,7 @@ export default function Index({
             <SeoHead
                 title="Latest Blogs & Technical Insights"
                 description="Essays, engineering deep dives, visual production workflows, and creative technology insights from the team at CuttingEdger."
-                keywords="retouching, 3d cgi, e-commerce visual production, digital twins, virtual try-on, software engineering"
+                keywords="retouching, 3d cgi, e-commerce visual production, AI fashion models, virtual try-on, software engineering"
                 canonicalUrl="https://cuttingedger.com/blog"
                 breadcrumbs={[
                     { name: 'Home', url: '/' },

@@ -33,7 +33,7 @@ interface AdminDashboardProps {
     stats: {
         total_orders?: number;
         pending_orders?: number;
-        digital_twins_count?: number;
+        ai_fashion_models_count?: number;
         try_on_looks_count?: number;
         total_projects: number;
         total_capabilities: number;
@@ -55,16 +55,16 @@ export default function Dashboard({
         <AdminLayout title="Dashboard">
             <AdminPageHeader
                 title="Dashboard"
-                description="Overview of your Digital Twins, Virtual Try-On orders, client orders, and customer messages."
+                description="Overview of your AI fashion models, Virtual Try-On orders, client orders, and customer messages."
             >
                 <div className="flex flex-wrap items-center gap-2">
-                    <Link href="/admin/digital-twins">
+                    <Link href="/admin/ai-fashion-models">
                         <Button
                             variant="outline"
                             className="gap-2 bg-surface border-line text-ink hover:bg-surface-2 font-semibold text-xs"
                         >
                             <Sparkles className="w-3.5 h-3.5 text-primary" />
-                            <span>Digital Twins</span>
+                            <span>AI fashion models</span>
                         </Button>
                     </Link>
                     <Link href="/admin/try-on-looks">
@@ -110,17 +110,17 @@ export default function Dashboard({
                     </Link>
 
                     <Link
-                        href="/admin/digital-twins"
+                        href="/admin/ai-fashion-models"
                         className="p-5 rounded-2xl bg-surface border border-line shadow-xs hover:border-primary/40 transition-all group space-y-2"
                     >
                         <div className="flex items-center justify-between text-subtle">
-                            <span className="text-xs font-semibold">Digital Twins</span>
+                            <span className="text-xs font-semibold">AI fashion models</span>
                             <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                                 <Sparkles className="w-4 h-4" />
                             </div>
                         </div>
                         <div className="text-3xl font-extrabold text-ink tracking-tight">
-                            {stats.digital_twins_count ?? 6}
+                            {stats.ai_fashion_models_count ?? 6}
                         </div>
                         <div className="flex items-center justify-between text-xs pt-1">
                             <span className="text-subtle">
@@ -183,7 +183,7 @@ export default function Dashboard({
                                     Recent Orders
                                 </h2>
                                 <p className="text-xs text-subtle">
-                                    Latest Digital Twin and Virtual Try-On orders
+                                    Latest AI fashion model and Virtual Try-On orders
                                 </p>
                             </div>
                             <Link
@@ -249,7 +249,7 @@ export default function Dashboard({
                                         No orders yet
                                     </p>
                                     <p className="text-xs text-faint">
-                                        New Digital Twin and Virtual Try-On orders will appear here automatically.
+                                        New AI fashion model and Virtual Try-On orders will appear here automatically.
                                     </p>
                                 </div>
                             )}

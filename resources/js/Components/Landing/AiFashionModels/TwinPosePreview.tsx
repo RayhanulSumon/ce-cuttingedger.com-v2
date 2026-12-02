@@ -1,6 +1,6 @@
 import React from 'react';
 import { TwinSpriteCrop } from './TwinSpriteCrop';
-import { DigitalTwinModel } from './twins';
+import { AiFashionModel } from './twins';
 
 const PREVIEW_COUNT = 3;
 
@@ -8,7 +8,7 @@ const PREVIEW_COUNT = 3;
  * Three large pose cards to the right of the hovered model.
  * Lives inside each model's wrapper div — tracks depth + position automatically.
  */
-export function TwinPosePreview({ twin, visible }: { twin: DigitalTwinModel; visible: boolean }) {
+export function TwinPosePreview({ twin, visible }: { twin: AiFashionModel; visible: boolean }) {
     return (
         <div
             aria-hidden="true"

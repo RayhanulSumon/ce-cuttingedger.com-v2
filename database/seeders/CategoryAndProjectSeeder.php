@@ -83,7 +83,7 @@ class CategoryAndProjectSeeder extends Seeder
                 'title' => '3D CGI Furniture Modeling & Architectural Rendering',
                 'client_name' => 'Modern Living Studio',
                 'year' => '2025',
-                'summary' => 'Digitizing 350 physical luxury furniture models into photorealistic 3D digital twins with configurable fabric & wood textures.',
+                'summary' => 'Digitizing 350 physical luxury furniture models into photorealistic 3D AI fashion models with configurable fabric & wood textures.',
                 'description' => 'Physical photoshoots for large furniture lines cost hundreds of thousands in logistics. CuttingEdger converted CAD blueprints into high-fidelity PBR meshes with photorealistic lighting environments and 360-degree interactive WebGL views.',
                 'cover_image' => 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1400&q=80',
                 'gallery' => [

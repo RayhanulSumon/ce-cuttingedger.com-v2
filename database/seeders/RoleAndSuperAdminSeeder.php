@@ -20,7 +20,7 @@ class RoleAndSuperAdminSeeder extends Seeder
 
         $permissions = [
             'manage_orders',
-            'manage_digital_twins',
+            'manage_ai_fashion_models',
             'manage_try_on_looks',
             'manage_clients',
             'manage_inbox',
@@ -41,7 +41,7 @@ class RoleAndSuperAdminSeeder extends Seeder
         $superAdminRole->syncPermissions($permissions);
         $adminRole->syncPermissions([
             'manage_orders',
-            'manage_digital_twins',
+            'manage_ai_fashion_models',
             'manage_try_on_looks',
             'manage_clients',
             'manage_inbox',

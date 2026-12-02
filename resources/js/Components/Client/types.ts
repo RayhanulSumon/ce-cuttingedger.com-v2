@@ -14,9 +14,9 @@ export interface ClientOrderItem {
     images: string[];
     completed_files: string[];
     deliverables_zip_url?: string | null;
-    digital_twin_download_url?: string | null;
-    digital_twin_download_name?: string | null;
-    digital_twin_download_size?: number | null;
+    ai_fashion_model_download_url?: string | null;
+    ai_fashion_model_download_name?: string | null;
+    ai_fashion_model_download_size?: number | null;
     specifications: Record<string, any>;
     cloud_link?: string | null;
     instructions?: string | null;

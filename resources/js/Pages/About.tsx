@@ -30,9 +30,9 @@ const DIVISIONS = [
     {
         tag: '2D Studio',
         icon: Layers,
-        title: '2D Retouching, Digital Twins & Try-On',
+        title: '2D Retouching, AI fashion models & Try-On',
         description:
-            'Hand-drawn clipping paths, hair masking, ghost mannequin compositing, fashion & jewelry retouching, AI digital twins, and virtual try-on.',
+            'Hand-drawn clipping paths, hair masking, ghost mannequin compositing, fashion & jewelry retouching, AI AI fashion models, and virtual try-on.',
         href: '/capabilities/2d',
     },
     {
@@ -93,7 +93,7 @@ export default function About({ leadership = [] }: AboutProps) {
         <>
             <SeoHead
                 title="About CuttingEdger — AI-Integrated Visual Production & Post-Production Studio"
-                description="Founded in 2019, CuttingEdger partners with 170+ global fashion, luxury, and e-commerce brands to deliver 24-hour 2D retouching, AI digital twins, virtual try-on, 3D CGI, DTP, and video production at scale."
+                description="Founded in 2019, CuttingEdger partners with 170+ global fashion, luxury, and e-commerce brands to deliver 24-hour 2D retouching, AI AI fashion models, virtual try-on, 3D CGI, DTP, and video production at scale."
                 breadcrumbs={[
                     { name: 'Home', url: '/' },
                     { name: 'About', url: '/about' },
@@ -151,7 +151,7 @@ export default function About({ leadership = [] }: AboutProps) {
                                 Rather than splitting work across disconnected freelancers and
                                 vendors, we bring traditional hand-drawn clipping paths, ghost
                                 mannequin compositing, and macro retouching together with
-                                next-generation <strong className="text-ink font-semibold">Digital Twins</strong>,{' '}
+                                next-generation <strong className="text-ink font-semibold">AI fashion models</strong>,{' '}
                                 <strong className="text-ink font-semibold">Virtual Try-On</strong>,{' '}
                                 <strong className="text-ink font-semibold">3D CGI staging</strong>,{' '}
                                 <strong className="text-ink font-semibold">multilingual DTP catalogs</strong>, and{' '}
@@ -335,7 +335,7 @@ export default function About({ leadership = [] }: AboutProps) {
                         </h2>
                         <p className="text-sm sm:text-base text-muted leading-relaxed max-w-2xl mx-auto">
                             Send a sample batch for a complimentary quality test or walk through our
-                            2D, Digital Twin, 3D CGI, DTP, and Video pipelines with our production
+                            2D, AI fashion model, 3D CGI, DTP, and Video pipelines with our production
                             team.
                         </p>
 

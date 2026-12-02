@@ -189,10 +189,10 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
             active: url.startsWith("/admin/client-accounts"),
         },
         {
-            name: "Digital Twins",
-            href: "/admin/digital-twins",
+            name: "AI fashion models",
+            href: "/admin/ai-fashion-models",
             icon: Sparkles,
-            active: url.startsWith("/admin/digital-twins"),
+            active: url.startsWith("/admin/ai-fashion-models"),
         },
         {
             name: "Virtual Try-On",

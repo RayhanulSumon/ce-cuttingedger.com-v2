@@ -15,7 +15,7 @@ export default function Pricing({ plans = [], faqs = [] }: PricingProps) {
         <>
             <SeoHead
                 title="Production Pricing & Volume Tiers"
-                description="Simple, scalable post-production pricing for 2D retouching, Digital Twins, Virtual Try-On, 3D CGI, DTP, and video workflows."
+                description="Simple, scalable post-production pricing for 2D retouching, AI fashion models, Virtual Try-On, 3D CGI, DTP, and video workflows."
                 breadcrumbs={[
                     { name: 'Home', url: '/' },
                     { name: 'Pricing', url: '/pricing' },

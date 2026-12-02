@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DigitalTwin;
-use App\Models\DigitalTwinAttribute;
+use App\Models\AiFashionModel;
+use App\Models\AiFashionModelAttribute;
 use App\Rules\StudioImageDimensions;
 use App\Services\Media\ImageOptimizationService;
 use Illuminate\Http\RedirectResponse;
@@ -16,35 +16,35 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class AdminDigitalTwinController extends Controller
+class AdminAiFashionModelController extends Controller
 {
     /**
-     * Display the Digital Twins & Configurator Attributes admin manager.
+     * Display the AI fashion models & Configurator Attributes admin manager.
      */
     public function index(): Response
     {
-        $twins = DigitalTwin::query()
+        $twins = AiFashionModel::query()
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
             ->values()
-            ->map(fn (DigitalTwin $twin, int $idx) => $twin->toAdminArray($idx));
+            ->map(fn (AiFashionModel $twin, int $idx) => $twin->toAdminArray($idx));
 
-        $attributes = DigitalTwinAttribute::query()
+        $attributes = AiFashionModelAttribute::query()
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->map(fn (DigitalTwinAttribute $attr) => $attr->toFrontendArray());
+            ->map(fn (AiFashionModelAttribute $attr) => $attr->toFrontendArray());
 
-        return Inertia::render('Admin/DigitalTwins/Index', [
+        return Inertia::render('Admin/AiFashionModels/Index', [
             'twins' => $twins,
             'attributes' => $attributes,
-            'defaultPoses' => DigitalTwin::defaultPoses(),
+            'defaultPoses' => AiFashionModel::defaultPoses(),
         ]);
     }
 
     /**
-     * Store a newly created Digital Twin model.
+     * Store a newly created AI fashion model model.
      */
     public function store(Request $request, ImageOptimizationService $optimizer): RedirectResponse
     {
@@ -63,7 +63,7 @@ class AdminDigitalTwinController extends Controller
             $imageMeta = $optimizer->storeTwinModelImage($request->file('model_image'));
         }
 
-        $poses = ! empty($validated['poses']) ? $validated['poses'] : DigitalTwin::defaultPoses();
+        $poses = ! empty($validated['poses']) ? $validated['poses'] : AiFashionModel::defaultPoses();
         if ($request->hasFile('pose_images')) {
             foreach ($request->file('pose_images') as $poseIdx => $poseFile) {
                 if ($poseFile && $poseFile->isValid() && isset($poses[$poseIdx])) {
@@ -84,7 +84,7 @@ class AdminDigitalTwinController extends Controller
             $zipMeta = $this->storeSourceZip($request->file('source_zip'));
         }
 
-        DigitalTwin::create([
+        AiFashionModel::create([
             'name' => $validated['name'],
             'slug' => $slug,
             'look_number' => $validated['look_number'],
@@ -108,13 +108,13 @@ class AdminDigitalTwinController extends Controller
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ]);
 
-        return redirect()->back()->with('success', "Digital Twin [{$validated['name']}] created and cached.");
+        return redirect()->back()->with('success', "AI fashion model [{$validated['name']}] created and cached.");
     }
 
     /**
-     * Update an existing Digital Twin model.
+     * Update an existing AI fashion model model.
      */
-    public function update(Request $request, DigitalTwin $digitalTwin, ImageOptimizationService $optimizer): RedirectResponse
+    public function update(Request $request, AiFashionModel $aiFashionModel, ImageOptimizationService $optimizer): RedirectResponse
     {
         $validated = $request->validate(
             $this->twinValidationRules(),
@@ -127,21 +127,21 @@ class AdminDigitalTwinController extends Controller
             'archetype' => $validated['archetype'],
             'description' => $validated['description'],
             'preset_price' => $validated['preset_price'],
-            'custom_order_price' => $validated['custom_order_price'] ?? $digitalTwin->custom_order_price,
+            'custom_order_price' => $validated['custom_order_price'] ?? $aiFashionModel->custom_order_price,
             'lifetime_price' => $validated['lifetime_price'],
             'is_copyright_sold' => $request->boolean('is_copyright_sold', false),
-            'download_count' => (int) ($validated['download_count'] ?? $digitalTwin->download_count),
-            'listed_at' => $validated['listed_at'] ?? ($digitalTwin->listed_at ? $digitalTwin->listed_at->format('Y-m-d') : now()->format('Y-m-d')),
+            'download_count' => (int) ($validated['download_count'] ?? $aiFashionModel->download_count),
+            'listed_at' => $validated['listed_at'] ?? ($aiFashionModel->listed_at ? $aiFashionModel->listed_at->format('Y-m-d') : now()->format('Y-m-d')),
             'is_featured_on_home' => $request->boolean('is_featured_on_home', true),
             'is_active' => $request->boolean('is_active', true),
-            'sort_order' => (int) ($validated['sort_order'] ?? $digitalTwin->sort_order),
+            'sort_order' => (int) ($validated['sort_order'] ?? $aiFashionModel->sort_order),
         ];
 
         if ($request->hasFile('model_image') && $request->file('model_image')->isValid()) {
             $imageMeta = $optimizer->storeTwinModelImage(
                 $request->file('model_image'),
-                $digitalTwin->runway_image,
-                $digitalTwin->hi_res_image,
+                $aiFashionModel->runway_image,
+                $aiFashionModel->hi_res_image,
             );
             $updates['runway_image'] = $imageMeta['runway_image'];
             $updates['hi_res_image'] = $imageMeta['hi_res_image'];
@@ -151,16 +151,16 @@ class AdminDigitalTwinController extends Controller
         if ($request->hasFile('source_zip') && $request->file('source_zip')->isValid()) {
             $updates = array_merge(
                 $updates,
-                $this->storeSourceZip($request->file('source_zip'), $digitalTwin->source_zip_path),
+                $this->storeSourceZip($request->file('source_zip'), $aiFashionModel->source_zip_path),
             );
-        } elseif ($request->boolean('remove_source_zip') && $digitalTwin->source_zip_path) {
-            Storage::disk('local')->delete($digitalTwin->source_zip_path);
+        } elseif ($request->boolean('remove_source_zip') && $aiFashionModel->source_zip_path) {
+            Storage::disk('local')->delete($aiFashionModel->source_zip_path);
             $updates['source_zip_path'] = null;
             $updates['source_zip_name'] = null;
             $updates['source_zip_size'] = null;
         }
 
-        $poses = ! empty($validated['poses']) ? $validated['poses'] : ($digitalTwin->poses ?: DigitalTwin::defaultPoses());
+        $poses = ! empty($validated['poses']) ? $validated['poses'] : ($aiFashionModel->poses ?: AiFashionModel::defaultPoses());
         if ($request->hasFile('pose_images')) {
             foreach ($request->file('pose_images') as $poseIdx => $poseFile) {
                 if ($poseFile && $poseFile->isValid() && isset($poses[$poseIdx])) {
@@ -171,57 +171,57 @@ class AdminDigitalTwinController extends Controller
         }
         $updates['poses'] = $poses;
 
-        $digitalTwin->update($updates);
+        $aiFashionModel->update($updates);
 
-        return redirect()->back()->with('success', "Digital Twin [{$digitalTwin->name}] updated and cache refreshed.");
+        return redirect()->back()->with('success', "AI fashion model [{$aiFashionModel->name}] updated and cache refreshed.");
     }
 
     /**
      * Download the private raw ZIP package from Admin.
      */
-    public function downloadPackage(DigitalTwin $digitalTwin): StreamedResponse
+    public function downloadPackage(AiFashionModel $aiFashionModel): StreamedResponse
     {
-        if (! $digitalTwin->source_zip_path || ! Storage::disk('local')->exists($digitalTwin->source_zip_path)) {
-            abort(404, 'No raw ZIP package uploaded for this Digital Twin.');
+        if (! $aiFashionModel->source_zip_path || ! Storage::disk('local')->exists($aiFashionModel->source_zip_path)) {
+            abort(404, 'No raw ZIP package uploaded for this AI fashion model.');
         }
 
-        $downloadName = $digitalTwin->source_zip_name ?: Str::slug($digitalTwin->name).'-raw-pack.zip';
+        $downloadName = $aiFashionModel->source_zip_name ?: Str::slug($aiFashionModel->name).'-raw-pack.zip';
 
-        return Storage::disk('local')->download($digitalTwin->source_zip_path, $downloadName);
+        return Storage::disk('local')->download($aiFashionModel->source_zip_path, $downloadName);
     }
 
     /**
      * Quick toggle for Sold Out (is_copyright_sold) status.
      */
-    public function toggleSoldOut(DigitalTwin $digitalTwin): RedirectResponse
+    public function toggleSoldOut(AiFashionModel $aiFashionModel): RedirectResponse
     {
-        $digitalTwin->update([
-            'is_copyright_sold' => ! $digitalTwin->is_copyright_sold,
+        $aiFashionModel->update([
+            'is_copyright_sold' => ! $aiFashionModel->is_copyright_sold,
         ]);
 
-        return redirect()->back()->with('success', "Sold-out status updated for [{$digitalTwin->name}].");
+        return redirect()->back()->with('success', "Sold-out status updated for [{$aiFashionModel->name}].");
     }
 
     /**
-     * Delete a Digital Twin model and its public/private assets.
+     * Delete a AI fashion model model and its public/private assets.
      */
-    public function destroy(DigitalTwin $digitalTwin, ImageOptimizationService $optimizer): RedirectResponse
+    public function destroy(AiFashionModel $aiFashionModel, ImageOptimizationService $optimizer): RedirectResponse
     {
-        $name = $digitalTwin->name;
-        $poseUrls = array_map(fn ($pose) => $pose['imageUrl'] ?? null, $digitalTwin->poses ?? []);
+        $name = $aiFashionModel->name;
+        $poseUrls = array_map(fn ($pose) => $pose['imageUrl'] ?? null, $aiFashionModel->poses ?? []);
         $optimizer->imageUploadService->deleteMany([
-            $digitalTwin->runway_image,
-            $digitalTwin->hi_res_image,
+            $aiFashionModel->runway_image,
+            $aiFashionModel->hi_res_image,
             ...$poseUrls,
         ]);
 
-        if ($digitalTwin->source_zip_path) {
-            Storage::disk('local')->delete($digitalTwin->source_zip_path);
+        if ($aiFashionModel->source_zip_path) {
+            Storage::disk('local')->delete($aiFashionModel->source_zip_path);
         }
 
-        $digitalTwin->delete();
+        $aiFashionModel->delete();
 
-        return redirect()->back()->with('success', "Digital Twin [{$name}] removed.");
+        return redirect()->back()->with('success', "AI fashion model [{$name}] removed.");
     }
 
     /**
@@ -243,11 +243,11 @@ class AdminDigitalTwinController extends Controller
         ]);
 
         $slug = Str::slug($validated['name'], '_');
-        if (DigitalTwinAttribute::where('slug', $slug)->exists()) {
+        if (AiFashionModelAttribute::where('slug', $slug)->exists()) {
             $slug .= '_'.Str::lower(Str::random(3));
         }
 
-        DigitalTwinAttribute::create([
+        AiFashionModelAttribute::create([
             'name' => $validated['name'],
             'slug' => $slug,
             'input_type' => $validated['input_type'],
@@ -260,13 +260,13 @@ class AdminDigitalTwinController extends Controller
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ]);
 
-        return redirect()->back()->with('success', "Attribute [{$validated['name']}] added to Digital Twin Configurator.");
+        return redirect()->back()->with('success', "Attribute [{$validated['name']}] added to AI fashion model Configurator.");
     }
 
     /**
      * Update an existing customizer attribute.
      */
-    public function updateAttribute(Request $request, DigitalTwinAttribute $attribute): RedirectResponse
+    public function updateAttribute(Request $request, AiFashionModelAttribute $attribute): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -299,7 +299,7 @@ class AdminDigitalTwinController extends Controller
     /**
      * Delete a customizer attribute.
      */
-    public function destroyAttribute(DigitalTwinAttribute $attribute): RedirectResponse
+    public function destroyAttribute(AiFashionModelAttribute $attribute): RedirectResponse
     {
         $name = $attribute->name;
         $attribute->delete();
@@ -308,14 +308,14 @@ class AdminDigitalTwinController extends Controller
     }
 
     /**
-     * Persist an uploaded Digital Twin raw package on the private `local` disk.
+     * Persist an uploaded AI fashion model raw package on the private `local` disk.
      *
      * @return array{source_zip_path: string, source_zip_name: string, source_zip_size: int}
      */
     private function storeSourceZip(UploadedFile $file, ?string $oldPath = null): array
     {
         $filename = 'twin-'.Str::random(12).'.zip';
-        $storedPath = Storage::disk('local')->putFileAs('digital-twins/packages', $file, $filename);
+        $storedPath = Storage::disk('local')->putFileAs('ai-fashion-models/packages', $file, $filename);
 
         if ($oldPath && $oldPath !== $storedPath) {
             Storage::disk('local')->delete($oldPath);
@@ -384,7 +384,7 @@ class AdminDigitalTwinController extends Controller
     }
 
     /**
-     * Explicit validation messages for Digital Twin uploads.
+     * Explicit validation messages for AI fashion model uploads.
      *
      * @return array<string, string>
      */

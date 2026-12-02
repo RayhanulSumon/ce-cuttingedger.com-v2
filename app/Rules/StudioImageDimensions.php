@@ -10,7 +10,7 @@ use Intervention\Image\Laravel\Facades\Image;
 use Throwable;
 
 /**
- * Validates studio upload pixel resolution and aspect ratio for Try-On and Digital Twin assets.
+ * Validates studio upload pixel resolution and aspect ratio for Try-On and AI fashion model assets.
  */
 class StudioImageDimensions implements ValidationRule
 {

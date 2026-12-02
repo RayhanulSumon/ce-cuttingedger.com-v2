@@ -68,7 +68,7 @@ const CREDIT_USAGE_GUIDE = [
     { service: '2D Retouching', cost: '1 credit / image' },
     { service: 'Ghost Mannequin', cost: '2 credits / image' },
     { service: 'Virtual Try-On / DTP', cost: '4 credits' },
-    { service: '3D / Digital Twin', cost: '50 credits' },
+    { service: '3D / AI fashion model', cost: '50 credits' },
 ];
 
 /** Studio Credit Plans with compact header, Credit Packs / Custom Pack tabs, and checkout modal. */

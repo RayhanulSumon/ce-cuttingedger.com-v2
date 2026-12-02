@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiFashionModel;
 use App\Models\AiJob;
-use App\Models\DigitalTwin;
 use App\Services\Ai\ImageAIServiceInterface;
 use App\Services\Billing\CreditLedgerService;
 use App\Services\Media\DirectUploadService;
@@ -97,12 +97,12 @@ class AiStudioController extends Controller
     }
 
     /**
-     * Submit an Instant Virtual Try-On job (5 credits) using a CuttingEdger Digital Twin pose or custom model photo.
+     * Submit an Instant Virtual Try-On job (5 credits) using a CuttingEdger AI fashion model pose or custom model photo.
      */
     public function tryOn(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'digital_twin_id' => ['nullable', 'integer', 'exists:digital_twins,id'],
+            'ai_fashion_model_id' => ['nullable', 'integer', 'exists:ai_fashion_models,id'],
             'pose_id' => ['nullable', 'string', 'max:40'],
             'person_image_url' => ['nullable', 'url', 'max:1000'],
             'garment_image_url' => ['required', 'url', 'max:1000'],
@@ -112,13 +112,13 @@ class AiStudioController extends Controller
         $personImageUrl = $validated['person_image_url'] ?? null;
         $twinName = null;
 
-        if (! empty($validated['digital_twin_id'])) {
-            $twin = DigitalTwin::where('id', $validated['digital_twin_id'])
+        if (! empty($validated['ai_fashion_model_id'])) {
+            $twin = AiFashionModel::where('id', $validated['ai_fashion_model_id'])
                 ->where('is_active', true)
                 ->first();
 
             if (! $twin) {
-                return response()->json(['message' => 'Selected Digital Twin is not available.'], 404);
+                return response()->json(['message' => 'Selected AI fashion model is not available.'], 404);
             }
 
             $twinName = $twin->name;
@@ -126,12 +126,12 @@ class AiStudioController extends Controller
         }
 
         if (empty($personImageUrl)) {
-            return response()->json(['message' => 'Please select a Digital Twin model or upload a model photo.'], 422);
+            return response()->json(['message' => 'Please select a AI fashion model model or upload a model photo.'], 422);
         }
 
         $payload = [
-            'digital_twin_id' => $validated['digital_twin_id'] ?? null,
-            'digital_twin_name' => $twinName,
+            'ai_fashion_model_id' => $validated['ai_fashion_model_id'] ?? null,
+            'ai_fashion_model_name' => $twinName,
             'pose_id' => $validated['pose_id'] ?? null,
             'person_image_url' => $personImageUrl,
             'garment_image_url' => $validated['garment_image_url'],
@@ -186,11 +186,11 @@ class AiStudioController extends Controller
     }
 
     /**
-     * Resolve an absolute HTTPS/HTTP image URL for a Digital Twin pose.
+     * Resolve an absolute HTTPS/HTTP image URL for a AI fashion model pose.
      */
-    private function resolveTwinPoseUrl(DigitalTwin $twin, ?string $poseId): ?string
+    private function resolveTwinPoseUrl(AiFashionModel $twin, ?string $poseId): ?string
     {
-        $poses = ! empty($twin->poses) ? $twin->poses : DigitalTwin::defaultPoses();
+        $poses = ! empty($twin->poses) ? $twin->poses : AiFashionModel::defaultPoses();
         $selectedPose = null;
 
         if ($poseId) {

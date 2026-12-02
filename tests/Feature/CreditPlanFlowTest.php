@@ -252,7 +252,7 @@ class CreditPlanFlowTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/portal')->assertRedirect(route('login'));
 
-        $this->actingAs($this->admin)->post('/digital-twins/order', [
+        $this->actingAs($this->admin)->post('/ai-fashion-models/order', [
             'mode' => 'custom',
             'name' => 'Admin User',
             'email' => $this->admin->email,
