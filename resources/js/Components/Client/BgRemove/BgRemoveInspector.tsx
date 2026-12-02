@@ -268,6 +268,69 @@ export function BgRemoveInspector({
                         />
                     </div>
                 )}
+
+                <div className="space-y-2 rounded-xl border border-line/80 bg-surface-2/40 p-2.5">
+                    <div className="flex items-center justify-between text-2xs">
+                        <span className="font-semibold text-muted">Subject Scale &amp; Position</span>
+                        {(settings.subjectScale !== 100 ||
+                            settings.subjectOffsetX !== 0 ||
+                            settings.subjectOffsetY !== 0) && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    onSettingsChange({ subjectScale: 100, subjectOffsetX: 0, subjectOffsetY: 0 })
+                                }
+                                className="cursor-pointer font-semibold text-primary hover:underline"
+                            >
+                                Center
+                            </button>
+                        )}
+                    </div>
+                    <label className="block space-y-0.5">
+                        <span className="flex justify-between text-2xs text-subtle">
+                            <span>Scale</span>
+                            <span className="font-semibold tabular-nums text-ink">{settings.subjectScale}%</span>
+                        </span>
+                        <input
+                            type="range"
+                            min={40}
+                            max={150}
+                            value={settings.subjectScale}
+                            onChange={(e) => onSettingsChange({ subjectScale: parseInt(e.target.value, 10) })}
+                            className="w-full accent-primary"
+                        />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                        <label className="space-y-0.5">
+                            <span className="flex justify-between text-2xs text-subtle">
+                                <span>Move X</span>
+                                <span className="font-semibold tabular-nums text-ink">{settings.subjectOffsetX}%</span>
+                            </span>
+                            <input
+                                type="range"
+                                min={-50}
+                                max={50}
+                                value={settings.subjectOffsetX}
+                                onChange={(e) => onSettingsChange({ subjectOffsetX: parseInt(e.target.value, 10) })}
+                                className="w-full accent-primary"
+                            />
+                        </label>
+                        <label className="space-y-0.5">
+                            <span className="flex justify-between text-2xs text-subtle">
+                                <span>Move Y</span>
+                                <span className="font-semibold tabular-nums text-ink">{settings.subjectOffsetY}%</span>
+                            </span>
+                            <input
+                                type="range"
+                                min={-50}
+                                max={50}
+                                value={settings.subjectOffsetY}
+                                onChange={(e) => onSettingsChange({ subjectOffsetY: parseInt(e.target.value, 10) })}
+                                className="w-full accent-primary"
+                            />
+                        </label>
+                    </div>
+                </div>
             </section>
 
             {/* Studio Shadow & Edge Refine */}
@@ -356,8 +419,16 @@ export function BgRemoveInspector({
             <section className="space-y-2.5 border-t border-line pt-3.5">
                 <div className="flex items-center justify-between">
                     <span className="text-2xs font-bold uppercase tracking-wider text-subtle">Export</span>
-                    {composedSize !== null && (
+                    {composedSize !== null ? (
                         <span className="text-2xs font-bold tabular-nums text-primary">{formatBytes(composedSize)}</span>
+                    ) : (
+                        <span className="text-2xs font-semibold text-subtle">
+                            {settings.exportFormat === 'image/webp'
+                                ? 'Compact WebP'
+                                : settings.exportFormat === 'image/jpeg'
+                                  ? 'Compact JPEG'
+                                  : 'Lossless PNG'}
+                        </span>
                     )}
                 </div>
 

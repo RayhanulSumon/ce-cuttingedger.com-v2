@@ -14,6 +14,9 @@ export interface StudioSettings {
     autoTrim: boolean;
     paddingPercent: number;
     aspectPreset: AspectPreset;
+    subjectScale: number;
+    subjectOffsetX: number;
+    subjectOffsetY: number;
     shadowEnabled: boolean;
     shadowOpacity: number;
     shadowBlur: number;
@@ -51,6 +54,9 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
     autoTrim: false,
     paddingPercent: 6,
     aspectPreset: 'original',
+    subjectScale: 100,
+    subjectOffsetX: 0,
+    subjectOffsetY: 0,
     shadowEnabled: false,
     shadowOpacity: 28,
     shadowBlur: 24,
@@ -58,7 +64,7 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
     edgeFeather: 0,
     edgeContract: 0,
     exportFormat: 'image/png',
-    exportQuality: 92,
+    exportQuality: 85,
 };
 
 export const SOLID_SWATCHES: readonly { color: string; label: string }[] = [

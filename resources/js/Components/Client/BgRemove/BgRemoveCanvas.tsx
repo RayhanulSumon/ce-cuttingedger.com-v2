@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Eye, Loader2, Maximize2, Minus, Plus, RotateCcw, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, Loader2, Maximize2, Minus, Move, Plus, RotateCcw, X, XCircle } from 'lucide-react';
 import { BatchItem, CHECKERBOARD_STYLE, ViewMode } from './types';
 
 interface BgRemoveCanvasProps {
@@ -11,12 +11,15 @@ interface BgRemoveCanvasProps {
     isProcessing: boolean;
     progressText: string;
     progressPercent: number;
+    subjectOffsetX: number;
+    subjectOffsetY: number;
+    onMoveSubject: (offsetX: number, offsetY: number) => void;
     onCancel: () => void;
     onSelectItem: (id: string) => void;
     onRemoveItem: (id: string) => void;
 }
 
-/** Hero canvas with 50-400% zoom, drag-to-pan, hold-to-peek original, before/after slider, and batch strip. */
+/** Hero canvas with 50-400% zoom, drag-to-pan, move-subject mode, hold-to-peek original, compare slider, and batch strip. */
 export function BgRemoveCanvas({
     activeItem,
     items,
@@ -26,16 +29,29 @@ export function BgRemoveCanvas({
     isProcessing,
     progressText,
     progressPercent,
+    subjectOffsetX,
+    subjectOffsetY,
+    onMoveSubject,
     onCancel,
     onSelectItem,
     onRemoveItem,
 }: BgRemoveCanvasProps) {
     const [zoom, setZoom] = useState<number>(100);
     const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+    const [moveSubjectMode, setMoveSubjectMode] = useState<boolean>(false);
     const [dragging, setDragging] = useState<boolean>(false);
     const [peekingOriginal, setPeekingOriginal] = useState<boolean>(false);
     const [comparePos, setComparePos] = useState<number>(50);
-    const dragOrigin = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+    const imgRef = useRef<HTMLImageElement>(null);
+    const dragOrigin = useRef<{
+        mode: 'pan' | 'subject';
+        x: number;
+        y: number;
+        startX: number;
+        startY: number;
+        boxW: number;
+        boxH: number;
+    } | null>(null);
 
     // Reset zoom & pan when switching active image
     useEffect(() => {
@@ -82,17 +98,54 @@ export function BgRemoveCanvas({
     };
 
     const handlePointerDown = (e: React.PointerEvent) => {
-        if (zoom <= 100 || viewMode === 'compare') return;
+        if (viewMode === 'compare') return;
+
+        if (moveSubjectMode && viewMode === 'cutout' && composedUrl) {
+            const rect = imgRef.current?.getBoundingClientRect();
+            setDragging(true);
+            dragOrigin.current = {
+                mode: 'subject',
+                x: e.clientX,
+                y: e.clientY,
+                startX: subjectOffsetX,
+                startY: subjectOffsetY,
+                boxW: rect?.width || 400,
+                boxH: rect?.height || 400,
+            };
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            return;
+        }
+
+        if (zoom <= 100) return;
         setDragging(true);
-        dragOrigin.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+        dragOrigin.current = {
+            mode: 'pan',
+            x: e.clientX,
+            y: e.clientY,
+            startX: pan.x,
+            startY: pan.y,
+            boxW: 1,
+            boxH: 1,
+        };
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     };
 
     const handlePointerMove = (e: React.PointerEvent) => {
         if (!dragging || !dragOrigin.current) return;
+        const origin = dragOrigin.current;
+        const dx = e.clientX - origin.x;
+        const dy = e.clientY - origin.y;
+
+        if (origin.mode === 'subject') {
+            const nextX = Math.max(-50, Math.min(50, Math.round(origin.startX + (dx / origin.boxW) * 100)));
+            const nextY = Math.max(-50, Math.min(50, Math.round(origin.startY + (dy / origin.boxH) * 100)));
+            onMoveSubject(nextX, nextY);
+            return;
+        }
+
         setPan({
-            x: dragOrigin.current.panX + (e.clientX - dragOrigin.current.x),
-            y: dragOrigin.current.panY + (e.clientY - dragOrigin.current.y),
+            x: origin.startX + dx,
+            y: origin.startY + dy,
         });
     };
 
@@ -114,7 +167,15 @@ export function BgRemoveCanvas({
                 onPointerCancel={handlePointerUp}
                 style={!showOriginal ? CHECKERBOARD_STYLE : undefined}
                 className={`relative flex min-h-[480px] flex-1 select-none items-center justify-center overflow-hidden bg-surface-2 p-6 lg:min-h-[560px] ${
-                    zoom > 100 && viewMode !== 'compare' ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+                    moveSubjectMode && viewMode === 'cutout' && composedUrl
+                        ? dragging
+                            ? 'cursor-grabbing'
+                            : 'cursor-move'
+                        : zoom > 100 && viewMode !== 'compare'
+                          ? dragging
+                              ? 'cursor-grabbing'
+                              : 'cursor-grab'
+                          : ''
                 }`}
             >
                 {viewMode === 'compare' && composedUrl && sourceUrl && !peekingOriginal ? (
@@ -157,6 +218,7 @@ export function BgRemoveCanvas({
                 ) : (
                     displayUrl && (
                         <img
+                            ref={imgRef}
                             src={displayUrl}
                             alt={showOriginal ? 'Original image' : 'Background removed cutout'}
                             draggable={false}
@@ -231,6 +293,20 @@ export function BgRemoveCanvas({
                     {composedUrl && (
                         <>
                             <div className="mx-1 h-4 w-px bg-line" />
+                            <button
+                                type="button"
+                                onClick={() => setMoveSubjectMode((active) => !active)}
+                                aria-label="Toggle move subject mode"
+                                title="Drag to reposition cutout on backdrop"
+                                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-2xs font-semibold transition-colors ${
+                                    moveSubjectMode
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'text-muted hover:bg-surface-2 hover:text-ink'
+                                }`}
+                            >
+                                <Move className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">Move Subject</span>
+                            </button>
                             <button
                                 type="button"
                                 onPointerDown={(e) => {

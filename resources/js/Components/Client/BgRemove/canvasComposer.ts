@@ -226,8 +226,11 @@ async function renderCompositeCanvas(
         ctx.fillRect(0, 0, width, height);
     }
 
-    const drawX = Math.round((width - bounds.w) / 2);
-    const drawY = Math.round((height - bounds.h) / 2);
+    const subjectScale = Math.max(0.25, Math.min(2, settings.subjectScale / 100));
+    const drawW = Math.max(1, Math.round(bounds.w * subjectScale));
+    const drawH = Math.max(1, Math.round(bounds.h * subjectScale));
+    const drawX = Math.round((width - drawW) / 2 + (settings.subjectOffsetX / 100) * width);
+    const drawY = Math.round((height - drawH) / 2 + (settings.subjectOffsetY / 100) * height);
 
     if (settings.shadowEnabled) {
         ctx.save();
@@ -235,10 +238,10 @@ async function renderCompositeCanvas(
         ctx.shadowBlur = settings.shadowBlur * scaleFactor;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = settings.shadowOffsetY * scaleFactor;
-        ctx.drawImage(subjectCanvas, drawX, drawY);
+        ctx.drawImage(subjectCanvas, drawX, drawY, drawW, drawH);
         ctx.restore();
     } else {
-        ctx.drawImage(subjectCanvas, drawX, drawY);
+        ctx.drawImage(subjectCanvas, drawX, drawY, drawW, drawH);
     }
 
     return finalCanvas;

@@ -19,7 +19,7 @@ import {
     ViewMode,
 } from './BgRemove/types';
 import { useBgRemoveEngine } from './BgRemove/useBgRemoveEngine';
-import { downloadBlob, getBaseFilename } from './Tools/imageUtils';
+import { downloadBlob, formatBytes, getBaseFilename } from './Tools/imageUtils';
 
 interface AiBgRemoveWorkspaceProps {
     rembgServerEnabled?: boolean;
@@ -34,6 +34,7 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
     const [previewProxy, setPreviewProxy] = useState<CachedImageSource | null>(null);
     const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
     const [composedUrl, setComposedUrl] = useState<string | null>(null);
+    const [lastExportSize, setLastExportSize] = useState<number | null>(null);
     const [exporting, setExporting] = useState<boolean>(false);
     const [zipping, setZipping] = useState<boolean>(false);
     const [draggingDrop, setDraggingDrop] = useState<boolean>(false);
@@ -124,6 +125,7 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
     }, [previewBlob]);
 
     const patchSettings = (patch: Partial<StudioSettings>) => {
+        setLastExportSize(null);
         setSettings((prev) => ({ ...prev, ...patch }));
     };
 
@@ -133,8 +135,9 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
         try {
             const ext = EXPORT_FORMATS.find((f) => f.value === settings.exportFormat)?.ext ?? 'png';
             const fullResBlob = await composeCutoutBlob(activeItem.resultBlob, settings);
+            setLastExportSize(fullResBlob.size);
             downloadBlob(fullResBlob, `${getBaseFilename(activeItem.name)}-cutout.${ext}`);
-            toast.success(`Downloaded full-resolution ${ext.toUpperCase()}.`);
+            toast.success(`Downloaded ${ext.toUpperCase()} (${formatBytes(fullResBlob.size)}).`);
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Export failed.');
         } finally {
@@ -326,6 +329,9 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
                     isProcessing={isProcessingActive}
                     progressText={progressText}
                     progressPercent={progressPercent}
+                    subjectOffsetX={settings.subjectOffsetX}
+                    subjectOffsetY={settings.subjectOffsetY}
+                    onMoveSubject={(x, y) => patchSettings({ subjectOffsetX: x, subjectOffsetY: y })}
                     onCancel={cancelProcessing}
                     onSelectItem={setActiveId}
                     onRemoveItem={removeItem}
@@ -339,13 +345,16 @@ export function AiBgRemoveWorkspace({ rembgServerEnabled = false }: AiBgRemoveWo
                     }}
                     settings={settings}
                     onSettingsChange={patchSettings}
-                    onResetSettings={() => setSettings(DEFAULT_STUDIO_SETTINGS)}
+                    onResetSettings={() => {
+                        setLastExportSize(null);
+                        setSettings(DEFAULT_STUDIO_SETTINGS);
+                    }}
                     onRerun={() => rerunItem(activeItem.id)}
                     onDownloadCurrent={handleDownloadCurrent}
                     onDownloadBatchZip={handleDownloadBatchZip}
                     isProcessing={isProcessingActive}
                     hasResult={Boolean(activeItem.resultBlob)}
-                    composedSize={activeItem.resultBlob?.size ?? null}
+                    composedSize={lastExportSize}
                     completedCount={completedCount}
                     exporting={exporting}
                     zipping={zipping}
