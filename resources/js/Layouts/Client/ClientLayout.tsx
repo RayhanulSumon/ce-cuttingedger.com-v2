@@ -400,7 +400,7 @@ export function ClientLayout({ children, title }: ClientLayoutProps) {
                                     <span className="hidden sm:inline">View Website</span>
                                     <ExternalLink className="h-3.5 w-3.5" />
                                 </a>
-                                <div className="hidden h-5 w-px bg-line sm:block" />
+                                <div className="hidden h-6 w-px bg-line sm:block" />
                                 <ClientUserMenu user={user} availableCredits={availableCredits} />
                             </div>
                         </header>

@@ -1,25 +1,12 @@
 import React, { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import {
-    ArrowUpRight,
-    CheckCircle2,
-    Clock,
-    Coins,
-    CreditCard,
-    Eye,
-    History,
-    Plus,
-    ShoppingBag,
-} from 'lucide-react';
+import { CheckCircle2, Clock, Coins, Plus, ShoppingBag } from 'lucide-react';
 import { AdminPageHeader } from '@/Components/Admin/UI/AdminPageHeader';
 import { ClientOrderDetailModal } from '@/Components/Client/ClientOrderDetailModal';
-import {
-    ClientOrderItem,
-    CreditSummary,
-    OrderStatusBadge,
-    formatCreditExpiryText,
-    formatOrderAmount,
-} from '@/Components/Client/types';
+import { CreditWalletCard } from '@/Components/Client/Dashboard/CreditWalletCard';
+import { DashboardStatCard } from '@/Components/Client/Dashboard/DashboardStatCard';
+import { RecentOrdersCard } from '@/Components/Client/Dashboard/RecentOrdersCard';
+import { ClientOrderItem, CreditSummary, formatCreditExpiryText } from '@/Components/Client/types';
 import { SeoHead } from '@/Components/Common/SeoHead';
 import { Button } from '@/Components/ui/button';
 import { getClientLayout } from '@/Layouts/Client/ClientLayout';
@@ -42,15 +29,27 @@ export default function ClientDashboard({ orders = [], stats, creditSummary }: C
     const user = auth?.user ?? null;
     const [selectedOrder, setSelectedOrder] = useState<ClientOrderItem | null>(null);
 
-    const availableCredits = creditSummary?.available_credits ?? user?.credits_balance ?? 0;
-    const activePlanName = creditSummary?.active_plan_name ?? user?.active_plan_name ?? null;
-    const expiresAtFormatted =
-        creditSummary?.expires_at_formatted ?? user?.credits_expires_at_formatted ?? null;
-    const daysRemaining = creditSummary?.days_remaining ?? null;
-    const isExpired = Boolean(creditSummary?.is_expired);
-    const totalPurchasedCredits = creditSummary?.total_purchased_credits ?? 0;
-    const pendingCredits = creditSummary?.pending_credits ?? 0;
-    const totalUsedCredits = creditSummary?.total_used_credits ?? 0;
+    const summary: CreditSummary = {
+        available_credits: creditSummary?.available_credits ?? user?.credits_balance ?? 0,
+        active_plan_name: creditSummary?.active_plan_name ?? user?.active_plan_name ?? null,
+        expires_at_formatted: creditSummary?.expires_at_formatted ?? user?.credits_expires_at_formatted ?? null,
+        days_remaining: creditSummary?.days_remaining ?? null,
+        is_expired: Boolean(creditSummary?.is_expired),
+        total_purchased_credits: creditSummary?.total_purchased_credits ?? 0,
+        pending_credits: creditSummary?.pending_credits ?? 0,
+        total_used_credits: creditSummary?.total_used_credits ?? 0,
+    };
+
+    const creditsCaption = summary.expires_at_formatted
+        ? formatCreditExpiryText(
+              summary.expires_at_formatted,
+              summary.days_remaining ?? null,
+              Boolean(summary.is_expired),
+              'Studio credit balance'
+          )
+        : summary.pending_credits > 0
+          ? `+${summary.pending_credits.toLocaleString()} pending approval`
+          : summary.active_plan_name || 'Studio credit balance';
 
     return (
         <>
@@ -63,294 +62,56 @@ export default function ClientDashboard({ orders = [], stats, creditSummary }: C
                 title={`Welcome, ${user?.name || 'Client'}`}
                 description="Track your active orders, studio credits, and deliverables."
             >
-                <div className="flex flex-wrap items-center gap-2">
-                    <Link href="/portal/orders" preserveScroll prefetch>
-                        <Button
-                            variant="outline"
-                            className="cursor-pointer gap-2 border-line bg-surface text-xs font-semibold text-ink hover:bg-surface-2"
-                        >
-                            <ShoppingBag className="h-3.5 w-3.5 text-primary" />
-                            <span>My Orders ({orders.length})</span>
-                        </Button>
-                    </Link>
-                    <Link href="/capabilities">
-                        <Button className="cursor-pointer gap-2 bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary-hover">
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>New Order</span>
-                        </Button>
-                    </Link>
-                </div>
+                <Link href="/capabilities">
+                    <Button className="cursor-pointer gap-2 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+                        <Plus className="h-4 w-4" />
+                        New Order
+                    </Button>
+                </Link>
             </AdminPageHeader>
 
-            <div className="space-y-8">
-                {/* Studio Credit Wallet Banner */}
-                <div className="rounded-2xl border border-primary/25 bg-surface p-6 shadow-xs">
-                    <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                        <div className="space-y-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-primary-ink">
-                                    <Coins className="h-3.5 w-3.5" />
-                                    Studio Credit Wallet
-                                </span>
-                                <span className="rounded-full bg-surface-2 px-3 py-1 text-2xs font-semibold text-muted">
-                                    {activePlanName || 'No active plan'}
-                                </span>
-                                {expiresAtFormatted && (
-                                    <span
-                                        className={`rounded-full border px-3 py-1 text-2xs font-semibold ${
-                                            isExpired
-                                                ? 'border-danger/25 bg-danger-soft text-danger'
-                                                : 'border-success/25 bg-success-soft text-success'
-                                        }`}
-                                    >
-                                        {formatCreditExpiryText(
-                                            expiresAtFormatted,
-                                            daysRemaining,
-                                            isExpired,
-                                            ''
-                                        )}
-                                    </span>
-                                )}
-                            </div>
-                            <div className="flex flex-wrap items-baseline gap-6 pt-1">
-                                <div>
-                                    <span className="block text-xs font-medium text-subtle">
-                                        Available Credits
-                                    </span>
-                                    <span className="text-3xl font-extrabold tracking-tight tabular-nums text-ink">
-                                        {availableCredits.toLocaleString()}
-                                    </span>
-                                </div>
-                                <div className="flex flex-wrap gap-5 border-l border-line pl-5 text-xs">
-                                    <div>
-                                        <span className="block text-faint">Purchased</span>
-                                        <span className="font-bold tabular-nums text-success">
-                                            +{totalPurchasedCredits.toLocaleString()}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-faint">Used</span>
-                                        <span className="font-bold tabular-nums text-ink">
-                                            {totalUsedCredits.toLocaleString()}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-faint">Pending</span>
-                                        <span className="font-bold tabular-nums text-warning">
-                                            {pendingCredits.toLocaleString()}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+            <div className="space-y-6">
+                <CreditWalletCard summary={summary} />
 
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <Link href="/portal/credits" preserveScroll prefetch>
-                                <Button
-                                    variant="outline"
-                                    className="cursor-pointer gap-2 border-line bg-surface text-xs font-semibold text-ink hover:bg-surface-2"
-                                >
-                                    <History className="h-3.5 w-3.5 text-primary" />
-                                    <span>Credit History</span>
-                                </Button>
-                            </Link>
-                            <Link
-                                href="/pricing"
-                                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3.5 text-xs font-semibold text-ink transition-colors hover:border-primary hover:text-primary"
-                            >
-                                <CreditCard className="h-3.5 w-3.5" />
-                                <span>Buy / Top Up Credits</span>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-
-                {/* KPI Cards */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Link
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <DashboardStatCard
+                        label="Total Orders"
+                        value={stats.total_orders}
+                        caption="All submitted orders"
                         href="/portal/orders"
-                        preserveScroll
-                        prefetch
-                        className="group space-y-2 rounded-2xl border border-line bg-surface p-5 text-left shadow-xs transition-all hover:border-primary/40"
-                    >
-                        <div className="flex items-center justify-between text-subtle">
-                            <span className="text-xs font-semibold">Total Orders</span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <ShoppingBag className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-extrabold tracking-tight text-ink">
-                            {stats.total_orders}
-                        </div>
-                        <div className="flex items-center justify-between pt-1 text-xs">
-                            <span className="text-subtle">All submitted orders</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-faint transition-colors group-hover:text-primary" />
-                        </div>
-                    </Link>
-
-                    <Link
+                        icon={ShoppingBag}
+                        iconClassName="bg-primary-soft text-primary"
+                    />
+                    <DashboardStatCard
+                        label="In Progress / Review"
+                        value={stats.in_progress}
+                        caption="Active studio production"
+                        captionClassName="text-warning"
                         href="/portal/orders"
-                        preserveScroll
-                        prefetch
-                        className="group space-y-2 rounded-2xl border border-line bg-surface p-5 text-left shadow-xs transition-all hover:border-primary/40"
-                    >
-                        <div className="flex items-center justify-between text-subtle">
-                            <span className="text-xs font-semibold">In Progress / Review</span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-warning-soft text-warning">
-                                <Clock className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-extrabold tracking-tight text-ink">
-                            {stats.in_progress}
-                        </div>
-                        <div className="flex items-center justify-between pt-1 text-xs">
-                            <span className="font-semibold text-warning">Active studio production</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-faint transition-colors group-hover:text-primary" />
-                        </div>
-                    </Link>
-
-                    <Link
+                        icon={Clock}
+                        iconClassName="bg-warning-soft text-warning"
+                    />
+                    <DashboardStatCard
+                        label="Completed Deliverables"
+                        value={stats.completed}
+                        caption="Ready for download"
+                        captionClassName="text-success"
                         href="/portal/orders"
-                        preserveScroll
-                        prefetch
-                        className="group space-y-2 rounded-2xl border border-line bg-surface p-5 text-left shadow-xs transition-all hover:border-primary/40"
-                    >
-                        <div className="flex items-center justify-between text-subtle">
-                            <span className="text-xs font-semibold">Completed Deliverables</span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-success-soft text-success">
-                                <CheckCircle2 className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-extrabold tracking-tight text-ink">
-                            {stats.completed}
-                        </div>
-                        <div className="flex items-center justify-between pt-1 text-xs">
-                            <span className="font-semibold text-success">Ready for download</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-faint transition-colors group-hover:text-primary" />
-                        </div>
-                    </Link>
-
-                    <Link
+                        icon={CheckCircle2}
+                        iconClassName="bg-success-soft text-success"
+                    />
+                    <DashboardStatCard
+                        label="Account Credits"
+                        value={summary.available_credits.toLocaleString()}
+                        caption={creditsCaption}
+                        captionClassName="text-primary"
                         href="/portal/credits"
-                        preserveScroll
-                        prefetch
-                        className="group space-y-2 rounded-2xl border border-line bg-surface p-5 text-left shadow-xs transition-all hover:border-primary/40"
-                    >
-                        <div className="flex items-center justify-between text-subtle">
-                            <span className="text-xs font-semibold">Account Credits</span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <Coins className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-extrabold tracking-tight tabular-nums text-ink">
-                            {availableCredits.toLocaleString()}
-                        </div>
-                        <div className="flex items-center justify-between pt-1 text-xs">
-                            <span className="truncate pr-2 font-semibold text-primary">
-                                {expiresAtFormatted
-                                    ? formatCreditExpiryText(
-                                          expiresAtFormatted,
-                                          daysRemaining,
-                                          isExpired,
-                                          'Studio credit balance'
-                                      )
-                                    : pendingCredits > 0
-                                      ? `+${pendingCredits.toLocaleString()} pending approval`
-                                      : activePlanName || 'Studio credit balance'}
-                            </span>
-                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-faint transition-colors group-hover:text-primary" />
-                        </div>
-                    </Link>
+                        icon={Coins}
+                        iconClassName="bg-primary-soft text-primary"
+                    />
                 </div>
 
-                {/* Recent Orders Card */}
-                <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-xs">
-                    <div className="flex items-center justify-between border-b border-line pb-3">
-                        <div>
-                            <h2 className="text-base font-bold text-ink">Recent Orders</h2>
-                            <p className="text-xs text-subtle">
-                                Inspect specifications, uploaded files, and production status
-                            </p>
-                        </div>
-                        {orders.length > 0 && (
-                            <Link
-                                href="/portal/orders"
-                                preserveScroll
-                                prefetch
-                                className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                            >
-                                <span>View all ({orders.length})</span>
-                                <ArrowUpRight className="h-3.5 w-3.5" />
-                            </Link>
-                        )}
-                    </div>
-
-                    <div className="space-y-2.5">
-                        {orders.length > 0 ? (
-                            orders.slice(0, 6).map((order) => (
-                                <div
-                                    key={order.id}
-                                    className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface-2 p-4 transition-colors hover:border-primary/30 sm:flex-row sm:items-center"
-                                >
-                                    <div className="min-w-0 flex-1 space-y-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="text-xs font-bold text-ink">
-                                                #{order.order_number}
-                                            </span>
-                                            <OrderStatusBadge status={order.status} />
-                                            <span className="text-xs text-faint">
-                                                {order.created_at_formatted}
-                                            </span>
-                                        </div>
-                                        <div className="text-sm font-bold text-ink">{order.service_name}</div>
-                                        <div className="text-xs text-subtle">
-                                            Turnaround: <strong>{order.turnaround}</strong> •{' '}
-                                            {order.uploaded_count} file(s) attached
-                                        </div>
-                                    </div>
-
-                                    <div className="flex shrink-0 items-center gap-3">
-                                        <div className="text-left sm:text-right">
-                                            <span className="block text-2xs font-bold uppercase text-faint">
-                                                Amount
-                                            </span>
-                                            <span className="text-xs font-bold text-ink">
-                                                {formatOrderAmount(order)}
-                                            </span>
-                                        </div>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setSelectedOrder(order)}
-                                            className="cursor-pointer gap-1.5 text-xs"
-                                        >
-                                            <Eye className="h-3.5 w-3.5" />
-                                            <span>View Details</span>
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))
-                        ) : (
-                            <div className="space-y-3 py-12 text-center">
-                                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                    <ShoppingBag className="h-5 w-5" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-bold text-ink">No orders yet</p>
-                                    <p className="mx-auto mt-0.5 max-w-md text-xs text-subtle">
-                                        Explore our studio capabilities to place a new order.
-                                    </p>
-                                </div>
-                                <Link href="/capabilities">
-                                    <Button className="cursor-pointer bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary-hover">
-                                        <Plus className="mr-1.5 h-3.5 w-3.5" />
-                                        Browse Services &amp; Start Order
-                                    </Button>
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-                </div>
+                <RecentOrdersCard orders={orders} onSelectOrder={setSelectedOrder} />
             </div>
 
             <ClientOrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
