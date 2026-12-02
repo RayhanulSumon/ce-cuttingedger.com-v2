@@ -46,7 +46,7 @@ const CAPABILITY_SERVICES = [
         icon: Scissors,
     },
     {
-        name: 'Digital Twins',
+        name: 'AI fashion models',
         href: '/portal/capabilities/digital-twins',
         icon: Users,
     },
@@ -60,7 +60,7 @@ const CAPABILITY_SERVICES = [
 const PAGE_TITLES: Record<string, string> = {
     '/portal': 'Overview',
     '/portal/capabilities/background-removal': 'Background Removal',
-    '/portal/capabilities/digital-twins': 'Digital Twins',
+    '/portal/capabilities/digital-twins': 'AI fashion models',
     '/portal/capabilities/virtual-try-on': 'Virtual Try-On',
     '/portal/orders': 'Orders',
     '/portal/credits': 'Credits & Plans',

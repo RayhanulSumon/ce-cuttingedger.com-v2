@@ -172,7 +172,7 @@ export function DigitalTwinsShowcase({ capability, parent, digitalTwins }: Digit
                             </Link>
                         )}
                         <h1 className="font-display text-[clamp(24px,3vw,38px)] leading-[1.08] text-ink">
-                            {capability?.title ?? 'Digital Twins'}
+                            {capability?.title ?? 'AI fashion models'}
                         </h1>
                     </div>
 

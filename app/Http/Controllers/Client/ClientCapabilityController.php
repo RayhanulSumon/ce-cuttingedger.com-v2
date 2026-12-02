@@ -21,7 +21,7 @@ class ClientCapabilityController extends Controller
             'subtitle' => 'Upload any garment, product, or model image to remove its background cleanly in seconds.',
         ],
         'digital-twins' => [
-            'title' => 'Digital Twins',
+            'title' => 'AI fashion models',
             'subtitle' => 'Configure a bespoke AI Digital Twin for your brand or browse ready-to-shoot studio models.',
         ],
         'virtual-try-on' => [

@@ -12,7 +12,7 @@ export interface SectionProps {
 
 export const SECTIONS = [
     { id: 'hero', label: 'Home' },
-    { id: 'digital-twins', label: 'Digital Twins' },
+    { id: 'digital-twins', label: 'AI fashion models' },
     { id: 'try-on', label: 'Virtual Try-On' },
     { id: 'retouching', label: 'Retouching' },
     { id: 'showcase', label: 'Showcase' },

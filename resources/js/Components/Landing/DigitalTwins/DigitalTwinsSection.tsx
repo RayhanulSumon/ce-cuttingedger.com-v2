@@ -112,7 +112,7 @@ export const DigitalTwinsSection = memo(function DigitalTwinsSection({
 
                 <SectionIntro
                     active={active}
-                    title="Digital Twins"
+                    title="AI fashion models"
                     cursorFree
                     titleClassName="text-[clamp(32px,3.4vw,46px)] font-bold leading-[1.04]"
                     bodyClassName="text-sm text-muted sm:text-base lg:text-[17px] leading-relaxed"
