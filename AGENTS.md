@@ -269,3 +269,14 @@ C:\nssm\nssm-2.24\win64\nssm.exe restart CuttingEdger-Queue
 - **No Backward Compatibility Shims**: Do NOT keep legacy fallbacks, deprecated props, unused database/controller payloads, or compatibility wrappers for replaced features.
 - **Remove Unnecessary Code**: Whenever a page, component, or feature is redesigned or replaced, delete all superseded/unused files, dead code, and obsolete styles immediately to keep the codebase fresh, modular, and clean.
 - **Modular Architecture**: Write clean, modular, single-responsibility components and hooks rather than monolithic files.
+
+## Frontend Structure Rules (`resources/js`)
+- **Size limits**: Pages ≤ ~150 lines (wire props to components only). Components ≤ ~300 lines. Hooks ≤ ~150 lines. Split before exceeding; never add to an existing file over 500 lines without extracting first.
+- **Folders**: `Pages/<Area>/` (thin Inertia pages) · `Layouts/<Area>/` (shell + `navigation.ts` + Sidebar/Topbar) · `Components/<Area>/<Feature>/` (feature components, hooks, `types.ts`) · `Components/ui/` (shadcn primitives only) · `Components/Common/` (cross-area shared) · `hooks/`, `lib/`, `types/` (global shared).
+- **Feature folder layout** (e.g. `Components/Admin/Orders/`): `types.ts`, small presentational components, `use<Feature>*.ts` hooks for data/mutations, `<feature>Columns.tsx` for table columns. Pages only compose these.
+- **Boundaries**: Admin code never imports from Client code and vice versa. Shared code goes to `Components/Common` or `Components/ui`. No cross-feature imports between sibling feature folders.
+- **Data in dedicated files**: nav items, constants, option lists and config live in `navigation.ts` / `constants.ts` / `types.ts`, not inline in components.
+- **Reuse first**: use `AdminDataTable`, `AdminPageHeader`, `ClientAvatar`, and `ui/*` before creating new ones. Extract a shared component when the same markup appears a third time.
+- **Types**: no `any` in new code; define interfaces in the feature's `types.ts`.
+- **Accessibility**: icon-only buttons need `aria-label`; clickable non-button elements are not allowed (use `<button>`/`<Link>`).
+- **Verification**: run `npx.cmd tsc --noEmit -p .` after frontend changes; new code must add no type errors.
