@@ -18,6 +18,7 @@ import {
 /** Browser-side image compressor with live quality tuning and savings calculation. */
 export function ImageCompressorWorkspace() {
     const [source, setSource] = useState<LoadedImage | null>(null);
+    const [sourceUrl, setSourceUrl] = useState<string | null>(null);
     const [quality, setQuality] = useState<number>(78);
     const [maxWidth, setMaxWidth] = useState<number>(0);
     const [format, setFormat] = useState<OutputFormat>('image/webp');
@@ -26,20 +27,29 @@ export function ImageCompressorWorkspace() {
     const [processing, setProcessing] = useState<boolean>(false);
 
     useEffect(() => {
-        return () => {
-            if (source) URL.revokeObjectURL(source.url);
-        };
+        if (!source) {
+            setSourceUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(source.file);
+        setSourceUrl(url);
+        return () => URL.revokeObjectURL(url);
     }, [source]);
 
     useEffect(() => {
-        return () => {
-            if (previewUrl) URL.revokeObjectURL(previewUrl);
-        };
-    }, [previewUrl]);
+        if (!outputBlob) {
+            setPreviewUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(outputBlob);
+        setPreviewUrl(url);
+        return () => URL.revokeObjectURL(url);
+    }, [outputBlob]);
 
     const handleSelect = async (file: File) => {
         try {
             const loaded = await loadImageFile(file);
+            URL.revokeObjectURL(loaded.url);
             setSource(loaded);
             setMaxWidth(0);
             setOutputBlob(null);
@@ -67,10 +77,6 @@ export function ImageCompressorWorkspace() {
                 });
                 if (!cancelled) {
                     setOutputBlob(blob);
-                    setPreviewUrl((prev) => {
-                        if (prev) URL.revokeObjectURL(prev);
-                        return URL.createObjectURL(blob);
-                    });
                 }
             } catch {
                 if (!cancelled) setOutputBlob(null);
@@ -110,11 +116,13 @@ export function ImageCompressorWorkspace() {
                     </span>
                 </div>
                 <div className="flex min-h-[340px] flex-1 items-center justify-center bg-surface-2 p-6">
-                    <img
-                        src={previewUrl || source.url}
-                        alt="Compressed preview"
-                        className="max-h-[420px] max-w-full rounded-xl border border-line object-contain shadow-xs"
-                    />
+                    {(previewUrl || sourceUrl) && (
+                        <img
+                            src={previewUrl || sourceUrl || ''}
+                            alt="Compressed preview"
+                            className="max-h-[420px] max-w-full rounded-xl border border-line object-contain shadow-xs"
+                        />
+                    )}
                 </div>
             </div>
 

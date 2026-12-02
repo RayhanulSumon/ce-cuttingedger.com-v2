@@ -19,6 +19,7 @@ import {
 /** Browser-side image resizer with aspect ratio lock and e-commerce dimension presets. */
 export function ImageResizerWorkspace() {
     const [source, setSource] = useState<LoadedImage | null>(null);
+    const [sourceUrl, setSourceUrl] = useState<string | null>(null);
     const [width, setWidth] = useState<number>(1080);
     const [height, setHeight] = useState<number>(1080);
     const [lockAspect, setLockAspect] = useState<boolean>(true);
@@ -27,14 +28,19 @@ export function ImageResizerWorkspace() {
     const [processing, setProcessing] = useState<boolean>(false);
 
     useEffect(() => {
-        return () => {
-            if (source) URL.revokeObjectURL(source.url);
-        };
+        if (!source) {
+            setSourceUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(source.file);
+        setSourceUrl(url);
+        return () => URL.revokeObjectURL(url);
     }, [source]);
 
     const handleSelect = async (file: File) => {
         try {
             const loaded = await loadImageFile(file);
+            URL.revokeObjectURL(loaded.url);
             setSource(loaded);
             setWidth(loaded.width);
             setHeight(loaded.height);
@@ -117,11 +123,13 @@ export function ImageResizerWorkspace() {
                     </span>
                 </div>
                 <div className="flex min-h-[340px] flex-1 items-center justify-center bg-surface-2 p-6">
-                    <img
-                        src={source.url}
-                        alt="Resize preview"
-                        className="max-h-[420px] max-w-full rounded-xl border border-line object-contain shadow-xs"
-                    />
+                    {sourceUrl && (
+                        <img
+                            src={sourceUrl}
+                            alt="Resize preview"
+                            className="max-h-[420px] max-w-full rounded-xl border border-line object-contain shadow-xs"
+                        />
+                    )}
                 </div>
             </div>
 

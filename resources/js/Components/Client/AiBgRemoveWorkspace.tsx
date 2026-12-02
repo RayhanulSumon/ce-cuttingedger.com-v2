@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Download, Eraser, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Eraser, Loader2, RotateCcw, Sparkles, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { toast } from '@/Components/ui/sonner';
+import type { BgRemoveWorkerMessage, BgRemoveWorkerRequest } from './Tools/bgRemoveWorker';
 import { ImageDropzone } from './Tools/ImageDropzone';
 import {
     LoadedImage,
@@ -32,82 +33,125 @@ const CHECKERBOARD_STYLE: React.CSSProperties = {
 /** 100% free browser-side AI background remover powered by ONNX Runtime Web (@imgly/background-removal). */
 export function AiBgRemoveWorkspace() {
     const [source, setSource] = useState<LoadedImage | null>(null);
+    const [sourceUrl, setSourceUrl] = useState<string | null>(null);
     const [resultBlob, setResultBlob] = useState<Blob | null>(null);
     const [resultUrl, setResultUrl] = useState<string | null>(null);
     const [model, setModel] = useState<ModelPrecision>('isnet_quint8');
     const [previewBg, setPreviewBg] = useState<PreviewBg>('transparent');
     const [customColor, setCustomColor] = useState<string>('#2563eb');
-    const [viewMode, setViewMode] = useState<'result' | 'original'>('result');
+    const [viewMode, setViewMode] = useState<'cutout' | 'original' | 'compare'>('cutout');
+    const [comparePos, setComparePos] = useState<number>(50);
     const [processing, setProcessing] = useState<boolean>(false);
     const [progressText, setProgressText] = useState<string>('');
     const [progressPercent, setProgressPercent] = useState<number>(0);
+    const workerRef = useRef<Worker | null>(null);
 
     useEffect(() => {
         return () => {
-            if (source) URL.revokeObjectURL(source.url);
+            workerRef.current?.terminate();
+            workerRef.current = null;
         };
+    }, []);
+
+    useEffect(() => {
+        if (!source) {
+            setSourceUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(source.file);
+        setSourceUrl(url);
+        return () => URL.revokeObjectURL(url);
     }, [source]);
 
     useEffect(() => {
-        return () => {
-            if (resultUrl) URL.revokeObjectURL(resultUrl);
-        };
-    }, [resultUrl]);
+        if (!resultBlob) {
+            setResultUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(resultBlob);
+        setResultUrl(url);
+        return () => URL.revokeObjectURL(url);
+    }, [resultBlob]);
 
     const handleSelect = async (file: File) => {
         try {
             const loaded = await loadImageFile(file);
+            URL.revokeObjectURL(loaded.url);
             setSource(loaded);
             setResultBlob(null);
-            setResultUrl((prev) => {
-                if (prev) URL.revokeObjectURL(prev);
-                return null;
-            });
             setViewMode('original');
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Unable to load image.');
         }
     };
 
-    const handleRemoveBackground = async () => {
+    const handleCancelProcessing = () => {
+        workerRef.current?.terminate();
+        workerRef.current = null;
+        setProcessing(false);
+        setProgressPercent(0);
+        setProgressText('');
+        toast.info('Background removal cancelled.');
+    };
+
+    const handleRemoveBackground = () => {
         if (!source) return;
+
+        workerRef.current?.terminate();
         setProcessing(true);
         setProgressPercent(5);
-        setProgressText('Loading local AI model...');
+        setProgressText('Starting background worker...');
 
-        try {
-            const { removeBackground } = await import('@imgly/background-removal');
-            const blob = await removeBackground(source.file, {
-                model,
-                output: { format: 'image/png', quality: 1 },
-                progress: (key: string, current: number, total: number) => {
-                    if (total > 0) {
-                        const pct = Math.min(99, Math.round((current / total) * 100));
-                        setProgressPercent(pct);
-                        setProgressText(
-                            key.startsWith('fetch:')
-                                ? `Downloading AI model (cached after first use)... ${pct}%`
-                                : `Removing background locally... ${pct}%`
-                        );
-                    }
-                },
-            });
+        const worker = new Worker(new URL('./Tools/bgRemoveWorker.ts', import.meta.url), {
+            type: 'module',
+        });
+        workerRef.current = worker;
 
-            const nextUrl = URL.createObjectURL(blob);
-            setResultBlob(blob);
-            setResultUrl((prev) => {
-                if (prev) URL.revokeObjectURL(prev);
-                return nextUrl;
-            });
-            setViewMode('result');
-            toast.success('Background removed cleanly!');
-        } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Background removal failed.');
-        } finally {
+        worker.onmessage = (event: MessageEvent<BgRemoveWorkerMessage>) => {
+            const msg = event.data;
+            if (msg.type === 'progress') {
+                if (msg.total > 0) {
+                    const pct = Math.min(99, Math.round((msg.current / msg.total) * 100));
+                    setProgressPercent(pct);
+                    setProgressText(
+                        msg.key.startsWith('fetch:')
+                            ? `Downloading AI model (cached after first use)... ${pct}%`
+                            : `Removing background in background thread... ${pct}%`
+                    );
+                }
+                return;
+            }
+
+            if (msg.type === 'done') {
+                setResultBlob(msg.blob);
+                setViewMode('cutout');
+                toast.success('Background removed cleanly!');
+            } else if (msg.type === 'error') {
+                toast.error(msg.message || 'Background removal failed.');
+            }
+
+            worker.terminate();
+            if (workerRef.current === worker) {
+                workerRef.current = null;
+            }
             setProcessing(false);
             setProgressPercent(0);
             setProgressText('');
-        }
+        };
+
+        worker.onerror = () => {
+            toast.error('Background worker failed to run in this browser.');
+            worker.terminate();
+            if (workerRef.current === worker) {
+                workerRef.current = null;
+            }
+            setProcessing(false);
+            setProgressPercent(0);
+            setProgressText('');
+        };
+
+        const payload: BgRemoveWorkerRequest = { file: source.file, model };
+        worker.postMessage(payload);
     };
 
     const handleDownload = async () => {
@@ -168,7 +212,7 @@ export function AiBgRemoveWorkspace() {
     }
 
     const activeFillStyle: React.CSSProperties =
-        viewMode === 'result' && resultUrl
+        (viewMode === 'cutout' || viewMode === 'compare') && resultUrl
             ? previewBg === 'transparent'
                 ? CHECKERBOARD_STYLE
                 : { backgroundColor: previewBg === 'custom' ? customColor : previewBg }
@@ -183,14 +227,25 @@ export function AiBgRemoveWorkspace() {
                         <div className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
                             <button
                                 type="button"
-                                onClick={() => setViewMode('result')}
+                                onClick={() => setViewMode('cutout')}
                                 className={`cursor-pointer rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors ${
-                                    viewMode === 'result'
+                                    viewMode === 'cutout'
                                         ? 'bg-primary text-primary-foreground'
                                         : 'text-muted hover:text-ink'
                                 }`}
                             >
                                 Cutout
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('compare')}
+                                className={`cursor-pointer rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors ${
+                                    viewMode === 'compare'
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'text-muted hover:text-ink'
+                                }`}
+                            >
+                                Before / After
                             </button>
                             <button
                                 type="button"
@@ -208,14 +263,53 @@ export function AiBgRemoveWorkspace() {
                 </div>
 
                 <div
-                    className="relative flex min-h-[360px] flex-1 items-center justify-center bg-surface-2 p-6"
+                    className="relative flex min-h-[360px] flex-1 flex-col items-center justify-center bg-surface-2 p-6"
                     style={activeFillStyle}
                 >
-                    <img
-                        src={viewMode === 'result' && resultUrl ? resultUrl : source.url}
-                        alt="Background removal preview"
-                        className="max-h-[440px] max-w-full rounded-xl object-contain"
-                    />
+                    {viewMode === 'compare' && resultUrl && sourceUrl ? (
+                        <div className="flex w-full flex-col items-center gap-3">
+                            <div className="relative inline-block overflow-hidden rounded-xl border border-line shadow-xs">
+                                <img
+                                    src={resultUrl}
+                                    alt="After background removal"
+                                    className="block max-h-[420px] max-w-full object-contain"
+                                />
+                                <img
+                                    src={sourceUrl}
+                                    alt="Before background removal"
+                                    className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                                    style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}
+                                />
+                                <div
+                                    className="pointer-events-none absolute inset-y-0 w-0.5 bg-primary shadow-sm"
+                                    style={{ left: `${comparePos}%` }}
+                                />
+                                <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-ink/75 px-2 py-0.5 text-2xs font-semibold text-surface">
+                                    Before
+                                </span>
+                                <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-primary/90 px-2 py-0.5 text-2xs font-semibold text-primary-foreground">
+                                    After
+                                </span>
+                            </div>
+                            <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                value={comparePos}
+                                onChange={(e) => setComparePos(parseInt(e.target.value, 10))}
+                                aria-label="Before and after comparison slider"
+                                className="w-56 accent-primary"
+                            />
+                        </div>
+                    ) : (
+                        (viewMode === 'cutout' && resultUrl ? resultUrl : sourceUrl) && (
+                            <img
+                                src={viewMode === 'cutout' && resultUrl ? resultUrl : (sourceUrl ?? '')}
+                                alt="Background removal preview"
+                                className="max-h-[440px] max-w-full rounded-xl object-contain"
+                            />
+                        )
+                    )}
 
                     {processing && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface/85 px-6 text-center backdrop-blur-xs">
@@ -227,6 +321,14 @@ export function AiBgRemoveWorkspace() {
                                     style={{ width: `${Math.max(8, progressPercent)}%` }}
                                 />
                             </div>
+                            <button
+                                type="button"
+                                onClick={handleCancelProcessing}
+                                className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-2xs font-semibold text-muted shadow-2xs transition-colors hover:bg-surface-2 hover:text-ink"
+                            >
+                                <X className="h-3 w-3" />
+                                Cancel
+                            </button>
                         </div>
                     )}
                 </div>
@@ -306,7 +408,7 @@ export function AiBgRemoveWorkspace() {
                                         type="button"
                                         onClick={() => {
                                             setPreviewBg(swatch.id);
-                                            setViewMode('result');
+                                            if (viewMode === 'original') setViewMode('cutout');
                                         }}
                                         className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-2xs font-semibold transition-colors ${
                                             previewBg === swatch.id
@@ -325,7 +427,7 @@ export function AiBgRemoveWorkspace() {
                                         onChange={(e) => {
                                             setCustomColor(e.target.value);
                                             setPreviewBg('custom');
-                                            setViewMode('result');
+                                            if (viewMode === 'original') setViewMode('cutout');
                                         }}
                                         aria-label="Custom background color"
                                         className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
